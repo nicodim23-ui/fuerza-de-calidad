@@ -1,0 +1,142 @@
+# Fuerza de Calidad — Notas del proyecto
+
+> Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
+> y se actualiza cada vez que se toma una decisión nueva.
+>
+> Última actualización: 11-11-2026
+
+## 1. Qué es
+
+**Fuerza de Calidad** es una app para que un entrenador arme rutinas, se las asigne a sus alumnos
+y vea cómo responden (si entrenaron, cuánto esfuerzo les costó y cómo se sienten).
+
+Está pensada para todos: alumnos de gimnasio, equipos y clientes particulares.
+
+Referencia que usamos para sacar ideas: BuilderPro (solo como inspiración de funciones,
+no copiamos diseño, textos ni contenido).
+
+## 2. Quiénes la usan
+
+| Rol | Qué hace |
+|---|---|
+| Entrenador | Carga alumnos, ejercicios y rutinas. Asigna rutinas por día. Ve reportes y wellness. |
+| Alumno | Ve la rutina del día, la marca como hecha y completa el reporte y el wellness. |
+
+**Cómo entra el alumno:** el entrenador le manda un link de invitación y el alumno crea su cuenta
+con su mail.
+
+**Varios entrenadores:** un alumno puede tener más de un entrenador. Cada entrenador ve a ese
+alumno en su lista y le puede asignar rutinas. Los entrenadores que comparten un alumno ven todo
+de ese alumno: rutinas, notas, lesiones, reportes y wellness, sin importar quién lo cargó.
+
+## 3. Primera versión (v1)
+
+Solo tres partes. Todo lo demás queda para después.
+
+### 3.1 Ficha de alumno
+- Datos: nombre, edad, estatura, peso, contacto.
+- Objetivo (texto libre).
+- Lesiones: tipo, zona, fecha, si puede entrenar, fecha de alta, comentario.
+- Implementos que tiene disponibles (mancuernas, barra, bandas, etc.).
+- Notas del entrenador.
+
+### 3.2 Biblioteca y rutinas por bloques
+- Ejercicios: nombre, categoría (fuerza, velocidad, movilidad, estabilidad, resistencia),
+  equipamiento, link de video.
+- Bloques: grupo de ejercicios con series, repeticiones, descanso y carga
+  (ej.: activación, movilidad, bloque principal).
+- Rutinas: combinación de bloques en una sesión.
+- Resumen automático de la rutina: series totales, repeticiones totales y tiempo estimado.
+- Asignar una rutina a un alumno en una fecha.
+
+### 3.3 Reporte del alumno
+- Al terminar: duración (min), esfuerzo percibido (1 a 10), comentario.
+- Carga calculada sola: duración × esfuerzo.
+- Wellness diario, del 1 al 5: cansancio, energía, estrés, dolor muscular, sueño.
+
+## 4. Pantallas de la v1
+
+**Entrenador**
+1. Inicio: lista de alumnos con la semana en círculos de colores
+   (hecho / no hecho / pendiente) y las rutinas asignadas para hoy.
+2. Alumnos: lista y ficha de cada uno, con su historial de reportes y wellness.
+3. Biblioteca: ejercicios, bloques y rutinas.
+4. Asignar: elegir alumno, rutina y fecha.
+
+**Alumno**
+1. Hoy: la rutina del día, bloque por bloque.
+2. Reporte: formulario al terminar.
+3. Wellness: cinco preguntas rápidas.
+
+## 5. Datos que se guardan
+
+- `entrenadores`: nombre, email.
+- `alumnos`: datos personales, objetivo, implementos, notas.
+- `vinculos`: une alumno y entrenador (un alumno puede tener varios entrenadores).
+- `invitaciones`: link generado por el entrenador, mail del alumno, estado (enviada / aceptada).
+- `lesiones`: alumno, tipo, zona, fechas, condición, comentario.
+- `ejercicios`: nombre, categoría, equipamiento, video.
+- `bloques`: nombre, lista de ejercicios con series, reps, descanso y carga.
+- `rutinas`: nombre, lista de bloques.
+- `asignaciones`: alumno, rutina, fecha, entrenador que la asignó, estado (pendiente / hecha / no hecha).
+- `reportes`: alumno, fecha, duración, esfuerzo, carga, comentario.
+- `wellness`: alumno, fecha, cansancio, energía, estrés, dolor muscular, sueño.
+
+## 6. Qué queda afuera de la v1
+
+- Programas por semanas y mesociclos.
+- Estadísticas y gráficos avanzados, exportar.
+- Grupos y equipos.
+- Chat entre entrenador y alumno.
+- Cuestionarios a medida y hábitos.
+- Generación de rutinas con IA.
+- Tests y evaluaciones físicas.
+
+## 7. Cómo la construimos (propuesta)
+
+- Web app instalable en el celular (funciona en iPhone y Android sin pasar por las tiendas).
+- Firebase para usuarios y base de datos.
+- Código en un repositorio de GitHub compartido, privado.
+- Pensada primero para celular.
+
+### Colores y estilo
+
+Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con letras naranjas).
+
+| Uso | Color | Código |
+|---|---|---|
+| Fondo principal | Gris carbón | `#20232A` |
+| Acento: botones y títulos destacados | Naranja | `#E66923` |
+| Detalles y logros (estrellas, premios) | Dorado | `#DBA74F` |
+| Texto secundario y bordes | Gris medio | `#6F7174` |
+| Texto claro sobre fondo oscuro | Plateado | `#BABCBD` |
+
+- Estilo oscuro por defecto, con el naranja reservado para lo importante.
+- El logo va en la pantalla de ingreso, la cabecera y el ícono de la app.
+
+## 8. Cómo trabajamos entre los dos
+
+- Cada uno usa su Claude con este archivo como contexto.
+- Antes de empezar: bajar la última versión del repositorio.
+- Al terminar: subir los cambios y anotar acá las decisiones nuevas.
+- No tocar los dos la misma parte al mismo tiempo.
+- Las partes se reparten sobre la marcha: antes de empezar una, avisarle al otro.
+
+## 9. Pendiente por definir
+
+- [ ] Subir el archivo del logo al repositorio.
+- [ ] Crear el repositorio en GitHub y el proyecto en Firebase.
+
+## 10. Decisiones tomadas
+
+| Fecha | Decisión |
+|---|---|
+| 11-11-2026 | La v1 tiene tres partes: ficha de alumno, biblioteca con rutinas por bloques y reporte del alumno. |
+| 11-11-2026 | El código se comparte por GitHub; cada uno trabaja con su propio Claude. |
+| 11-11-2026 | La app se llama Fuerza de Calidad. |
+| 11-11-2026 | Es para todos: gimnasio, equipos y particulares. |
+| 11-11-2026 | El alumno entra por link de invitación y crea su cuenta con su mail. |
+| 11-11-2026 | Un alumno puede tener varios entrenadores. |
+| 11-11-2026 | Los colores son los del logo de Fuerza de Calidad. |
+| 11-11-2026 | Los entrenadores que comparten un alumno ven todo de ese alumno. |
+| 11-11-2026 | Las partes del trabajo se reparten sobre la marcha, de común acuerdo. |
