@@ -197,6 +197,10 @@ textarea.short { min-height: 72px; }
 
 .rowbtns { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* Compartir al crear un alumno */
+fieldset.share { border: 0; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--line); min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+fieldset.share legend { float: left; width: 100%; padding: 0; margin-bottom: 2px; font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
 /* Entrenadores de un alumno */
 .coaches { display: flex; flex-direction: column; }
 .coach { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }

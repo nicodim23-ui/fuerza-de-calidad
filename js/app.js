@@ -167,21 +167,72 @@ function readDatos(a) {
     telefono: $('#d-tel').value.trim(), email: $('#d-mail').value.trim() };
 }
 
-function viewNuevo() {
+// Entrenadores con los que ya compartís algún alumno: se ofrecen al crear uno nuevo.
+async function companeros() {
+  const map = {};
+  try {
+    (await store.listAlumnos()).forEach(x => {
+      const info = x.entrenadoresInfo || {};
+      (x.entrenadores || []).forEach(u => {
+        if (u !== user.uid && info[u]) map[u] = { uid: u, nombre: info[u].nombre || info[u].email || 'Entrenador', email: info[u].email || '' };
+      });
+    });
+  } catch (e) { /* si falla, se puede sumar igual por mail */ }
+  return Object.values(map).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+async function viewNuevo() {
   setNav('alumnos'); view.className = 'view';
   view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a>` + head('Nuevo alumno') + `
     <form class="panel form" id="f-nuevo" novalidate>${datosForm({})}
       <div class="field"><label for="d-objetivo">Objetivo</label><textarea id="d-objetivo" placeholder="Qué quiere lograr"></textarea></div>
+      <fieldset class="share" id="n-share"><legend>Compartir con otros entrenadores</legend><p class="hint">Cargando…</p></fieldset>
       <p class="error" id="n-err" hidden></p>
       <button class="btn primary block" type="submit">Guardar alumno</button>
     </form>`;
-  $('#f-nuevo').onsubmit = e => {
+  const form = $('#f-nuevo');
+  let conocidos = [];
+  companeros().then(list => {
+    conocidos = list;
+    const box = $('#n-share'); if (!box) return; // ya se fue de la pantalla
+    box.innerHTML = `<legend>Compartir con otros entrenadores</legend>
+      ${list.length ? `<div class="chips">${list.map(k => `<label class="chip"><input type="checkbox" id="n-c-${esc(k.uid)}" value="${esc(k.uid)}"><span>${esc(k.nombre)}</span></label>`).join('')}</div>` : ''}
+      <div class="field"><label for="n-mail">${list.length ? 'Otro entrenador (mail)' : 'Mail del entrenador'}</label>
+        <input id="n-mail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="Opcional"></div>
+      <p class="hint">Los entrenadores que elijas ven y pueden editar la ficha completa. Podés cambiarlo después en la pestaña Entrenadores.</p>`;
+  });
+
+  form.onsubmit = async e => {
     e.preventDefault();
+    const er = $('#n-err'); er.hidden = true;
+    const fail = t => { er.textContent = t; er.hidden = false; };
     const a = { ...readDatos({}), objetivo: $('#d-objetivo').value.trim(), implementos: [], notas: '', lesiones: [] };
-    if (!a.nombre) { const er = $('#n-err'); er.textContent = 'Poné el nombre del alumno.'; er.hidden = false; return; }
-    busy(e.target.querySelector('[type=submit]'), async () => {
-      const saved = await store.saveAlumno(a); toast('Alumno guardado'); tab = 'datos'; location.hash = `#/alumno/${saved.id}`;
-    });
+    if (!a.nombre) return fail('Poné el nombre del alumno.');
+    const lista = [...form.querySelectorAll('#n-share input[type=checkbox]:checked')]
+      .map(i => conocidos.find(k => k.uid === i.value)).filter(Boolean);
+    const mail = (($('#n-mail') || {}).value || '').trim().toLowerCase();
+    if (mail) {
+      if (!/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(mail)) return fail('El mail del entrenador no es válido.');
+      if (mail === (user.email || '').toLowerCase()) return fail('Ese es tu mail: no hace falta sumarte, ya quedás como entrenador.');
+    }
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      if (mail) {
+        const extra = await store.findEntrenador(mail);
+        if (!extra) return fail('No hay ningún entrenador con ese mail. Pedile que cree su cuenta en la app, o guardá el alumno sin ese mail y sumalo después.');
+        if (!lista.some(k => k.uid === extra.uid)) lista.push(extra);
+      }
+      const saved = await store.saveAlumno(a);
+      let compartido = true;
+      for (const k of lista) {
+        try { await store.addEntrenador(saved.id, k); } catch (ex) { compartido = false; }
+      }
+      toast(!lista.length ? 'Alumno guardado'
+        : compartido ? `Alumno guardado y compartido con ${lista.map(k => k.nombre).join(', ')}`
+        : 'Alumno guardado, pero no se pudo compartir. Probá desde la pestaña Entrenadores.');
+      tab = 'datos'; location.hash = `#/alumno/${saved.id}`;
+    } catch (ex) { fail(ex.message || 'Algo falló. Probá de nuevo.'); }
+    finally { btn.disabled = false; }
   };
 }
 
@@ -526,7 +577,7 @@ async function route() {
   if (!user) return viewLogin();
   const [, a, b] = location.hash.split('/');
   try {
-    if (a === 'alumnos' && b === 'nuevo') viewNuevo();
+    if (a === 'alumnos' && b === 'nuevo') await viewNuevo();
     else if (a === 'alumnos') await viewAlumnos();
     else if (a === 'alumno' && b) await viewFicha(decodeURIComponent(b));
     else if (a === 'biblioteca') await viewBiblioteca();

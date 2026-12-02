@@ -159,6 +159,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Conexión con Firebase (cuentas y datos en la nube) | Hecha |
 | Publicación en GitHub Pages | Hecha: https://nicodim23-ui.github.io/fuerza-de-calidad/ |
 | Compartir alumno con otro entrenador (pestaña Entrenadores de la ficha) | Hecha |
+| Elegir con quién compartir al crear un alumno | Hecha |
 | Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |
 | Invitación al alumno por link | Pendiente |
 | Biblioteca: rutinas por bloques con resumen (series, reps y tiempo) | Hecha |
