@@ -147,7 +147,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 |---|---|
 | Base: ingreso, menú y colores | Hecha |
 | Ficha de alumno (datos, objetivo, lesiones, implementos, notas) | Hecha |
-| Conexión con Firebase (cuentas y datos en la nube) | Falta pegar la configuración en `js/firebase-config.js` |
+| Conexión con Firebase (cuentas y datos en la nube) | Configurada; falta activar Authentication y Firestore en la consola |
 | Invitación al alumno por link | Pendiente |
 | Biblioteca: ejercicios, bloques y rutinas | Pendiente |
 | Asignar rutinas por día | Pendiente |

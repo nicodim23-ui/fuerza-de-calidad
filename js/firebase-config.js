@@ -1,13 +1,11 @@
 // Configuración de Firebase del proyecto "Fuerza de Calidad".
-// Se copia desde la consola de Firebase: engranaje → Configuración del proyecto →
-// Tus apps → App web → "Configuración del SDK".
-// Mientras apiKey esté vacío, la app funciona en modo de prueba y guarda los datos
-// solo en este dispositivo.
+// Estos datos identifican el proyecto y no son secretos: la seguridad la dan
+// las reglas de Firestore (firestore.rules) y el ingreso con cuenta.
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyCKD40Cb2wMwfS-I2sCtz2ftJ9yAR3NTg4",
+  authDomain: "fuerza-de-calidad.firebaseapp.com",
+  projectId: "fuerza-de-calidad",
+  storageBucket: "fuerza-de-calidad.firebasestorage.app",
+  messagingSenderId: "475078809991",
+  appId: "1:475078809991:web:8d3d3d11980373e174db22"
 };
