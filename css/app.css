@@ -156,6 +156,45 @@ input::placeholder, textarea::placeholder { color: var(--dim); }
 .lesion .meta { color: var(--dim); font-size: .88rem; }
 .lesion .actions { display: flex; gap: 8px; }
 
+/* Rutinas */
+textarea.short { min-height: 72px; }
+.stats.three { grid-template-columns: repeat(3, 1fr); }
+.stats.three .stat b { font-size: 1.8rem; }
+.bloque-nombre { font-weight: 600; }
+.ejercicio { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #191B21; }
+.ejercicio input { background: var(--bg); }
+.grid4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 520px) { .grid4 { grid-template-columns: repeat(4, 1fr); } }
+.linkbtn.danger { color: var(--dim); align-self: flex-start; padding-left: 0; font-size: .88rem; }
+
+/* Calendario */
+.calhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calhead h2 { text-transform: capitalize; }
+.calhead .btn { font-size: 1.3rem; min-width: 44px; min-height: 44px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal .dow { text-align: center; font-size: .75rem; font-weight: 600; color: var(--dim); padding-bottom: 2px; }
+.day {
+  appearance: none; aspect-ratio: 1 / 1.05; min-height: 44px; border: 1px solid var(--line); border-radius: 9px;
+  background: #191B21; color: var(--text); font: 600 1rem var(--body); cursor: pointer; padding: 4px 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-variant-numeric: tabular-nums;
+}
+.day.past { color: var(--dim); }
+.day.today { border-color: var(--gold); }
+.day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.dots { display: flex; gap: 3px; height: 6px; }
+.dots i, .legend i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; background: var(--gold); }
+.dots i.ok, .legend i.ok { background: var(--ok); }
+.dots i.bad, .legend i.bad { background: var(--bad); }
+.day[aria-pressed="true"] .dots i { background: var(--accent-ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--dim); font-size: .82rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.asig { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #191B21; }
+.asig .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.asig .top b { font-weight: 600; }
+.asig summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 4px 0; }
+.asig .meta { color: var(--muted); font-size: .88rem; margin-top: 4px; }
+.asig .actions { display: flex; gap: 8px; }
+
 .rowbtns { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* Entrenadores de un alumno */

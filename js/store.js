@@ -13,6 +13,8 @@ function localStore() {
     if (mem) return mem;
     try { mem = JSON.parse(localStorage.getItem(KEY)); } catch (e) { mem = null; }
     if (!mem) mem = { user: null, alumnos: seed() };
+    if (!mem.rutinas) mem.rutinas = seedRutinas();
+    if (!mem.asignaciones) mem.asignaciones = {};
     return mem;
   };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* sin almacenamiento */ } };
@@ -51,8 +53,40 @@ function localStore() {
       a.entrenadores = (a.entrenadores || []).filter(u => u !== coachUid);
       if (a.entrenadoresInfo) delete a.entrenadoresInfo[coachUid];
       save();
+    },
+    async listRutinas() { return [...load().rutinas].sort(byName); },
+    async getRutina(id) { return load().rutinas.find(r => r.id === id) || null; },
+    async saveRutina(r) {
+      load();
+      if (!r.id) { r.id = uid(); r.entrenador = 'prueba'; mem.rutinas.push(r); }
+      else { const i = mem.rutinas.findIndex(x => x.id === r.id); if (i >= 0) mem.rutinas[i] = r; }
+      save(); return r;
+    },
+    async deleteRutina(id) { load(); mem.rutinas = mem.rutinas.filter(r => r.id !== id); save(); },
+    async listAsignaciones(alumnoId) { return [...(load().asignaciones[alumnoId] || [])].sort(byFecha); },
+    async addAsignaciones(alumnoId, items) {
+      load();
+      const list = mem.asignaciones[alumnoId] || (mem.asignaciones[alumnoId] = []);
+      const nuevas = items.map(x => ({ ...x, id: uid(), entrenador: 'prueba' }));
+      list.push(...nuevas); save(); return nuevas;
+    },
+    async deleteAsignacion(alumnoId, id) {
+      load(); mem.asignaciones[alumnoId] = (mem.asignaciones[alumnoId] || []).filter(x => x.id !== id); save();
     }
   };
+}
+
+function seedRutinas() {
+  return [{ id: 'rej1', ejemplo: true, nombre: 'Fuerza tren inferior', descripcion: 'Rutina de ejemplo.', entrenador: 'prueba',
+    bloques: [
+      { id: 'b1', nombre: 'Activación', ejercicios: [
+        { id: 'e1', nombre: 'Puente de glúteos', series: 2, reps: '12', carga: '', descanso: 30, video: '' },
+        { id: 'e2', nombre: 'Plancha frontal', series: 2, reps: '30 s', carga: '', descanso: 30, video: '' }] },
+      { id: 'b2', nombre: 'Bloque principal', ejercicios: [
+        { id: 'e3', nombre: 'Sentadilla goblet', series: 4, reps: '10', carga: '16 kg', descanso: 90, video: '' },
+        { id: 'e4', nombre: 'Peso muerto rumano', series: 3, reps: '10', carga: '2 x 12 kg', descanso: 90, video: '' },
+        { id: 'e5', nombre: 'Estocada atrás', series: 3, reps: '8 por pierna', carga: '', descanso: 60, video: '' }] }
+    ] }];
 }
 
 function seed() {
@@ -70,6 +104,7 @@ function seed() {
 }
 
 const byName = (a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es');
+const byFecha = (a, b) => (a.fecha || '').localeCompare(b.fecha || '');
 
 /* ---------- Modo Firebase ---------- */
 async function firebaseStore() {
@@ -157,7 +192,46 @@ async function firebaseStore() {
         entrenadores: F.arrayRemove(coachUid),
         [`entrenadoresInfo.${coachUid}`]: F.deleteField()
       });
-    })
+    }),
+    // Rutinas: cada entrenador tiene su propia biblioteca.
+    listRutinas: wrap(async () => {
+      const q = F.query(F.collection(db, 'rutinas'), F.where('entrenador', '==', me().uid));
+      const s = await F.getDocs(q);
+      return s.docs.map(d => ({ id: d.id, ...d.data() })).sort(byName);
+    }),
+    getRutina: wrap(async id => {
+      const d = await F.getDoc(F.doc(db, 'rutinas', id));
+      return d.exists() ? { id: d.id, ...d.data() } : null;
+    }),
+    saveRutina: wrap(async r => {
+      const { id, ...data } = r;
+      if (!id) {
+        data.entrenador = me().uid;
+        data.creado = F.serverTimestamp();
+        const ref = await F.addDoc(F.collection(db, 'rutinas'), data);
+        return { id: ref.id, ...data };
+      }
+      await F.setDoc(F.doc(db, 'rutinas', id), data, { merge: true });
+      return r;
+    }),
+    deleteRutina: wrap(id => F.deleteDoc(F.doc(db, 'rutinas', id))),
+    // Asignaciones: van dentro de cada alumno, así las ven todos sus entrenadores.
+    listAsignaciones: wrap(async alumnoId => {
+      const s = await F.getDocs(F.collection(db, 'alumnos', alumnoId, 'asignaciones'));
+      return s.docs.map(d => ({ id: d.id, ...d.data() })).sort(byFecha);
+    }),
+    addAsignaciones: wrap(async (alumnoId, items) => {
+      const batch = F.writeBatch(db), col = F.collection(db, 'alumnos', alumnoId, 'asignaciones');
+      const nuevas = items.map(x => {
+        const ref = F.doc(col);
+        const data = { ...x, entrenador: me().uid, creado: F.serverTimestamp() };
+        batch.set(ref, data);
+        return { id: ref.id, ...data };
+      });
+      await batch.commit();
+      return nuevas;
+    }),
+    deleteAsignacion: wrap((alumnoId, id) => F.deleteDoc(F.doc(db, 'alumnos', alumnoId, 'asignaciones', id)))
   };
 }
 

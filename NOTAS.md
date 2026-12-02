@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 11-11-2026
+> Última actualización: 02-12-2026
 
 ## 1. Qué es
 
@@ -124,8 +124,9 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 
 ## 9. Pendiente por definir
 
-- [ ] Subir el archivo del logo al repositorio.
-- [ ] Crear el repositorio en GitHub y el proyecto en Firebase.
+- [x] Subir el archivo del logo al repositorio.
+- [x] Crear el repositorio en GitHub y el proyecto en Firebase.
+- [ ] Biblioteca de ejercicios y bloques sueltos para reusar (hoy se escriben dentro de cada rutina).
 
 ## 10. Decisiones tomadas
 
@@ -142,6 +143,12 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 11-11-2026 | Las partes del trabajo se reparten sobre la marcha, de común acuerdo. |
 | 02-12-2026 | El repositorio es público y la app se publica con GitHub Pages. |
 | 02-12-2026 | Un alumno se comparte sumando al otro entrenador por su mail, desde la ficha. Para encontrarlo, tiene que haber creado su cuenta en la app. |
+| 02-12-2026 | Por ahora los bloques y ejercicios se cargan dentro de cada rutina. Los nombres de ejercicios ya usados aparecen como sugerencia. |
+| 02-12-2026 | Cada entrenador tiene su propia biblioteca de rutinas (`rutinas`, con el campo `entrenador`). |
+| 02-12-2026 | Las asignaciones se guardan dentro de cada alumno (`alumnos/{id}/asignaciones`), así las ven todos sus entrenadores. |
+| 02-12-2026 | Al asignar se guarda una copia de la rutina: si después se edita o se borra la rutina, lo ya asignado no cambia. |
+| 02-12-2026 | Se asigna desde un calendario mensual: se tocan los días y se puede repetir los mismos días hasta 8 semanas. |
+| 02-12-2026 | Tiempo estimado de la rutina: unos 4 segundos por repetición más las pausas; "30 s" o "1 min" se toman como tiempo. |
 
 ## 11. Estado de la app
 
@@ -152,9 +159,12 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Conexión con Firebase (cuentas y datos en la nube) | Hecha |
 | Publicación en GitHub Pages | Hecha: https://nicodim23-ui.github.io/fuerza-de-calidad/ |
 | Compartir alumno con otro entrenador (pestaña Entrenadores de la ficha) | Hecha |
+| Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |
 | Invitación al alumno por link | Pendiente |
-| Biblioteca: ejercicios, bloques y rutinas | Pendiente |
-| Asignar rutinas por día | Pendiente |
+| Biblioteca: rutinas por bloques con resumen (series, reps y tiempo) | Hecha |
+| Biblioteca de ejercicios y bloques sueltos para reusar | Pendiente |
+| Asignar rutinas por día (calendario, con repetición semanal) | Hecha |
+| Rutinas de hoy en Inicio | Hecha |
 | Lado del alumno: rutina del día, reporte y wellness | Pendiente |
 
 **Archivos**
