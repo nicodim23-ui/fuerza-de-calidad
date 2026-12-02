@@ -261,7 +261,13 @@ async function firebaseStore() {
     listLib: wrap(async col => {
       const q = F.query(F.collection(db, col), F.where('entrenador', '==', me().uid));
       const s = await F.getDocs(q);
-      return s.docs.map(d => ({ id: d.id, ...d.data() })).sort(byName);
+      const map = new Map(s.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
+      // Los ejercicios se comparten: suma los que otros entrenadores compartieron conmigo.
+      if (col === 'ejercicios') {
+        const s2 = await F.getDocs(F.query(F.collection(db, col), F.where('entrenadores', 'array-contains', me().uid)));
+        s2.docs.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
+      }
+      return [...map.values()].sort(byName);
     }),
     getLib: wrap(async (col, id) => {
       const d = await F.getDoc(F.doc(db, col, id));
@@ -269,6 +275,7 @@ async function firebaseStore() {
     }),
     saveLib: wrap(async (col, x) => {
       const { id, ...data } = x;
+      if (Array.isArray(data.entrenadores) && !data.entrenadores.includes(me().uid)) data.entrenadores.push(me().uid);
       if (!id) {
         data.entrenador = me().uid;
         data.creado = F.serverTimestamp();

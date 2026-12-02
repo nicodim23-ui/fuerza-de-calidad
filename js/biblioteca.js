@@ -81,6 +81,30 @@ function thumb(e) {
   return id ? `<img class="thumb" src="https://img.youtube.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy">`
     : `<span class="thumb ph" aria-hidden="true">${C.esc((e.nombre || '?')[0].toUpperCase())}</span>`;
 }
+// Reproductor de YouTube dentro de la app; si no es de YouTube, un botón para abrirlo.
+function videoHtml(url, titulo) {
+  const id = ytId(url);
+  if (!id) return url ? `<a class="btn small" href="${C.esc(url)}" target="_blank" rel="noopener">▶ Abrir video</a>` : '';
+  return `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" title="${C.esc(titulo || 'Video del ejercicio')}" loading="lazy"
+    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    <a class="sub" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">Si no se ve, abrilo en YouTube</a>`;
+}
+const videoDesplegable = e => e.video ? `<details class="vid"><summary>▶ Ver video</summary>${videoHtml(e.video, e.nombre)}</details>` : '';
+
+// Ejercicios compartidos: los míos se comparten con los entrenadores con los que comparto alumnos.
+async function compas() { try { return await C.companeros(); } catch (e) { return []; } }
+async function compartirEjercicios(items) {
+  const yo = C.getUser(), lista = await compas(), uids = lista.map(k => k.uid);
+  await Promise.all(items.filter(e => !e.entrenador || e.entrenador === yo.uid).map(async e => {
+    const faltan = uids.filter(u => !(e.entrenadores || []).includes(u));
+    if (!faltan.length && e.autor && (e.entrenadores || []).includes(yo.uid)) return;
+    e.entrenadores = [...new Set([yo.uid, ...(e.entrenadores || []), ...uids])];
+    e.autor = e.autor || yo.name;
+    try { await C.store.saveLib('ejercicios', limpio(e)); } catch (er) { /* se reintenta la próxima vez */ }
+  }));
+  return lista;
+}
+
 const back = (href, txt) => `<a class="back" href="${href}">‹ ${C.esc(txt)}</a>`;
 const vacio = (href, txt) => `${back(href, 'Biblioteca')}<div class="empty"><p>${C.esc(txt)}</p></div>`;
 function confirmar(btn, texto, fn) {
@@ -142,7 +166,7 @@ export async function viewBiblioteca(t) {
   const tabsHtml = `<div class="tabs" role="tablist">${TABS.map(([k, l]) => `<a role="tab" class="tab" href="#/biblioteca/${k}" aria-selected="${k === libTab}">${l}</a>`).join('')}</div>`;
   C.view.innerHTML = C.head('Biblioteca') + tabsHtml + `<p class="hint">Cargando…</p>`;
   const items = await listar(libTab);
-  const cuerpo = libTab === 'ejercicios' ? tabEjercicios(items) : tabGenerica(libTab, items);
+  const cuerpo = libTab === 'ejercicios' ? tabEjercicios(items, await compartirEjercicios(items)) : tabGenerica(libTab, items);
   C.view.innerHTML = C.head('Biblioteca') + C.demoNotice() + tabsHtml + cuerpo;
   const sel = C.view.querySelector('.tab[aria-selected="true"]'); if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
   wireLista();
@@ -161,7 +185,8 @@ function wireLista() {
   const fe = C.$('#f-equipo'); if (fe) fe.onchange = () => { ejEquipo = fe.value; viewBiblioteca(); };
 }
 
-function tabEjercicios(propios) {
+function tabEjercicios(propios, companeros = []) {
+  const yo = C.getUser();
   const lista = (ejFuente === 'base' ? BASE : propios)
     .filter(e => !ejCat || (e.categorias || []).includes(ejCat))
     .filter(e => !ejTipo || e.tipo === ejTipo)
@@ -169,7 +194,7 @@ function tabEjercicios(propios) {
   const filtros = (ejTipo ? 1 : 0) + (ejEquipo ? 1 : 0);
   const rows = lista.map(e => `<li data-q="${C.esc([e.nombre, ...(e.tags || []), e.tipo].join(' ').toLowerCase())}"><a class="row" href="#/ejercicio/${C.esc(e.id)}">
       ${thumb(e)}
-      <span class="grow"><span class="name">${C.esc(e.nombre)}</span> ${e.visible === false ? '<span class="pill">Oculto</span>' : ''}<br>
+      <span class="grow"><span class="name">${C.esc(e.nombre)}</span> ${e.visible === false ? '<span class="pill">Oculto</span>' : ''} ${e.entrenador && e.entrenador !== yo.uid ? `<span class="pill gold">De ${C.esc((e.autor || 'otro profe').split(' ')[0])}</span>` : ''}<br>
       <span class="sub">${C.esc([(e.categorias || []).join(', '), e.tipo, (e.equipos || []).join(', ')].filter(Boolean).join(' · ') || 'Sin datos')}</span></span>
       <span class="chev" aria-hidden="true">›</span></a></li>`).join('');
   return `
@@ -177,6 +202,7 @@ function tabEjercicios(propios) {
       <button type="button" data-fuente="mios" aria-pressed="${ejFuente === 'mios'}">Míos (${propios.length})</button>
       <button type="button" data-fuente="base" aria-pressed="${ejFuente === 'base'}">Base de la app (${BASE.length})</button>
     </div>
+    ${ejFuente === 'mios' ? `<p class="hint">${companeros.length ? `Compartidos con ${C.esc(companeros.map(k => k.nombre).join(', '))}: ven y editan tus ejercicios, y vos los suyos.` : 'Tus ejercicios se comparten solos con los entrenadores con los que compartís algún alumno.'}</p>` : ''}
     <div class="field"><label for="lib-q">Buscar</label><input id="lib-q" type="search" placeholder="Nombre, tipo o etiqueta"></div>
     <div class="tabs small">${['', ...CATEGORIAS].map(c => `<button type="button" data-cat="${c}" aria-selected="${c === ejCat}">${c || 'Todas'}</button>`).join('')}</div>
     <details class="filtros" ${filtros ? 'open' : ''}><summary>Filtrar${filtros ? ` (${filtros})` : ''}</summary>
@@ -240,7 +266,7 @@ export async function viewEjercicio(id) {
     : base || await C.store.getLib('ejercicios', id);
   if (!e) { C.view.innerHTML = vacio('#/biblioteca/ejercicios', 'No se encontró ese ejercicio.'); return; }
   e = limpio(e);
-  const yt = ytId(e.video);
+  const yo = C.getUser(), esMio = !e.entrenador || e.entrenador === yo.uid;
   if (base) {
     C.view.innerHTML = volver + C.head(e.nombre, 'Ejercicio de la base') + `
       <section class="panel">
@@ -250,7 +276,8 @@ export async function viewEjercicio(id) {
       <button class="btn primary block" id="e-copiar" type="button">Copiar a mis ejercicios</button>`;
     C.$('#e-copiar').onclick = ev => C.busy(ev.target, async () => {
       const { id: _, base: __, ...datos } = e;
-      const n = await C.store.saveLib('ejercicios', { ...datos, origen: base.id });
+      const yo = C.getUser(), lista = await compas();
+      const n = await C.store.saveLib('ejercicios', { ...datos, origen: base.id, autor: yo.name, entrenadores: [yo.uid, ...lista.map(k => k.uid)] });
       C.toast('Copiado a tus ejercicios'); location.hash = `#/ejercicio/${n.id}`;
     });
     return;
@@ -266,22 +293,29 @@ export async function viewEjercicio(id) {
       </section>
       <section class="panel">
         <div class="field"><label for="e-video">Link del video</label><input id="e-video" type="url" inputmode="url" value="${C.esc(e.video)}" placeholder="YouTube u otro link"></div>
-        ${yt ? `<img class="preview" src="https://img.youtube.com/vi/${yt}/hqdefault.jpg" alt="Vista previa del video">` : ''}
+        <div id="e-prev" class="form inner">${videoHtml(e.video, e.nombre)}</div>
         <div class="field"><label for="e-desc">Indicaciones (opcional)</label><textarea id="e-desc" class="short" placeholder="Claves técnicas para el alumno">${C.esc(e.descripcion)}</textarea></div>
         <label class="check"><input type="checkbox" id="e-visible" ${e.visible !== false ? 'checked' : ''}> <span>Visible para los alumnos</span></label>
       </section>
       <p class="error" id="e-err" hidden></p>
       <button class="btn primary block" type="submit">Guardar ejercicio</button>
-      ${e.id ? `<button class="btn ghost block" type="button" id="e-del">Borrar ejercicio</button>` : ''}
+      ${e.id && esMio ? `<button class="btn ghost block" type="button" id="e-del">Borrar ejercicio</button>` : ''}
+      ${e.id && !esMio ? `<p class="hint">Lo cargó ${C.esc(e.autor || 'otro entrenador')}. Lo podés editar, pero solo quien lo cargó lo puede borrar.</p>` : ''}
     </form>`;
   const f = C.$('#f-ej');
+  C.$('#e-video').onchange = ev => { C.$('#e-prev').innerHTML = videoHtml(ev.target.value.trim(), C.$('#e-nombre').value); };
   f.onsubmit = ev => {
     ev.preventDefault();
     const n = { ...e, nombre: C.$('#e-nombre').value.trim(), categorias: leerChips(f, 'e-cat'), tipo: C.$('#e-tipo').value,
       equipos: leerChips(f, 'e-eq'), video: C.$('#e-video').value.trim(), descripcion: C.$('#e-desc').value.trim(), visible: C.$('#e-visible').checked };
     leerComunes(n);
     if (!n.nombre) { const er = C.$('#e-err'); er.textContent = 'Poné el nombre del ejercicio.'; er.hidden = false; return; }
-    C.busy(f.querySelector('[type=submit]'), async () => { await C.store.saveLib('ejercicios', limpio(n)); C.toast('Ejercicio guardado'); location.hash = '#/biblioteca/ejercicios'; });
+    C.busy(f.querySelector('[type=submit]'), async () => {
+      const lista = await compas();
+      n.entrenadores = [...new Set([...(n.entrenadores || []), yo.uid, ...lista.map(k => k.uid)])];
+      if (!n.autor) n.autor = yo.name;
+      await C.store.saveLib('ejercicios', limpio(n)); C.toast('Ejercicio guardado'); location.hash = '#/biblioteca/ejercicios';
+    });
   };
   const del = C.$('#e-del');
   if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar', async () => { await C.store.deleteLib('ejercicios', e.id); C.toast('Ejercicio borrado'); location.hash = '#/biblioteca/ejercicios'; });
@@ -389,7 +423,7 @@ function editorBloques(estado) {
         <div class="field"><label for="${id}-c">Carga</label><input id="${id}-c" ${at(bi, ei, 'carga')} value="${C.esc(e.carga)}" placeholder="Ej: 16 kg" ${e.filas?.length ? 'disabled' : ''}></div>
         <div class="field"><label for="${id}-d">Pausa (seg)</label><input id="${id}-d" ${at(bi, ei, 'descanso')} type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(e.descanso)}"></div>
       </div>
-      ${e.video ? `<a class="sub" href="${C.esc(e.video)}" target="_blank" rel="noopener">▶ Ver video</a>` : ''}
+      ${videoDesplegable(e)}
       <details data-key="${bi}-${ei}" ${abierto ? 'open' : ''}><summary>Más opciones${e.plantilla ? ` · ${C.esc(e.plantilla)}` : ''}</summary>
         <div class="form inner">
           ${estado.plantillas.length ? `<div class="field"><label for="${id}-pl">Usar una plantilla de series</label><select id="${id}-pl" data-act="plantilla" data-b="${bi}" data-e="${ei}"><option value="">Elegir…</option>${estado.plantillas.map(p => `<option value="${C.esc(p.id)}">${C.esc(p.nombre)}</option>`).join('')}</select></div>` : ''}
@@ -588,7 +622,7 @@ export async function viewRutina(id, modo) {
     ${x.ejercicios ? `<section class="panel"><h2>Tipo de trabajo</h2>${torta(conteo)}
       ${conteo['Sin categoría'] ? `<p class="hint">Los ejercicios sin categoría son los que no están en tu biblioteca ni en la base.</p>` : ''}</section>` : ''}
     ${(r.bloques || []).map((b, i) => `<section class="panel"><details ${i === 0 ? 'open' : ''}><summary class="bsum"><b>${C.esc(b.nombre)}</b> <span class="pill">${(b.ejercicios || []).length}</span></summary>
-      <ul class="ejlist">${(b.ejercicios || []).map(e => `<li><span class="name">${C.esc(e.nombre)}</span><span class="sub">${C.esc(prescripcion(e))}</span>${e.comentario ? `<span class="sub">“${C.esc(e.comentario)}”</span>` : ''}${e.video ? `<a class="sub" href="${C.esc(e.video)}" target="_blank" rel="noopener">▶ Video</a>` : ''}</li>`).join('')}</ul>
+      <ul class="ejlist">${(b.ejercicios || []).map(e => `<li><span class="name">${C.esc(e.nombre)}</span><span class="sub">${C.esc(prescripcion(e))}</span>${e.comentario ? `<span class="sub">“${C.esc(e.comentario)}”</span>` : ''}${videoDesplegable(e)}</li>`).join('')}</ul>
     </details></section>`).join('')}`;
   C.$('#r-asig').onclick = () => C.goCalendario(r.id);
   C.$('#r-dup').onclick = ev => C.busy(ev.target, async () => {

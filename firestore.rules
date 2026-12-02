@@ -34,16 +34,33 @@ service cloud.firestore {
       }
     }
 
-    // Resto de la biblioteca (ejercicios, plantillas de series, bloques, programas,
+    // Ejercicios: los ven y editan el entrenador que lo cargó y los que figuran en
+    // "entrenadores" (con quienes comparte alumnos). Solo quien lo cargó lo puede borrar.
+    match /ejercicios/{id} {
+      allow create: if request.auth != null
+                    && request.resource.data.entrenador == request.auth.uid
+                    && request.auth.uid in request.resource.data.entrenadores;
+      allow read: if request.auth != null
+                    && (resource.data.entrenador == request.auth.uid
+                        || request.auth.uid in resource.data.get('entrenadores', []));
+      allow update: if request.auth != null
+                    && (resource.data.entrenador == request.auth.uid
+                        || request.auth.uid in resource.data.get('entrenadores', []))
+                    && request.resource.data.entrenador == resource.data.entrenador;
+      allow delete: if request.auth != null
+                    && resource.data.entrenador == request.auth.uid;
+    }
+
+    // Resto de la biblioteca (plantillas de series, bloques, programas,
     // cuestionarios y combos de hábitos): cada entrenador ve y edita solo lo suyo.
     match /{coleccion}/{id} {
-      allow create: if coleccion in ['ejercicios', 'plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
+      allow create: if coleccion in ['plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
                     && request.auth != null
                     && request.resource.data.entrenador == request.auth.uid;
-      allow read, delete: if coleccion in ['ejercicios', 'plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
+      allow read, delete: if coleccion in ['plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
                     && request.auth != null
                     && resource.data.entrenador == request.auth.uid;
-      allow update: if coleccion in ['ejercicios', 'plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
+      allow update: if coleccion in ['plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
                     && request.auth != null
                     && resource.data.entrenador == request.auth.uid
                     && request.resource.data.entrenador == request.auth.uid;

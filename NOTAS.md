@@ -75,7 +75,7 @@ Solo tres partes. Todo lo demás queda para después.
 - `vinculos`: une alumno y entrenador (un alumno puede tener varios entrenadores).
 - `invitaciones`: link generado por el entrenador, mail del alumno, estado (enviada / aceptada).
 - `lesiones`: alumno, tipo, zona, fechas, condición, comentario.
-- `ejercicios`: nombre, categorías, tipo, equipamiento, etiquetas, video, indicaciones, visible.
+- `ejercicios`: entrenador que lo cargó, `entrenadores` con quienes se comparte, nombre, categorías, tipo, equipamiento, etiquetas, video, indicaciones, visible.
 - `plantillas`: plantillas de series (series con reps y lo que se quiera controlar: carga, %, RPE, RIR, velocidad, tempo, tiempo, distancia).
 - `bloques`: nombre, carpeta, etiquetas, lista de ejercicios con series, reps, descanso y carga.
 - `rutinas`: nombre, carpeta, etiquetas, lista de bloques.
@@ -159,6 +159,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 02-12-2026 | Al sumar un bloque de la biblioteca a una rutina se copia: si después se cambia el bloque, la rutina no cambia. Lo mismo al aplicar una plantilla. |
 | 02-12-2026 | Asignar un programa: alumno, semana de inicio y días que entrena. Carga cada rutina como asignación en el calendario (con copia, igual que el calendario). |
 | 02-12-2026 | "Más usados" cuenta cuántas veces se usó cada plantilla, bloque, rutina y programa (campo `usos`). |
+| 02-12-2026 | Los ejercicios propios se comparten solos con los entrenadores con los que se comparte algún alumno (campo `entrenadores`). Los dos los ven y editan; solo quien lo cargó lo puede borrar. El resto de la biblioteca sigue siendo de cada uno. |
+| 02-12-2026 | Los videos de YouTube se reproducen dentro de la app (ficha del ejercicio, detalle y editor de rutinas). |
 | 02-12-2026 | Tiempo estimado de la rutina: unos 4 segundos por repetición más las pausas; "30 s" o "1 min" se toman como tiempo. |
 
 ## 11. Estado de la app

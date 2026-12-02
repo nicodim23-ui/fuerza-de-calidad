@@ -479,7 +479,8 @@ async function route() {
   try { store = await createStore(); }
   catch (e) { console.error(e); view.innerHTML = `<div class="empty"><p>No se pudo conectar. Revisá internet y recargá la página.</p></div>`; return; }
   Bib.initBiblioteca({ store, view, $, esc, head, toast, busy, setNav, demoNotice, uid,
-    goCalendario: rutinaId => { rutinaPre = rutinaId; location.hash = '#/calendario'; } });
+    goCalendario: rutinaId => { rutinaPre = rutinaId; location.hash = '#/calendario'; },
+    companeros, getUser: () => user });
   window.addEventListener('hashchange', route);
   store.onAuth(u => { user = u; route(); });
 })();
