@@ -1,0 +1,270 @@
+import { createStore, uid } from './store.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const view = $('#view'), nav = $('#nav');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const fecha = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}-${m}-${y}`; };
+
+const IMPLEMENTOS = ['Mancuernas', 'Barra y discos', 'Kettlebell', 'Bandas', 'Banda de suspensión', 'Banco plano',
+  'Rack de sentadillas', 'Barra de dominadas', 'Cajón de salto', 'Balón medicinal', 'Fitball', 'Máquina de poleas',
+  'Trap bar', 'Rodillo', 'Conos', 'Escalera de coordinación'];
+const CONDICIONES = { 'Normal': 'ok', 'Con cuidados': 'warn', 'No puede entrenar': 'bad' };
+
+let store, user = null, tab = 'datos';
+
+/* ---------- Utilidades de pantalla ---------- */
+let toastTimer;
+function toast(text) {
+  const t = $('#toast'); t.textContent = text; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+function setNav(name) {
+  nav.hidden = !user;
+  nav.querySelectorAll('a').forEach(a => a.dataset.nav === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+}
+function demoNotice() {
+  return store.demo ? `<p class="notice"><strong>Modo de prueba.</strong> Los datos se guardan solo en este dispositivo y los alumnos marcados como ejemplo son inventados. Al conectar Firebase pasan a guardarse en la nube.</p>` : '';
+}
+const head = (title, eyebrow) => `<header class="head"><img src="img/logo.png" alt=""><div class="grow">${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}<h1>${esc(title)}</h1></div></header>`;
+async function busy(btn, fn) {
+  btn.disabled = true;
+  try { await fn(); } catch (e) { toast(e.message || 'Algo falló. Probá de nuevo.'); } finally { btn.disabled = false; }
+}
+
+/* ---------- Ingreso ---------- */
+function viewLogin(mode = 'ingresar') {
+  setNav('');
+  view.className = 'view login';
+  const crear = mode === 'crear';
+  view.innerHTML = `
+    <div class="brand">
+      <img src="img/logo.png" alt="Logo de Fuerza de Calidad">
+      <h1>Fuerza <span>de Calidad</span></h1>
+      <p class="hint">Rutinas, alumnos y seguimiento en un solo lugar.</p>
+    </div>
+    <form class="panel form" id="f-login" novalidate>
+      <h2>${crear ? 'Crear cuenta de entrenador' : 'Ingresar'}</h2>
+      ${crear ? `<div class="field"><label for="l-name">Nombre</label><input id="l-name" autocomplete="name" required></div>` : ''}
+      <div class="field"><label for="l-mail">Mail</label><input id="l-mail" type="email" autocomplete="email" inputmode="email" required></div>
+      <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" required minlength="6"></div>
+      <p class="error" id="l-err" hidden></p>
+      <button class="btn primary block" type="submit">${crear ? 'Crear cuenta' : 'Ingresar'}</button>
+      <button class="linkbtn" type="button" id="l-switch">${crear ? 'Ya tengo cuenta' : 'Soy entrenador y no tengo cuenta'}</button>
+    </form>
+    ${store.demo ? `<div class="panel"><p class="hint">Todavía no está conectado Firebase, así que no se pueden crear cuentas. Podés recorrer la app en modo de prueba.</p><button class="btn block" id="l-demo" type="button">Entrar en modo de prueba</button></div>` : ''}`;
+  $('#l-switch').onclick = () => viewLogin(crear ? 'ingresar' : 'crear');
+  if (store.demo) $('#l-demo').onclick = () => store.signInDemo();
+  $('#f-login').onsubmit = async e => {
+    e.preventDefault();
+    const err = $('#l-err'); err.hidden = true;
+    const mail = $('#l-mail').value.trim(), pass = $('#l-pass').value, name = crear ? $('#l-name').value.trim() : '';
+    if (!mail || !pass || (crear && !name)) { err.textContent = 'Completá todos los campos.'; err.hidden = false; return; }
+    const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+    try { crear ? await store.signUp(name, mail, pass) : await store.signIn(mail, pass); }
+    catch (ex) { err.textContent = ex.message; err.hidden = false; }
+    finally { btn.disabled = false; }
+  };
+}
+
+/* ---------- Inicio ---------- */
+async function viewInicio() {
+  setNav('inicio'); view.className = 'view';
+  view.innerHTML = head(`Hola, ${user.name.split(' ')[0]}`, 'Inicio') + `<p class="hint">Cargando…</p>`;
+  const alumnos = await store.listAlumnos();
+  const conLesion = alumnos.filter(a => (a.lesiones || []).some(l => !l.alta)).length;
+  view.innerHTML = head(`Hola, ${user.name.split(' ')[0]}`, 'Inicio') + demoNotice() + `
+    <div class="stats">
+      <div class="stat"><b>${alumnos.length}</b><span>${alumnos.length === 1 ? 'alumno' : 'alumnos'}</span></div>
+      <div class="stat"><b>${conLesion}</b><span>con lesión sin alta</span></div>
+    </div>
+    <section class="panel">
+      <h2>Rutinas de hoy</h2>
+      <p class="hint">Acá van a aparecer las rutinas asignadas para el día y quién ya entrenó. Se suma cuando esté lista la biblioteca.</p>
+    </section>
+    <a class="btn primary block" href="#/alumnos/nuevo">Agregar alumno</a>`;
+}
+
+/* ---------- Alumnos ---------- */
+async function viewAlumnos() {
+  setNav('alumnos'); view.className = 'view';
+  view.innerHTML = head('Alumnos') + `<p class="hint">Cargando…</p>`;
+  const alumnos = await store.listAlumnos();
+  const rows = alumnos.map(a => {
+    const activa = (a.lesiones || []).find(l => !l.alta);
+    return `<li><a class="row" href="#/alumno/${esc(a.id)}">
+      <span class="avatar">${esc(initials(a.nombre))}</span>
+      <span class="grow"><span class="name">${esc(a.nombre)}</span> ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''} ${activa ? `<span class="pill ${CONDICIONES[activa.condicion] || 'warn'}">Lesión</span>` : ''}<br><span class="sub">${esc(a.objetivo || 'Sin objetivo cargado')}</span></span>
+      <span class="chev" aria-hidden="true">›</span></a></li>`;
+  }).join('');
+  view.innerHTML = head('Alumnos') + demoNotice() + `
+    <div class="field"><label for="a-buscar">Buscar</label><input id="a-buscar" type="search" placeholder="Nombre del alumno"></div>
+    ${alumnos.length ? `<ul class="list" id="a-list">${rows}</ul>` : `<div class="empty"><p>Todavía no cargaste alumnos.</p></div>`}
+    <a class="btn primary block" href="#/alumnos/nuevo">Agregar alumno</a>`;
+  $('#a-buscar').oninput = e => {
+    const q = e.target.value.trim().toLowerCase();
+    view.querySelectorAll('#a-list li').forEach(li => { li.hidden = !li.querySelector('.name').textContent.toLowerCase().includes(q); });
+  };
+}
+
+function datosForm(a) {
+  return `
+    <div class="field"><label for="d-nombre">Nombre y apellido</label><input id="d-nombre" value="${esc(a.nombre)}" required autocomplete="off"></div>
+    <div class="grid2">
+      <div class="field"><label for="d-edad">Edad</label><input id="d-edad" type="number" inputmode="numeric" min="5" max="100" value="${esc(a.edad)}"></div>
+      <div class="field"><label for="d-estatura">Estatura (cm)</label><input id="d-estatura" type="number" inputmode="numeric" min="80" max="230" value="${esc(a.estatura)}"></div>
+      <div class="field"><label for="d-peso">Peso (kg)</label><input id="d-peso" type="number" inputmode="decimal" step="0.1" min="20" max="250" value="${esc(a.peso)}"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="d-tel">Teléfono</label><input id="d-tel" type="tel" inputmode="tel" value="${esc(a.telefono)}" autocomplete="off"></div>
+      <div class="field"><label for="d-mail">Mail</label><input id="d-mail" type="email" inputmode="email" value="${esc(a.email)}" autocomplete="off"></div>
+    </div>`;
+}
+function readDatos(a) {
+  const num = id => { const v = $(id).value; return v === '' ? '' : Number(v); };
+  return { ...a, nombre: $('#d-nombre').value.trim(), edad: num('#d-edad'), estatura: num('#d-estatura'), peso: num('#d-peso'),
+    telefono: $('#d-tel').value.trim(), email: $('#d-mail').value.trim() };
+}
+
+function viewNuevo() {
+  setNav('alumnos'); view.className = 'view';
+  view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a>` + head('Nuevo alumno') + `
+    <form class="panel form" id="f-nuevo" novalidate>${datosForm({})}
+      <div class="field"><label for="d-objetivo">Objetivo</label><textarea id="d-objetivo" placeholder="Qué quiere lograr"></textarea></div>
+      <p class="error" id="n-err" hidden></p>
+      <button class="btn primary block" type="submit">Guardar alumno</button>
+    </form>`;
+  $('#f-nuevo').onsubmit = e => {
+    e.preventDefault();
+    const a = { ...readDatos({}), objetivo: $('#d-objetivo').value.trim(), implementos: [], notas: '', lesiones: [] };
+    if (!a.nombre) { const er = $('#n-err'); er.textContent = 'Poné el nombre del alumno.'; er.hidden = false; return; }
+    busy(e.target.querySelector('[type=submit]'), async () => {
+      const saved = await store.saveAlumno(a); toast('Alumno guardado'); tab = 'datos'; location.hash = `#/alumno/${saved.id}`;
+    });
+  };
+}
+
+/* ---------- Ficha ---------- */
+async function viewFicha(id) {
+  setNav('alumnos'); view.className = 'view';
+  view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a><p class="hint">Cargando…</p>`;
+  let a = await store.getAlumno(id);
+  if (!a) { view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a><div class="empty"><p>No se encontró ese alumno.</p></div>`; return; }
+  a.lesiones = a.lesiones || []; a.implementos = a.implementos || [];
+  const TABS = [['datos', 'Datos'], ['objetivo', 'Objetivo'], ['lesiones', 'Lesiones'], ['implementos', 'Implementos'], ['notas', 'Notas']];
+  let editing = null; // lesión en edición
+
+  const save = async (next, msg = 'Guardado') => { a = await store.saveAlumno(next); toast(msg); };
+
+  function render() {
+    const resumen = [a.edad && `${a.edad} años`, a.estatura && `${a.estatura} cm`, a.peso && `${a.peso} kg`].filter(Boolean).join(' · ');
+    view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a>
+      <header class="head"><span class="avatar big">${esc(initials(a.nombre))}</span>
+        <div class="grow"><h1>${esc(a.nombre)}</h1><p class="hint">${esc(resumen || 'Sin datos físicos cargados')}</p></div>
+        ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''}</header>
+      <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}${k === 'lesiones' && a.lesiones.length ? ` (${a.lesiones.length})` : ''}</button>`).join('')}</div>
+      <section class="panel" id="tabpanel">${panel()}</section>`;
+    view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; render(); });
+    wire();
+  }
+
+  function panel() {
+    if (tab === 'datos') return `<form class="form" id="f-datos" novalidate>${datosForm(a)}<button class="btn primary block" type="submit">Guardar datos</button></form>`;
+    if (tab === 'objetivo') return `<form class="form" id="f-obj"><div class="field"><label for="o-text">Objetivo</label><textarea id="o-text" placeholder="Qué quiere lograr y en cuánto tiempo">${esc(a.objetivo)}</textarea></div><button class="btn primary block" type="submit">Guardar objetivo</button></form>`;
+    if (tab === 'notas') return `<form class="form" id="f-notas"><div class="field"><label for="n-text">Notas del entrenador</label><textarea id="n-text" placeholder="Solo las ven los entrenadores">${esc(a.notas)}</textarea></div><button class="btn primary block" type="submit">Guardar notas</button></form>`;
+    if (tab === 'implementos') return `<form class="form" id="f-imp"><p class="hint">Marcá lo que tiene disponible para entrenar.</p>
+      <div class="chips">${IMPLEMENTOS.map((n, i) => `<label class="chip"><input type="checkbox" id="imp-${i}" value="${esc(n)}" ${a.implementos.includes(n) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>
+      <button class="btn primary block" type="submit">Guardar implementos</button></form>`;
+    // lesiones
+    if (editing) {
+      const l = editing;
+      return `<form class="form" id="f-les" novalidate><h2>${l.id ? 'Editar lesión' : 'Nueva lesión'}</h2>
+        <div class="grid2">
+          <div class="field"><label for="le-tipo">Tipo</label><input id="le-tipo" value="${esc(l.tipo)}" placeholder="Ej: Esguince" list="le-tipos"><datalist id="le-tipos">${['Esguince', 'Desgarro', 'Contractura', 'Tendinitis', 'Fractura', 'Contusión', 'Sobrecarga'].map(o => `<option value="${o}">`).join('')}</datalist></div>
+          <div class="field"><label for="le-zona">Zona</label><input id="le-zona" value="${esc(l.zona)}" placeholder="Ej: Rodilla" list="le-zonas"><datalist id="le-zonas">${['Rodilla', 'Tobillo', 'Hombro', 'Espalda baja', 'Cadera', 'Isquiotibiales', 'Cuádriceps', 'Muñeca', 'Codo', 'Cuello'].map(o => `<option value="${o}">`).join('')}</datalist></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="le-fecha">Fecha de la lesión</label><input id="le-fecha" type="date" value="${esc(l.fecha)}"></div>
+          <div class="field"><label for="le-alta">Fecha de alta</label><input id="le-alta" type="date" value="${esc(l.alta)}"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="le-cond">¿Puede entrenar?</label><select id="le-cond">${Object.keys(CONDICIONES).map(c => `<option ${c === l.condicion ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+          <div class="field"><label for="le-ctx">Ocurrió en</label><select id="le-ctx">${['Entrenamiento', 'Competencia', 'Fuera del entrenamiento'].map(c => `<option ${c === l.contexto ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+        </div>
+        <div class="field"><label for="le-com">Comentario</label><textarea id="le-com">${esc(l.comentario)}</textarea></div>
+        <p class="error" id="le-err" hidden></p>
+        <div class="rowbtns"><button class="btn primary" type="submit">Guardar lesión</button><button class="btn ghost" type="button" id="le-cancel">Cancelar</button></div></form>`;
+    }
+    const items = a.lesiones.map(l => `<div class="lesion">
+      <div class="top"><b>${esc(l.tipo || 'Lesión')} · ${esc(l.zona || 'sin zona')}</b>
+        <span class="pill ${l.alta ? 'ok' : (CONDICIONES[l.condicion] || 'warn')}">${l.alta ? 'Con alta' : esc(l.condicion)}</span></div>
+      <p class="meta">${[l.fecha && `Desde ${fecha(l.fecha)}`, l.alta && `Alta ${fecha(l.alta)}`, l.contexto].filter(Boolean).map(esc).join(' · ')}</p>
+      ${l.comentario ? `<p>${esc(l.comentario)}</p>` : ''}
+      <div class="actions"><button class="btn small" data-edit="${esc(l.id)}">Editar</button>
+        <button class="btn small ghost" data-del="${esc(l.id)}">Borrar</button></div></div>`).join('');
+    return `${items || `<p class="hint">No tiene lesiones registradas.</p>`}<button class="btn block" id="le-new" type="button">Agregar lesión</button>`;
+  }
+
+  function wire() {
+    const on = (sel, fn) => { const f = $(sel); if (f) f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('[type=submit]'), fn); }; };
+    on('#f-datos', async () => { const n = readDatos(a); if (!n.nombre) throw new Error('El nombre no puede quedar vacío.'); await save(n); render(); });
+    on('#f-obj', () => save({ ...a, objetivo: $('#o-text').value.trim() }));
+    on('#f-notas', () => save({ ...a, notas: $('#n-text').value.trim() }));
+    on('#f-imp', () => save({ ...a, implementos: [...view.querySelectorAll('.chip input:checked')].map(i => i.value) }));
+    on('#f-les', async () => {
+      const l = { id: editing.id || uid(), tipo: $('#le-tipo').value.trim(), zona: $('#le-zona').value.trim(), fecha: $('#le-fecha').value,
+        alta: $('#le-alta').value, condicion: $('#le-cond').value, contexto: $('#le-ctx').value, comentario: $('#le-com').value.trim() };
+      if (!l.tipo && !l.zona) { const er = $('#le-err'); er.textContent = 'Poné al menos el tipo o la zona.'; er.hidden = false; return; }
+      const lesiones = editing.id ? a.lesiones.map(x => x.id === l.id ? l : x) : [...a.lesiones, l];
+      await save({ ...a, lesiones }, 'Lesión guardada'); editing = null; render();
+    });
+    const nw = $('#le-new'); if (nw) nw.onclick = () => { editing = { condicion: 'Con cuidados', contexto: 'Entrenamiento' }; render(); };
+    const cancel = $('#le-cancel'); if (cancel) cancel.onclick = () => { editing = null; render(); };
+    view.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { editing = { ...a.lesiones.find(l => l.id === b.dataset.edit) }; render(); });
+    view.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+      if (b.dataset.sure) { busy(b, async () => { await save({ ...a, lesiones: a.lesiones.filter(l => l.id !== b.dataset.del) }, 'Lesión borrada'); render(); }); }
+      else { b.dataset.sure = '1'; b.textContent = 'Tocá de nuevo para borrar'; }
+    });
+  }
+  render();
+}
+
+/* ---------- Biblioteca y perfil ---------- */
+function viewBiblioteca() {
+  setNav('biblioteca'); view.className = 'view';
+  view.innerHTML = head('Biblioteca') + `<section class="panel"><h2>En construcción</h2>
+    <p class="hint">Acá van a estar los ejercicios, los bloques y las rutinas. Es la próxima parte de la app.</p></section>`;
+}
+function viewPerfil() {
+  setNav('perfil'); view.className = 'view';
+  view.innerHTML = head('Perfil') + demoNotice() + `<section class="panel">
+      <div class="head"><span class="avatar big">${esc(initials(user.name))}</span><div class="grow"><h2>${esc(user.name)}</h2><p class="hint">${esc(user.email || 'Sin cuenta todavía')}</p></div></div>
+      <span class="pill">Entrenador</span></section>
+    <button class="btn block" id="p-out" type="button">Cerrar sesión</button>`;
+  $('#p-out').onclick = e => busy(e.target, () => store.signOut());
+}
+
+/* ---------- Rutas ---------- */
+async function route() {
+  if (!user) return viewLogin();
+  const [, a, b] = location.hash.split('/');
+  try {
+    if (a === 'alumnos' && b === 'nuevo') viewNuevo();
+    else if (a === 'alumnos') await viewAlumnos();
+    else if (a === 'alumno' && b) await viewFicha(decodeURIComponent(b));
+    else if (a === 'biblioteca') viewBiblioteca();
+    else if (a === 'perfil') viewPerfil();
+    else await viewInicio();
+  } catch (e) {
+    view.innerHTML = `<div class="empty"><p>${esc(e.message || 'No se pudo cargar esta pantalla.')}</p><button class="btn" id="retry">Reintentar</button></div>`;
+    $('#retry').onclick = route;
+  }
+  window.scrollTo(0, 0);
+}
+
+(async function start() {
+  try { store = await createStore(); }
+  catch (e) { console.error(e); view.innerHTML = `<div class="empty"><p>No se pudo conectar. Revisá internet y recargá la página.</p></div>`; return; }
+  window.addEventListener('hashchange', route);
+  store.onAuth(u => { user = u; route(); });
+})();

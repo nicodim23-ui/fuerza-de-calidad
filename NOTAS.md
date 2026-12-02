@@ -140,3 +140,26 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 11-11-2026 | Los colores son los del logo de Fuerza de Calidad. |
 | 11-11-2026 | Los entrenadores que comparten un alumno ven todo de ese alumno. |
 | 11-11-2026 | Las partes del trabajo se reparten sobre la marcha, de común acuerdo. |
+
+## 11. Estado de la app
+
+| Parte | Estado |
+|---|---|
+| Base: ingreso, menú y colores | Hecha |
+| Ficha de alumno (datos, objetivo, lesiones, implementos, notas) | Hecha |
+| Conexión con Firebase (cuentas y datos en la nube) | Falta pegar la configuración en `js/firebase-config.js` |
+| Invitación al alumno por link | Pendiente |
+| Biblioteca: ejercicios, bloques y rutinas | Pendiente |
+| Asignar rutinas por día | Pendiente |
+| Lado del alumno: rutina del día, reporte y wellness | Pendiente |
+
+**Archivos**
+- `index.html`: la página de la app.
+- `css/app.css`: colores y estilos.
+- `js/app.js`: las pantallas.
+- `js/store.js`: guardado de datos (modo de prueba o Firebase).
+- `js/firebase-config.js`: configuración de Firebase.
+- `firestore.rules`: reglas de seguridad para pegar en Firebase.
+
+Mientras Firebase no esté conectado, la app funciona en modo de prueba: guarda los datos solo
+en el dispositivo y muestra dos alumnos de ejemplo.
