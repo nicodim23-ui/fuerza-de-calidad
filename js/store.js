@@ -264,8 +264,10 @@ async function firebaseStore() {
       const map = new Map(s.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
       // Los ejercicios se comparten: suma los que otros entrenadores compartieron conmigo.
       if (col === 'ejercicios') {
-        const s2 = await F.getDocs(F.query(F.collection(db, col), F.where('entrenadores', 'array-contains', me().uid)));
-        s2.docs.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
+        try {
+          const s2 = await F.getDocs(F.query(F.collection(db, col), F.where('entrenadores', 'array-contains', me().uid)));
+          s2.docs.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
+        } catch (e) { console.warn('Faltan las reglas nuevas para ver ejercicios compartidos', e); }
       }
       return [...map.values()].sort(byName);
     }),
