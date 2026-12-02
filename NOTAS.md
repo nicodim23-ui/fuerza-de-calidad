@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 02-12-2026
+> Última actualización: 02-12-2026 (biblioteca completa)
 
 ## 1. Qué es
 
@@ -75,9 +75,13 @@ Solo tres partes. Todo lo demás queda para después.
 - `vinculos`: une alumno y entrenador (un alumno puede tener varios entrenadores).
 - `invitaciones`: link generado por el entrenador, mail del alumno, estado (enviada / aceptada).
 - `lesiones`: alumno, tipo, zona, fechas, condición, comentario.
-- `ejercicios`: nombre, categoría, equipamiento, video.
-- `bloques`: nombre, lista de ejercicios con series, reps, descanso y carga.
-- `rutinas`: nombre, lista de bloques.
+- `ejercicios`: nombre, categorías, tipo, equipamiento, etiquetas, video, indicaciones, visible.
+- `plantillas`: plantillas de series (series con reps y lo que se quiera controlar: carga, %, RPE, RIR, velocidad, tempo, tiempo, distancia).
+- `bloques`: nombre, carpeta, etiquetas, lista de ejercicios con series, reps, descanso y carga.
+- `rutinas`: nombre, carpeta, etiquetas, lista de bloques.
+- `programas`: nombre, categoría, entrenamientos por semana y una rutina por entrenamiento de cada semana.
+- `cuestionarios`: preguntas (de la lista base o propias, con tipo de respuesta).
+- `habitos`: combos de hábitos con meta, frecuencia y recordatorios.
 - `asignaciones`: alumno, rutina, fecha, entrenador que la asignó, estado (pendiente / hecha / no hecha).
 - `reportes`: alumno, fecha, duración, esfuerzo, carga, comentario.
 - `wellness`: alumno, fecha, cansancio, energía, estrés, dolor muscular, sueño.
@@ -126,7 +130,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 
 - [x] Subir el archivo del logo al repositorio.
 - [x] Crear el repositorio en GitHub y el proyecto en Firebase.
-- [ ] Biblioteca de ejercicios y bloques sueltos para reusar (hoy se escriben dentro de cada rutina).
+- [x] Biblioteca de ejercicios y bloques sueltos para reusar.
+- [ ] Generar bloques y rutinas con IA (necesita un servicio pago con clave; no puede ir en el código público).
 
 ## 10. Decisiones tomadas
 
@@ -148,6 +153,12 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 02-12-2026 | Las asignaciones se guardan dentro de cada alumno (`alumnos/{id}/asignaciones`), así las ven todos sus entrenadores. |
 | 02-12-2026 | Al asignar se guarda una copia de la rutina: si después se edita o se borra la rutina, lo ya asignado no cambia. |
 | 02-12-2026 | Se asigna desde un calendario mensual: se tocan los días y se puede repetir los mismos días hasta 8 semanas. |
+| 02-12-2026 | La biblioteca tiene 7 pestañas: Ejercicios, Plantillas (de series), Bloques, Rutinas, Programas, Cuestionarios y Hábitos. La IA queda para después. Se adelantan programas, cuestionarios y hábitos, que estaban afuera de la v1. |
+| 02-12-2026 | La app trae una base de 42 ejercicios propios ("Base de la app"). Se usan directo o se copian a "Míos" para editarlos y sumarles video. |
+| 02-12-2026 | Cada ejercicio de un bloque puede tener RPE, RIR, % del máximo, tempo, "cada lado", escala de dolor, comentario y series distintas (reps y carga por serie). |
+| 02-12-2026 | Al sumar un bloque de la biblioteca a una rutina se copia: si después se cambia el bloque, la rutina no cambia. Lo mismo al aplicar una plantilla. |
+| 02-12-2026 | Asignar un programa: alumno, semana de inicio y días que entrena. Carga cada rutina como asignación en el calendario (con copia, igual que el calendario). |
+| 02-12-2026 | "Más usados" cuenta cuántas veces se usó cada plantilla, bloque, rutina y programa (campo `usos`). |
 | 02-12-2026 | Tiempo estimado de la rutina: unos 4 segundos por repetición más las pausas; "30 s" o "1 min" se toman como tiempo. |
 
 ## 11. Estado de la app
@@ -163,7 +174,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |
 | Invitación al alumno por link | Pendiente |
 | Biblioteca: rutinas por bloques con resumen (series, reps y tiempo) | Hecha |
-| Biblioteca de ejercicios y bloques sueltos para reusar | Pendiente |
+| Biblioteca completa: ejercicios, plantillas, bloques, rutinas con detalle y gráfico, programas, cuestionarios y hábitos (`js/biblioteca.js`) | Hecha. Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
+| Cuestionarios y hábitos: que el alumno los complete y reciba avisos | Pendiente (depende del lado del alumno) |
 | Asignar rutinas por día (calendario, con repetición semanal) | Hecha |
 | Rutinas de hoy en Inicio | Hecha |
 | Lado del alumno: rutina del día, reporte y wellness | Pendiente |
@@ -171,7 +183,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 **Archivos**
 - `index.html`: la página de la app.
 - `css/app.css`: colores y estilos.
-- `js/app.js`: las pantallas.
+- `js/app.js`: las pantallas (ingreso, inicio, alumnos, calendario, perfil).
+- `js/biblioteca.js`: todas las pantallas de la biblioteca.
 - `js/store.js`: guardado de datos (modo de prueba o Firebase).
 - `js/firebase-config.js`: configuración de Firebase.
 - `firestore.rules`: reglas de seguridad. Cada vez que cambian, hay que pegarlas en Firebase → Firestore Database → Reglas → Publicar.

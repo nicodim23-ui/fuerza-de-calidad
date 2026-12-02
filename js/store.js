@@ -15,6 +15,8 @@ function localStore() {
     if (!mem) mem = { user: null, alumnos: seed() };
     if (!mem.rutinas) mem.rutinas = seedRutinas();
     if (!mem.asignaciones) mem.asignaciones = {};
+    if (!mem.lib) mem.lib = {};
+    for (const c of LIB) if (!mem.lib[c]) mem.lib[c] = seedLib(c);
     return mem;
   };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* sin almacenamiento */ } };
@@ -72,8 +74,31 @@ function localStore() {
     },
     async deleteAsignacion(alumnoId, id) {
       load(); mem.asignaciones[alumnoId] = (mem.asignaciones[alumnoId] || []).filter(x => x.id !== id); save();
-    }
+    },
+    // Biblioteca: ejercicios, plantillas, bloques, programas, cuestionarios y hábitos.
+    async listLib(col) { return [...load().lib[col]].sort(byName); },
+    async getLib(col, id) { return load().lib[col].find(x => x.id === id) || null; },
+    async saveLib(col, x) {
+      const list = load().lib[col];
+      if (!x.id) { x.id = uid(); x.entrenador = 'prueba'; list.push(x); }
+      else { const i = list.findIndex(y => y.id === x.id); if (i >= 0) list[i] = x; else list.push(x); }
+      save(); return x;
+    },
+    async deleteLib(col, id) { load(); mem.lib[col] = mem.lib[col].filter(x => x.id !== id); save(); }
   };
+}
+
+// Colecciones de la biblioteca de cada entrenador (además de "rutinas").
+export const LIB = ['ejercicios', 'plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos'];
+
+function seedLib(col) {
+  if (col === 'bloques') return [{ id: 'bej1', ejemplo: true, nombre: 'Activación tren inferior', carpeta: 'Activación', tags: [], entrenador: 'prueba', usos: 0,
+    ejercicios: [
+      { id: 'be1', nombre: 'Puente de glúteos', series: 2, reps: '12', carga: '', descanso: 30, video: '' },
+      { id: 'be2', nombre: 'Sentadilla con banda', series: 2, reps: '10', carga: '', descanso: 30, video: '' }] }];
+  if (col === 'cuestionarios') return [{ id: 'cej1', ejemplo: true, nombre: 'Wellness diario', carpeta: '', tags: [], entrenador: 'prueba', usos: 0,
+    preguntas: ['sueno', 'dolor', 'cansancio', 'estres', 'energia'].map(k => ({ id: k, base: k, activa: true })) }];
+  return [];
 }
 
 function seedRutinas() {
@@ -231,7 +256,30 @@ async function firebaseStore() {
       await batch.commit();
       return nuevas;
     }),
-    deleteAsignacion: wrap((alumnoId, id) => F.deleteDoc(F.doc(db, 'alumnos', alumnoId, 'asignaciones', id)))
+    deleteAsignacion: wrap((alumnoId, id) => F.deleteDoc(F.doc(db, 'alumnos', alumnoId, 'asignaciones', id))),
+    // Biblioteca: cada entrenador ve y edita solo lo suyo (campo "entrenador").
+    listLib: wrap(async col => {
+      const q = F.query(F.collection(db, col), F.where('entrenador', '==', me().uid));
+      const s = await F.getDocs(q);
+      return s.docs.map(d => ({ id: d.id, ...d.data() })).sort(byName);
+    }),
+    getLib: wrap(async (col, id) => {
+      const d = await F.getDoc(F.doc(db, col, id));
+      return d.exists() ? { id: d.id, ...d.data() } : null;
+    }),
+    saveLib: wrap(async (col, x) => {
+      const { id, ...data } = x;
+      if (!id) {
+        data.entrenador = me().uid;
+        data.creado = F.serverTimestamp();
+        const ref = await F.addDoc(F.collection(db, col), data);
+        return { id: ref.id, ...data };
+      }
+      delete data.creado;
+      await F.setDoc(F.doc(db, col, id), data, { merge: true });
+      return x;
+    }),
+    deleteLib: wrap((col, id) => F.deleteDoc(F.doc(db, col, id)))
   };
 }
 

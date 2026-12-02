@@ -34,6 +34,21 @@ service cloud.firestore {
       }
     }
 
+    // Resto de la biblioteca (ejercicios, plantillas de series, bloques, programas,
+    // cuestionarios y combos de hábitos): cada entrenador ve y edita solo lo suyo.
+    match /{coleccion}/{id} {
+      allow create: if coleccion in ['ejercicios', 'plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
+                    && request.auth != null
+                    && request.resource.data.entrenador == request.auth.uid;
+      allow read, delete: if coleccion in ['ejercicios', 'plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
+                    && request.auth != null
+                    && resource.data.entrenador == request.auth.uid;
+      allow update: if coleccion in ['ejercicios', 'plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
+                    && request.auth != null
+                    && resource.data.entrenador == request.auth.uid
+                    && request.resource.data.entrenador == request.auth.uid;
+    }
+
     // Biblioteca de rutinas: cada entrenador ve y edita solo las suyas.
     match /rutinas/{id} {
       allow create: if request.auth != null

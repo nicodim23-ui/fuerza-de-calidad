@@ -1,0 +1,928 @@
+// Biblioteca del entrenador: ejercicios, plantillas de series, bloques, rutinas,
+// programas por semanas, cuestionarios y combos de hábitos.
+// Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
+
+let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
+export function initBiblioteca(ctx) { C = ctx; }
+
+/* ---------- Listas fijas ---------- */
+export const CATEGORIAS = ['Fuerza', 'Velocidad', 'Movilidad', 'Estabilidad', 'Resistencia'];
+const COLOR_CAT = { Fuerza: '#E66923', Velocidad: '#DBA74F', Movilidad: '#4FB286', Estabilidad: '#6FA8DC', Resistencia: '#C77DBA', 'Sin categoría': '#6F7174' };
+const TIPOS = ['Dominante de rodilla', 'Dominante de cadera', 'Empuje horizontal', 'Empuje vertical', 'Tracción horizontal',
+  'Tracción vertical', 'Unilateral', 'Zona media: anti-extensión', 'Zona media: anti-rotación', 'Zona media: anti-flexión lateral',
+  'Zona media: flexión', 'Pliometría y saltos', 'Carrera y cambios de dirección', 'Acarreos', 'Potencia y olímpicos',
+  'Movilidad articular', 'Elongación', 'Cardio', 'Otros'];
+const EQUIPOS = ['Peso corporal', 'Mancuernas', 'Barra y discos', 'Kettlebell', 'Bandas', 'Banda de suspensión', 'Banco plano',
+  'Rack de sentadillas', 'Barra de dominadas', 'Cajón de salto', 'Balón medicinal', 'Fitball', 'Máquina de poleas',
+  'Trap bar', 'Rodillo', 'Conos', 'Escalera de coordinación'];
+// Variables extra que se pueden sumar a una plantilla de series.
+const VARS = { carga: ['Carga', 'kg'], pct: ['% del máximo', '%'], rpe: ['RPE', ''], rir: ['RIR', ''], vel: ['Velocidad', 'm/s'],
+  tempo: ['Tempo', ''], tiempo: ['Tiempo', 's'], dist: ['Distancia', 'm'] };
+const BLOQUES_SUGERIDOS = ['Entrada en calor', 'Activación', 'Movilidad', 'Bloque principal', 'Bloque complementario', 'Core', 'Vuelta a la calma'];
+
+// Ejercicios base: vienen con la app, se pueden usar directo o copiar a "Míos" para editarlos.
+const BASE = [
+  ['Sentadilla goblet', 'Fuerza', 'Dominante de rodilla', 'Kettlebell'], ['Sentadilla con barra', 'Fuerza', 'Dominante de rodilla', 'Barra y discos'],
+  ['Sentadilla búlgara', 'Fuerza', 'Unilateral', 'Mancuernas'], ['Estocada atrás', 'Fuerza', 'Unilateral', 'Peso corporal'],
+  ['Subida al cajón', 'Fuerza', 'Unilateral', 'Cajón de salto'], ['Peso muerto rumano', 'Fuerza', 'Dominante de cadera', 'Barra y discos'],
+  ['Peso muerto con trap bar', 'Fuerza', 'Dominante de cadera', 'Trap bar'], ['Hip thrust', 'Fuerza', 'Dominante de cadera', 'Barra y discos'],
+  ['Puente de glúteos', 'Fuerza', 'Dominante de cadera', 'Peso corporal'], ['Swing con kettlebell', 'Velocidad', 'Potencia y olímpicos', 'Kettlebell'],
+  ['Press de banca', 'Fuerza', 'Empuje horizontal', 'Barra y discos'], ['Flexiones de brazos', 'Fuerza', 'Empuje horizontal', 'Peso corporal'],
+  ['Press militar con mancuernas', 'Fuerza', 'Empuje vertical', 'Mancuernas'], ['Press landmine', 'Fuerza', 'Empuje vertical', 'Barra y discos'],
+  ['Remo con mancuerna', 'Fuerza', 'Tracción horizontal', 'Mancuernas'], ['Remo invertido en suspensión', 'Fuerza', 'Tracción horizontal', 'Banda de suspensión'],
+  ['Dominadas', 'Fuerza', 'Tracción vertical', 'Barra de dominadas'], ['Jalón al pecho en polea', 'Fuerza', 'Tracción vertical', 'Máquina de poleas'],
+  ['Plancha frontal', 'Estabilidad', 'Zona media: anti-extensión', 'Peso corporal'], ['Rueda abdominal', 'Estabilidad', 'Zona media: anti-extensión', 'Rodillo'],
+  ['Press Pallof', 'Estabilidad', 'Zona media: anti-rotación', 'Bandas'], ['Plancha lateral', 'Estabilidad', 'Zona media: anti-flexión lateral', 'Peso corporal'],
+  ['Dead bug', 'Estabilidad', 'Zona media: anti-extensión', 'Peso corporal'], ['Bird dog', 'Estabilidad', 'Zona media: anti-rotación', 'Peso corporal'],
+  ['Caminata del granjero', 'Estabilidad', 'Acarreos', 'Kettlebell'], ['Crunch en fitball', 'Fuerza', 'Zona media: flexión', 'Fitball'],
+  ['Salto al cajón', 'Velocidad', 'Pliometría y saltos', 'Cajón de salto'], ['Saltos con contramovimiento', 'Velocidad', 'Pliometría y saltos', 'Peso corporal'],
+  ['Lanzamiento de balón al pecho', 'Velocidad', 'Potencia y olímpicos', 'Balón medicinal'], ['Cargada de potencia', 'Velocidad', 'Potencia y olímpicos', 'Barra y discos'],
+  ['Pique de 10 m', 'Velocidad', 'Carrera y cambios de dirección', 'Conos'], ['Cambio de dirección 5-10-5', 'Velocidad', 'Carrera y cambios de dirección', 'Conos'],
+  ['Escalera: pies rápidos', 'Velocidad', 'Carrera y cambios de dirección', 'Escalera de coordinación'],
+  ['Movilidad de cadera 90/90', 'Movilidad', 'Movilidad articular', 'Peso corporal'], ['Movilidad torácica en cuadrupedia', 'Movilidad', 'Movilidad articular', 'Peso corporal'],
+  ['Movilidad de tobillo a la pared', 'Movilidad', 'Movilidad articular', 'Peso corporal'], ['Estiramiento de isquiotibiales', 'Movilidad', 'Elongación', 'Peso corporal'],
+  ['Estiramiento de flexores de cadera', 'Movilidad', 'Elongación', 'Peso corporal'], ['Trote suave', 'Resistencia', 'Cardio', 'Peso corporal'],
+  ['Bicicleta fija', 'Resistencia', 'Cardio', 'Peso corporal'], ['Soga', 'Resistencia', 'Cardio', 'Peso corporal'],
+  ['Burpees', 'Resistencia', 'Cardio', 'Peso corporal']
+].map(([nombre, cat, tipo, eq]) => ({ id: 'base-' + slug(nombre), base: true, nombre, categorias: [cat], tipo, equipos: [eq], tags: [], video: '', visible: true }));
+
+// Catálogo de hábitos para armar combos.
+const CATALOGO_HABITOS = {
+  'Hidratación': [['Tomar agua', 2, 'litros'], ['Evitar gaseosas y jugos', '', '']],
+  'Alimentación': [['Proteína en cada comida', '', ''], ['Comer verduras', 2, 'porciones'], ['Comer fruta', 2, 'porciones'], ['Cocinar en casa', '', '']],
+  'Descanso': [['Dormir', 8, 'horas'], ['Sin pantallas antes de dormir', 30, 'minutos'], ['Acostarse a la misma hora', '', '']],
+  'Movimiento': [['Caminar', 8000, 'pasos'], ['Movilidad', 10, 'minutos'], ['Usar escaleras', '', '']],
+  'Bienestar': [['Respiración consciente', 5, 'minutos'], ['Leer', 15, 'minutos'], ['Anotar cómo me siento', '', '']]
+};
+
+// Preguntas listas para usar en un cuestionario.
+const PREGUNTAS_BASE = {
+  sueno: ['¿Cómo dormiste anoche?', 'escala5'], dolor: ['¿Cuánto dolor muscular tenés?', 'escala5'],
+  cansancio: ['¿Qué tan cansado te sentís?', 'escala5'], estres: ['¿Cuánto estrés tenés hoy?', 'escala5'],
+  energia: ['¿Cómo está tu energía?', 'escala5'], zona: ['¿Te duele alguna zona? ¿Cuál?', 'texto'],
+  intensidad: ['Si te duele, ¿cuánto? (0 a 10)', 'escala10'], horas: ['¿Cuántas horas dormiste?', 'numero'],
+  peso: ['¿Cuánto pesaste hoy? (kg)', 'numero'], disponible: ['¿Podés entrenar hoy?', 'sino']
+};
+const TIPOS_PREG = { escala5: 'Escala del 1 al 5', escala10: 'Escala del 0 al 10', sino: 'Sí o no', numero: 'Número', texto: 'Texto libre' };
+
+/* ---------- Utilidades ---------- */
+function slug(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+const limpio = o => JSON.parse(JSON.stringify(o));
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const tagsTxt = t => (t || []).join(', ');
+const leerTags = v => [...new Set(v.split(',').map(x => x.trim()).filter(Boolean))];
+const toISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseISO = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
+const lunesDe = iso => { const d = parseISO(iso); return addDays(iso, -((d.getDay() + 6) % 7)); };
+function ytId(url) { const m = String(url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
+function thumb(e) {
+  const id = ytId(e.video);
+  return id ? `<img class="thumb" src="https://img.youtube.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy">`
+    : `<span class="thumb ph" aria-hidden="true">${C.esc((e.nombre || '?')[0].toUpperCase())}</span>`;
+}
+const back = (href, txt) => `<a class="back" href="${href}">‹ ${C.esc(txt)}</a>`;
+const vacio = (href, txt) => `${back(href, 'Biblioteca')}<div class="empty"><p>${C.esc(txt)}</p></div>`;
+function confirmar(btn, texto, fn) {
+  if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = texto; return; }
+  C.busy(btn, fn);
+}
+function chips(name, opciones, elegidos = []) {
+  return `<div class="chips">${opciones.map((o, i) => `<label class="chip"><input type="checkbox" name="${name}" id="${name}-${i}" value="${C.esc(o)}" ${elegidos.includes(o) ? 'checked' : ''}><span>${C.esc(o)}</span></label>`).join('')}</div>`;
+}
+const leerChips = (f, name) => [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
+async function sumarUso(col, x) {
+  try {
+    const n = { ...x, usos: (x.usos || 0) + 1 };
+    col === 'rutinas' ? await C.store.saveRutina(n) : await C.store.saveLib(col, n);
+  } catch (e) { /* contar usos no es imprescindible */ }
+}
+const carpetasDe = items => [...new Set(items.map(x => x.carpeta).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+
+/* ---------- Resumen de rutinas y bloques ---------- */
+// Repeticiones: unos 4 segundos cada una. "30 s" o "1 min" se toman como tiempo. "Por lado" cuenta doble.
+function trabajo(txt) {
+  txt = String(txt || ''); const n = parseFloat(txt.replace(',', '.'));
+  if (n && /min/i.test(txt)) return { seg: n * 60, reps: 0 };
+  if (n && /\d\s*(s|seg|")/i.test(txt)) return { seg: n, reps: 0 };
+  if (n) return { seg: n * 4, reps: n };
+  return { seg: 30, reps: 0 };
+}
+export function resumenRutina(r) {
+  let series = 0, reps = 0, seg = 0, ejercicios = 0; const rpes = [];
+  for (const b of r.bloques || []) for (const e of b.ejercicios || []) {
+    const filas = e.filas?.length ? e.filas : Array.from({ length: Number(e.series) || 0 }, () => ({ reps: e.reps }));
+    const lados = e.porLado ? 2 : 1;
+    for (const f of filas) { const t = trabajo(f.reps); seg += t.seg * lados + (Number(e.descanso) || 0); reps += t.reps * lados; }
+    ejercicios++; series += filas.length;
+    if (Number(e.rpe)) rpes.push(Number(e.rpe));
+  }
+  return { series, reps: Math.round(reps), minutos: Math.round(seg / 60), ejercicios, bloques: (r.bloques || []).length,
+    rpe: rpes.length ? Math.round(rpes.reduce((a, b) => a + b, 0) / rpes.length * 10) / 10 : null };
+}
+const prescripcion = e => {
+  const base = e.filas?.length ? e.filas.map(f => f.reps + (f.carga ? ` (${f.carga})` : '')).join(' / ') : `${e.series}×${e.reps}`;
+  const extra = [e.filas?.length ? '' : e.carga, e.pct && `${e.pct}%`, e.rpe && `RPE ${e.rpe}`, e.rir && `RIR ${e.rir}`,
+    e.tempo && `tempo ${e.tempo}`, e.porLado && 'por lado', e.descanso && `pausa ${e.descanso}s`].filter(Boolean);
+  return [base, ...extra].join(' · ');
+};
+
+/* ---------- Pestañas de la biblioteca ---------- */
+const TABS = [
+  ['ejercicios', 'Ejercicios'], ['plantillas', 'Plantillas'], ['bloques', 'Bloques'], ['rutinas', 'Rutinas'],
+  ['programas', 'Programas'], ['cuestionarios', 'Cuestionarios'], ['habitos', 'Hábitos']
+];
+let libTab = 'rutinas', ejFuente = 'mios', ejCat = '', ejTipo = '', ejEquipo = '', carpetaSel = {};
+
+const listar = col => col === 'rutinas' ? C.store.listRutinas() : C.store.listLib(col);
+
+export async function viewBiblioteca(t) {
+  if (t && TABS.some(([k]) => k === t)) libTab = t;
+  C.setNav('biblioteca'); C.view.className = 'view';
+  const tabsHtml = `<div class="tabs" role="tablist">${TABS.map(([k, l]) => `<a role="tab" class="tab" href="#/biblioteca/${k}" aria-selected="${k === libTab}">${l}</a>`).join('')}</div>`;
+  C.view.innerHTML = C.head('Biblioteca') + tabsHtml + `<p class="hint">Cargando…</p>`;
+  const items = await listar(libTab);
+  const cuerpo = libTab === 'ejercicios' ? tabEjercicios(items) : tabGenerica(libTab, items);
+  C.view.innerHTML = C.head('Biblioteca') + C.demoNotice() + tabsHtml + cuerpo;
+  const sel = C.view.querySelector('.tab[aria-selected="true"]'); if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
+  wireLista();
+}
+
+function wireLista() {
+  const q = C.$('#lib-q');
+  if (q) q.oninput = () => {
+    const t = q.value.trim().toLowerCase();
+    C.view.querySelectorAll('#lib-list li').forEach(li => { li.hidden = !li.dataset.q.includes(t); });
+  };
+  C.view.querySelectorAll('[data-fuente]').forEach(b => b.onclick = () => { ejFuente = b.dataset.fuente; viewBiblioteca(); });
+  C.view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ejCat = b.dataset.cat; viewBiblioteca(); });
+  C.view.querySelectorAll('[data-carpeta]').forEach(b => b.onclick = () => { carpetaSel[libTab] = b.dataset.carpeta; viewBiblioteca(); });
+  const ft = C.$('#f-tipo'); if (ft) ft.onchange = () => { ejTipo = ft.value; viewBiblioteca(); };
+  const fe = C.$('#f-equipo'); if (fe) fe.onchange = () => { ejEquipo = fe.value; viewBiblioteca(); };
+}
+
+function tabEjercicios(propios) {
+  const lista = (ejFuente === 'base' ? BASE : propios)
+    .filter(e => !ejCat || (e.categorias || []).includes(ejCat))
+    .filter(e => !ejTipo || e.tipo === ejTipo)
+    .filter(e => !ejEquipo || (e.equipos || []).includes(ejEquipo));
+  const filtros = (ejTipo ? 1 : 0) + (ejEquipo ? 1 : 0);
+  const rows = lista.map(e => `<li data-q="${C.esc([e.nombre, ...(e.tags || []), e.tipo].join(' ').toLowerCase())}"><a class="row" href="#/ejercicio/${C.esc(e.id)}">
+      ${thumb(e)}
+      <span class="grow"><span class="name">${C.esc(e.nombre)}</span> ${e.visible === false ? '<span class="pill">Oculto</span>' : ''}<br>
+      <span class="sub">${C.esc([(e.categorias || []).join(', '), e.tipo, (e.equipos || []).join(', ')].filter(Boolean).join(' · ') || 'Sin datos')}</span></span>
+      <span class="chev" aria-hidden="true">›</span></a></li>`).join('');
+  return `
+    <div class="seg" role="group" aria-label="Qué ejercicios ver">
+      <button type="button" data-fuente="mios" aria-pressed="${ejFuente === 'mios'}">Míos (${propios.length})</button>
+      <button type="button" data-fuente="base" aria-pressed="${ejFuente === 'base'}">Base de la app (${BASE.length})</button>
+    </div>
+    <div class="field"><label for="lib-q">Buscar</label><input id="lib-q" type="search" placeholder="Nombre, tipo o etiqueta"></div>
+    <div class="tabs small">${['', ...CATEGORIAS].map(c => `<button type="button" data-cat="${c}" aria-selected="${c === ejCat}">${c || 'Todas'}</button>`).join('')}</div>
+    <details class="filtros" ${filtros ? 'open' : ''}><summary>Filtrar${filtros ? ` (${filtros})` : ''}</summary>
+      <div class="grid2">
+        <div class="field"><label for="f-tipo">Tipo</label><select id="f-tipo"><option value="">Todos</option>${TIPOS.map(t => `<option ${t === ejTipo ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="field"><label for="f-equipo">Equipamiento</label><select id="f-equipo"><option value="">Todos</option>${EQUIPOS.map(t => `<option ${t === ejEquipo ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      </div></details>
+    ${lista.length ? `<ul class="list" id="lib-list">${rows}</ul>`
+      : `<div class="empty"><p>${ejFuente === 'mios' && !propios.length ? 'Todavía no cargaste ejercicios propios. Podés crear uno o copiar los de la base.' : 'No hay ejercicios con esos filtros.'}</p></div>`}
+    <a class="btn primary block" href="#/ejercicio/nuevo">Crear ejercicio</a>`;
+}
+
+const CONF = {
+  plantillas: { uno: 'plantilla', ruta: 'plantilla', nuevo: 'nueva', crear: 'Crear plantilla de series', ayuda: 'Series, repeticiones, pausa y carga listas para aplicar a cualquier ejercicio.',
+    sub: p => { const f = (p.filas || [])[0] || {}; return [plural((p.filas || []).length, 'serie', 'series'), f.reps && `${f.reps} reps`, f.carga && `${f.carga} kg`, f.pct && `${f.pct}%`, f.rpe && `RPE ${f.rpe}`, p.categoria].filter(Boolean).join(' · '); } },
+  bloques: { uno: 'bloque', ruta: 'bloque', nuevo: 'nuevo', crear: 'Crear bloque', ayuda: 'Grupos de ejercicios para reusar en tus rutinas: activación, movilidad, circuitos…', carpetas: true,
+    sub: b => { const x = resumenRutina({ bloques: [b] }); return `${plural(x.ejercicios, 'ejercicio', 'ejercicios')} · ≈ ${x.minutos} min`; } },
+  rutinas: { uno: 'rutina', ruta: 'rutina', nuevo: 'nueva', crear: 'Crear rutina', ayuda: 'Una sesión completa armada con bloques.', carpetas: true,
+    sub: r => { const x = resumenRutina(r); return `${plural(x.bloques, 'bloque', 'bloques')} · ${plural(x.ejercicios, 'ejercicio', 'ejercicios')} · ≈ ${x.minutos} min`; } },
+  programas: { uno: 'programa', ruta: 'programa', nuevo: 'nuevo', crear: 'Crear programa', ayuda: 'Varias semanas de rutinas para asignar de una vez.', carpetas: true,
+    sub: p => `${plural((p.semanas || []).length, 'semana', 'semanas')} · ${p.porSemana || 0} por semana${p.categoria ? ' · ' + p.categoria : ''}` },
+  cuestionarios: { uno: 'cuestionario', ruta: 'cuestionario', nuevo: 'nuevo', crear: 'Crear cuestionario', ayuda: 'Preguntas para saber cómo llegan tus alumnos.', carpetas: true,
+    sub: q => plural((q.preguntas || []).filter(p => p.activa !== false).length, 'pregunta', 'preguntas') },
+  habitos: { uno: 'combo', ruta: 'habito', nuevo: 'nuevo', crear: 'Crear combo de hábitos', ayuda: 'Hábitos con metas, frecuencia y recordatorios.', carpetas: true,
+    sub: h => `${plural((h.habitos || []).length, 'hábito', 'hábitos')} · ${plural(Number(h.semanasSug) || 4, 'semana', 'semanas')}` }
+};
+
+function tabGenerica(col, items) {
+  const c = CONF[col], carpetas = c.carpetas ? carpetasDe(items) : [];
+  const cs = carpetaSel[col] || '';
+  const visibles = items.filter(x => !cs || (cs === '—' ? !x.carpeta : x.carpeta === cs));
+  const usados = items.filter(x => x.usos > 0).sort((a, b) => b.usos - a.usos).slice(0, 3);
+  const fila = x => `<li data-q="${C.esc([x.nombre, ...(x.tags || []), x.carpeta || ''].join(' ').toLowerCase())}"><a class="row" href="#/${c.ruta}/${C.esc(x.id)}">
+      <span class="grow"><span class="name">${C.esc(x.nombre)}</span> ${x.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''}<br>
+      <span class="sub">${C.esc(c.sub(x))}${x.carpeta && !cs ? ` · ${C.esc(x.carpeta)}` : ''}</span></span>
+      ${x.usos ? `<span class="pill">${x.usos} ${x.usos === 1 ? 'uso' : 'usos'}</span>` : ''}<span class="chev" aria-hidden="true">›</span></a></li>`;
+  return `
+    <a class="crear" href="#/${c.ruta}/${c.nuevo}"><b>+ ${C.esc(c.crear)}</b><span>${C.esc(c.ayuda)}</span></a>
+    ${usados.length ? `<section><h2 class="sec">Más usados</h2><ul class="list">${usados.map(fila).join('')}</ul></section>` : ''}
+    ${carpetas.length ? `<section><h2 class="sec">Carpetas</h2><div class="tabs small">
+      ${[['', 'Todas'], ...carpetas.map(x => [x, x]), ['—', 'Sin carpeta']].map(([v, l]) => `<button type="button" data-carpeta="${C.esc(v)}" aria-selected="${v === cs}">${C.esc(l)}</button>`).join('')}</div></section>` : ''}
+    ${items.length ? `<div class="field"><label for="lib-q">Buscar</label><input id="lib-q" type="search" placeholder="Nombre, carpeta o etiqueta"></div>` : ''}
+    ${visibles.length ? `<ul class="list" id="lib-list">${visibles.map(fila).join('')}</ul>`
+      : `<div class="empty"><p>${items.length ? 'No hay nada en esta carpeta.' : `Todavía no armaste ningún${c.uno === 'plantilla' || c.uno === 'rutina' ? 'a' : ''} ${c.uno}.`}</p></div>`}
+    ${col === 'rutinas' && items.length ? `<a class="btn block" href="#/calendario">Asignar en el calendario</a>` : ''}`;
+}
+
+/* ---------- Campos comunes ---------- */
+const campoCarpeta = (x, todas) => `<div class="field"><label for="g-carpeta">Carpeta</label><input id="g-carpeta" value="${C.esc(x.carpeta)}" list="g-carpetas" placeholder="Opcional, ej: Hipertrofia" autocomplete="off">
+  <datalist id="g-carpetas">${carpetasDe(todas).map(n => `<option value="${C.esc(n)}">`).join('')}</datalist></div>`;
+const campoTags = x => `<div class="field"><label for="g-tags">Etiquetas</label><input id="g-tags" value="${C.esc(tagsTxt(x.tags))}" placeholder="Separadas por coma" autocomplete="off"></div>`;
+const leerComunes = x => { const c = C.$('#g-carpeta'), t = C.$('#g-tags'); if (c) x.carpeta = c.value.trim(); if (t) x.tags = leerTags(t.value); };
+
+/* ---------- Ejercicio ---------- */
+export async function viewEjercicio(id) {
+  C.setNav('biblioteca'); C.view.className = 'view';
+  const volver = back('#/biblioteca/ejercicios', 'Ejercicios');
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  const base = BASE.find(b => b.id === id);
+  let e = id === 'nuevo' ? { nombre: '', categorias: [], tipo: '', equipos: [], tags: [], video: '', visible: true }
+    : base || await C.store.getLib('ejercicios', id);
+  if (!e) { C.view.innerHTML = vacio('#/biblioteca/ejercicios', 'No se encontró ese ejercicio.'); return; }
+  e = limpio(e);
+  const yt = ytId(e.video);
+  if (base) {
+    C.view.innerHTML = volver + C.head(e.nombre, 'Ejercicio de la base') + `
+      <section class="panel">
+        <p><b>Categoría:</b> ${C.esc(e.categorias.join(', '))}</p><p><b>Tipo:</b> ${C.esc(e.tipo)}</p><p><b>Equipamiento:</b> ${C.esc(e.equipos.join(', '))}</p>
+        <p class="hint">Los ejercicios de la base se pueden usar directo en bloques y rutinas. Para cambiarles algo o sumarles un video, copialos a tus ejercicios.</p>
+      </section>
+      <button class="btn primary block" id="e-copiar" type="button">Copiar a mis ejercicios</button>`;
+    C.$('#e-copiar').onclick = ev => C.busy(ev.target, async () => {
+      const { id: _, base: __, ...datos } = e;
+      const n = await C.store.saveLib('ejercicios', { ...datos, origen: base.id });
+      C.toast('Copiado a tus ejercicios'); location.hash = `#/ejercicio/${n.id}`;
+    });
+    return;
+  }
+  C.view.innerHTML = volver + C.head(e.id ? 'Editar ejercicio' : 'Nuevo ejercicio', 'Biblioteca') + `
+    <form class="form" id="f-ej" novalidate>
+      <section class="panel">
+        <div class="field"><label for="e-nombre">Nombre del ejercicio</label><input id="e-nombre" value="${C.esc(e.nombre)}" placeholder="Ej: Sentadilla goblet" autocomplete="off"></div>
+        <fieldset class="share"><legend>Categoría</legend>${chips('e-cat', CATEGORIAS, e.categorias)}</fieldset>
+        <div class="field"><label for="e-tipo">Tipo</label><select id="e-tipo"><option value="">Elegir…</option>${TIPOS.map(t => `<option ${t === e.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <fieldset class="share"><legend>Equipamiento</legend>${chips('e-eq', EQUIPOS, e.equipos)}</fieldset>
+        ${campoTags(e)}
+      </section>
+      <section class="panel">
+        <div class="field"><label for="e-video">Link del video</label><input id="e-video" type="url" inputmode="url" value="${C.esc(e.video)}" placeholder="YouTube u otro link"></div>
+        ${yt ? `<img class="preview" src="https://img.youtube.com/vi/${yt}/hqdefault.jpg" alt="Vista previa del video">` : ''}
+        <div class="field"><label for="e-desc">Indicaciones (opcional)</label><textarea id="e-desc" class="short" placeholder="Claves técnicas para el alumno">${C.esc(e.descripcion)}</textarea></div>
+        <label class="check"><input type="checkbox" id="e-visible" ${e.visible !== false ? 'checked' : ''}> <span>Visible para los alumnos</span></label>
+      </section>
+      <p class="error" id="e-err" hidden></p>
+      <button class="btn primary block" type="submit">Guardar ejercicio</button>
+      ${e.id ? `<button class="btn ghost block" type="button" id="e-del">Borrar ejercicio</button>` : ''}
+    </form>`;
+  const f = C.$('#f-ej');
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    const n = { ...e, nombre: C.$('#e-nombre').value.trim(), categorias: leerChips(f, 'e-cat'), tipo: C.$('#e-tipo').value,
+      equipos: leerChips(f, 'e-eq'), video: C.$('#e-video').value.trim(), descripcion: C.$('#e-desc').value.trim(), visible: C.$('#e-visible').checked };
+    leerComunes(n);
+    if (!n.nombre) { const er = C.$('#e-err'); er.textContent = 'Poné el nombre del ejercicio.'; er.hidden = false; return; }
+    C.busy(f.querySelector('[type=submit]'), async () => { await C.store.saveLib('ejercicios', limpio(n)); C.toast('Ejercicio guardado'); location.hash = '#/biblioteca/ejercicios'; });
+  };
+  const del = C.$('#e-del');
+  if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar', async () => { await C.store.deleteLib('ejercicios', e.id); C.toast('Ejercicio borrado'); location.hash = '#/biblioteca/ejercicios'; });
+}
+
+/* ---------- Plantilla de series ---------- */
+export async function viewPlantilla(id) {
+  C.setNav('biblioteca'); C.view.className = 'view';
+  const volver = back('#/biblioteca/plantillas', 'Plantillas');
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  let p = id === 'nueva' ? { nombre: '', categoria: 'Fuerza', tags: [], vars: ['carga'], descanso: 90, porLado: false, dolor: false, pesoMax: '',
+    filas: Array.from({ length: 3 }, () => ({ reps: '10' })) } : await C.store.getLib('plantillas', id);
+  if (!p) { C.view.innerHTML = vacio('#/biblioteca/plantillas', 'No se encontró esa plantilla.'); return; }
+  p = limpio(p); p.vars = p.vars || []; p.filas = p.filas?.length ? p.filas : [{ reps: '10' }];
+
+  const kg = pct => p.pesoMax && pct ? ` <span class="sub">≈ ${Math.round(p.pesoMax * pct / 100 * 2) / 2} kg</span>` : '';
+  function render() {
+    C.view.innerHTML = volver + C.head(p.id ? 'Editar plantilla' : 'Nueva plantilla', 'Plantilla de series') + `
+      <form class="form" id="f-pl" novalidate>
+        <section class="panel">
+          <div class="field"><label for="p-nombre">Nombre</label><input id="p-nombre" data-k="nombre" value="${C.esc(p.nombre)}" placeholder="Si lo dejás vacío: ${C.esc(autoNombre())}" autocomplete="off"></div>
+          <div class="grid2">
+            <div class="field"><label for="p-cat">Categoría</label><select id="p-cat" data-k="categoria">${CATEGORIAS.map(c => `<option ${c === p.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+            <div class="field"><label for="p-series">Series</label><select id="p-series" data-act="series">${Array.from({ length: 12 }, (_, i) => i + 1).map(n => `<option ${n === p.filas.length ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+            <div class="field"><label for="p-desc">Pausa (seg)</label><input id="p-desc" data-k="descanso" type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(p.descanso)}"></div>
+          </div>
+          ${campoTags(p)}
+          <div class="chips"><label class="chip"><input type="checkbox" data-k="porLado" ${p.porLado ? 'checked' : ''}><span>Cada lado</span></label>
+            <label class="chip"><input type="checkbox" data-k="dolor" ${p.dolor ? 'checked' : ''}><span>Pedir escala de dolor</span></label></div>
+        </section>
+        <section class="panel">
+          <h2>Qué se indica en cada serie</h2>
+          <p class="hint">Las repeticiones van siempre. Sumá lo que quieras controlar.</p>
+          <div class="chips">${Object.entries(VARS).map(([k, [l]]) => `<label class="chip"><input type="checkbox" data-var="${k}" ${p.vars.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+          ${p.vars.includes('pct') ? `<div class="field"><label for="p-max">Peso máximo de referencia (kg)</label><input id="p-max" data-k="pesoMax" type="number" inputmode="decimal" min="0" step="0.5" value="${C.esc(p.pesoMax)}" placeholder="Opcional: calcula los kilos"></div>` : ''}
+          <div class="tabla" style="--cols:${1 + p.vars.length}">
+            <span class="th">Serie</span><span class="th">Reps</span>${p.vars.map(v => `<span class="th">${VARS[v][0]}${VARS[v][1] && v !== 'pct' ? ` (${VARS[v][1]})` : ''}</span>`).join('')}
+            ${p.filas.map((fl, i) => `<span class="td n">${i + 1}</span>
+              <input aria-label="Repeticiones serie ${i + 1}" data-f="${i}" data-k="reps" value="${C.esc(fl.reps)}" placeholder="10">
+              ${p.vars.map(v => `<span class="td"><input aria-label="${VARS[v][0]} serie ${i + 1}" data-f="${i}" data-k="${v}" value="${C.esc(fl[v])}" inputmode="${v === 'tempo' ? 'text' : 'decimal'}">${v === 'pct' ? kg(fl.pct) : ''}</span>`).join('')}`).join('')}
+          </div>
+          ${p.filas.length > 1 ? `<button class="btn small" type="button" data-act="copiar">Copiar la serie 1 a todas</button>` : ''}
+        </section>
+        <p class="error" id="p-err" hidden></p>
+        <button class="btn primary block" type="submit">Guardar plantilla</button>
+        ${p.id ? `<button class="btn ghost block" type="button" id="p-del">Borrar plantilla</button>` : ''}
+      </form>`;
+    const f = C.$('#f-pl');
+    f.oninput = ev => {
+      const t = ev.target, k = t.dataset.k;
+      if (t.dataset.var) { p.vars = Object.keys(VARS).filter(v => f.querySelector(`[data-var="${v}"]`).checked); render(); return; }
+      if (!k) return;
+      const val = t.type === 'checkbox' ? t.checked : t.value;
+      if (t.dataset.f !== undefined) p.filas[t.dataset.f][k] = val; else p[k] = (k === 'descanso' || k === 'pesoMax') && val !== '' ? Number(val) : val;
+    };
+    f.onchange = ev => {
+      const k = ev.target.dataset.k;
+      if (k === 'pesoMax' || k === 'pct') { const sy = scrollY; render(); scrollTo(0, sy); }
+      if (ev.target.dataset.act === 'series') {
+        const n = Number(ev.target.value), ult = p.filas[p.filas.length - 1] || { reps: '10' };
+        p.filas = Array.from({ length: n }, (_, i) => p.filas[i] || { ...ult }); render();
+      }
+    };
+    f.onclick = ev => { if (ev.target.dataset.act === 'copiar') { p.filas = p.filas.map(() => ({ ...p.filas[0] })); render(); C.toast('Copiada a todas las series'); } };
+    f.onsubmit = ev => {
+      ev.preventDefault(); leerComunes(p);
+      const n = { ...p, nombre: p.nombre.trim() || autoNombre() };
+      if (!p.filas.some(x => String(x.reps).trim())) { const er = C.$('#p-err'); er.textContent = 'Poné las repeticiones de al menos una serie.'; er.hidden = false; return; }
+      C.busy(f.querySelector('[type=submit]'), async () => { await C.store.saveLib('plantillas', limpio(n)); C.toast('Plantilla guardada'); location.hash = '#/biblioteca/plantillas'; });
+    };
+    const del = C.$('#p-del');
+    if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar', async () => { await C.store.deleteLib('plantillas', p.id); C.toast('Plantilla borrada'); location.hash = '#/biblioteca/plantillas'; });
+  }
+  const autoNombre = () => { const r = [...new Set(p.filas.map(x => x.reps))]; return `${p.filas.length}×${r.length === 1 ? r[0] : r.join('-')}`; };
+  render();
+}
+
+// Pasa una plantilla a un ejercicio de un bloque o rutina.
+function aplicarPlantilla(e, p) {
+  const fs = p.filas || [], f0 = fs[0] || {};
+  const carga = f => f.carga ? `${f.carga} kg` : f.pct ? `${f.pct}%` : '';
+  Object.assign(e, { series: fs.length, reps: f0.reps || '', carga: carga(f0) || e.carga, descanso: p.descanso ?? e.descanso,
+    rpe: f0.rpe || '', rir: f0.rir || '', pct: f0.pct || '', tempo: f0.tempo || '', porLado: !!p.porLado, dolor: !!p.dolor, plantilla: p.nombre });
+  const distintas = fs.some(f => f.reps !== f0.reps || carga(f) !== carga(f0));
+  if (distintas) e.filas = fs.map(f => ({ reps: f.reps || '', carga: carga(f) })); else delete e.filas;
+}
+
+/* ---------- Editor de bloques (lo usan Bloques y Rutinas) ---------- */
+function editorBloques(estado) {
+  // estado: { bloques, unico, plantillas, ejLib, bloquesLib, abiertos:Set, onCambio }
+  const nombresEj = [...new Set([...estado.ejLib.map(x => x.nombre)])].sort((a, b) => a.localeCompare(b, 'es'));
+  const at = (bi, ei, k, fi) => `data-b="${bi}" data-e="${ei}" data-k="${k}"${fi !== undefined ? ` data-f="${fi}"` : ''}`;
+  const ejHtml = (e, bi, ei, total) => {
+    const id = `x-${bi}-${ei}`, abierto = estado.abiertos.has(`${bi}-${ei}`);
+    return `<div class="ejercicio">
+      <div class="ejtop">
+        <div class="field grow"><label for="${id}-n">Ejercicio ${ei + 1}</label><input id="${id}-n" ${at(bi, ei, 'nombre')} value="${C.esc(e.nombre)}" list="lib-ejs" placeholder="Buscá o escribí" autocomplete="off"></div>
+        <div class="mover"><button type="button" class="btn small ghost" data-act="up-ej" data-b="${bi}" data-e="${ei}" aria-label="Subir ejercicio" ${ei ? '' : 'disabled'}>↑</button>
+          <button type="button" class="btn small ghost" data-act="down-ej" data-b="${bi}" data-e="${ei}" aria-label="Bajar ejercicio" ${ei < total - 1 ? '' : 'disabled'}>↓</button></div>
+      </div>
+      ${e.filas?.length ? `<p class="sub">Series distintas: ${C.esc(e.filas.map(x => x.reps + (x.carga ? ` (${x.carga})` : '')).join(' · '))}</p>` : ''}
+      <div class="grid4">
+        <div class="field"><label for="${id}-s">Series</label><input id="${id}-s" ${at(bi, ei, 'series')} type="number" inputmode="numeric" min="0" max="50" value="${C.esc(e.series)}"></div>
+        <div class="field"><label for="${id}-r">Reps</label><input id="${id}-r" ${at(bi, ei, 'reps')} value="${C.esc(e.reps)}" placeholder="10 o 30 s" ${e.filas?.length ? 'disabled' : ''}></div>
+        <div class="field"><label for="${id}-c">Carga</label><input id="${id}-c" ${at(bi, ei, 'carga')} value="${C.esc(e.carga)}" placeholder="Ej: 16 kg" ${e.filas?.length ? 'disabled' : ''}></div>
+        <div class="field"><label for="${id}-d">Pausa (seg)</label><input id="${id}-d" ${at(bi, ei, 'descanso')} type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(e.descanso)}"></div>
+      </div>
+      ${e.video ? `<a class="sub" href="${C.esc(e.video)}" target="_blank" rel="noopener">▶ Ver video</a>` : ''}
+      <details data-key="${bi}-${ei}" ${abierto ? 'open' : ''}><summary>Más opciones${e.plantilla ? ` · ${C.esc(e.plantilla)}` : ''}</summary>
+        <div class="form inner">
+          ${estado.plantillas.length ? `<div class="field"><label for="${id}-pl">Usar una plantilla de series</label><select id="${id}-pl" data-act="plantilla" data-b="${bi}" data-e="${ei}"><option value="">Elegir…</option>${estado.plantillas.map(p => `<option value="${C.esc(p.id)}">${C.esc(p.nombre)}</option>`).join('')}</select></div>` : ''}
+          <div class="grid4">
+            <div class="field"><label for="${id}-rpe">RPE</label><input id="${id}-rpe" ${at(bi, ei, 'rpe')} inputmode="decimal" value="${C.esc(e.rpe)}" placeholder="1 a 10"></div>
+            <div class="field"><label for="${id}-rir">RIR</label><input id="${id}-rir" ${at(bi, ei, 'rir')} inputmode="numeric" value="${C.esc(e.rir)}" placeholder="Reps en reserva"></div>
+            <div class="field"><label for="${id}-pct">% del máx</label><input id="${id}-pct" ${at(bi, ei, 'pct')} inputmode="decimal" value="${C.esc(e.pct)}"></div>
+            <div class="field"><label for="${id}-t">Tempo</label><input id="${id}-t" ${at(bi, ei, 'tempo')} value="${C.esc(e.tempo)}" placeholder="Ej: 3-1-1"></div>
+          </div>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" ${at(bi, ei, 'porLado')} ${e.porLado ? 'checked' : ''}><span>Cada lado</span></label>
+            <label class="chip"><input type="checkbox" ${at(bi, ei, 'dolor')} ${e.dolor ? 'checked' : ''}><span>Escala de dolor</span></label>
+            <label class="chip"><input type="checkbox" data-act="distintas" data-b="${bi}" data-e="${ei}" ${e.filas?.length ? 'checked' : ''}><span>Series distintas</span></label>
+          </div>
+          ${e.filas?.length ? `<div class="tabla" style="--cols:2"><span class="th">Serie</span><span class="th">Reps</span><span class="th">Carga</span>
+            ${e.filas.map((fl, fi) => `<span class="td n">${fi + 1}</span><input aria-label="Reps serie ${fi + 1}" ${at(bi, ei, 'reps', fi)} value="${C.esc(fl.reps)}"><input aria-label="Carga serie ${fi + 1}" ${at(bi, ei, 'carga', fi)} value="${C.esc(fl.carga)}">`).join('')}</div>` : ''}
+          <div class="field"><label for="${id}-com">Comentario para el alumno</label><input id="${id}-com" ${at(bi, ei, 'comentario')} value="${C.esc(e.comentario)}" autocomplete="off"></div>
+          <div class="field"><label for="${id}-v">Link de video</label><input id="${id}-v" ${at(bi, ei, 'video')} type="url" inputmode="url" value="${C.esc(e.video)}" placeholder="https://"></div>
+        </div>
+      </details>
+      <button class="linkbtn danger" type="button" data-act="del-ej" data-b="${bi}" data-e="${ei}">Quitar ejercicio</button>
+    </div>`;
+  };
+  const html = estado.bloques.map((b, bi) => `<section class="panel bloque">
+      ${estado.unico ? `<h2>Ejercicios</h2>` : `<div class="ejtop">
+        <div class="field grow"><label for="b-${bi}">Bloque ${bi + 1}</label><input id="b-${bi}" class="bloque-nombre" data-b="${bi}" data-k="nombre" value="${C.esc(b.nombre)}" list="r-bloques" placeholder="Ej: Bloque principal" autocomplete="off"></div>
+        <div class="mover"><button type="button" class="btn small ghost" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
+          <button type="button" class="btn small ghost" data-act="down-b" data-b="${bi}" aria-label="Bajar bloque" ${bi < estado.bloques.length - 1 ? '' : 'disabled'}>↓</button></div></div>`}
+      ${b.ejercicios.map((e, ei) => ejHtml(e, bi, ei, b.ejercicios.length)).join('')}
+      <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Agregar ejercicio</button>
+        ${estado.unico ? '' : `<button class="btn small" type="button" data-act="guardar-b" data-b="${bi}">Guardar en mis bloques</button>
+        <button class="btn small ghost" type="button" data-act="del-b" data-b="${bi}">Quitar bloque</button>`}</div>
+    </section>`).join('') + (estado.unico ? '' : `
+    <div class="panel">
+      <div class="rowbtns"><button class="btn" type="button" data-act="add-b">+ Bloque vacío</button></div>
+      ${estado.bloquesLib.length ? `<div class="field"><label for="r-lib">Sumar un bloque de tu biblioteca</label>
+        <select id="r-lib" data-act="lib-b"><option value="">Elegir bloque…</option>${estado.bloquesLib.map(b => `<option value="${C.esc(b.id)}">${C.esc(b.nombre)}${b.carpeta ? ` (${C.esc(b.carpeta)})` : ''}</option>`).join('')}</select></div>` : ''}
+    </div>`) + `
+    <datalist id="lib-ejs">${nombresEj.map(n => `<option value="${C.esc(n)}">`).join('')}</datalist>
+    <datalist id="r-bloques">${BLOQUES_SUGERIDOS.map(n => `<option value="${C.esc(n)}">`).join('')}</datalist>`;
+  return html;
+}
+
+const nuevoEj = () => ({ id: C.uid(), nombre: '', series: 3, reps: '10', carga: '', descanso: 60, video: '' });
+
+// Conecta los eventos del editor de bloques. render(focus) vuelve a dibujar la pantalla.
+function conectarEditor(f, estado, render) {
+  const B = estado.bloques;
+  const redibujar = foco => { const sy = scrollY; render(foco); if (!foco) scrollTo(0, sy); };
+  f.addEventListener('toggle', ev => { const k = ev.target.dataset?.key; if (k) ev.target.open ? estado.abiertos.add(k) : estado.abiertos.delete(k); }, true);
+  f.addEventListener('input', ev => {
+    const t = ev.target, { b, e: ei, k, f: fi } = t.dataset; if (!k || b === undefined) return;
+    const val = t.type === 'checkbox' ? t.checked : (k === 'series' || k === 'descanso') ? (t.value === '' ? '' : Number(t.value)) : t.value;
+    if (ei === undefined) { B[b][k] = val; return; }
+    const e = B[b].ejercicios[ei];
+    if (fi !== undefined) e.filas[fi][k] = val; else e[k] = val;
+    if (k === 'series' && e.filas?.length) { const n = Number(val) || 0, ult = e.filas[e.filas.length - 1]; e.filas = Array.from({ length: n }, (_, i) => e.filas[i] || { ...ult }); }
+    estado.onCambio?.();
+  });
+  f.addEventListener('change', ev => {
+    const t = ev.target, { act, b, e: ei } = t.dataset;
+    if (t.dataset.k === 'nombre' && ei !== undefined) {
+      const e = B[b].ejercicios[ei], lib = estado.ejLib.find(x => x.nombre.toLowerCase() === t.value.trim().toLowerCase());
+      if (lib) { e.ejercicioId = lib.id; if (!e.video && lib.video) { e.video = lib.video; redibujar(); } } else delete e.ejercicioId;
+    }
+    if (t.dataset.k === 'series' && ei !== undefined && B[b].ejercicios[ei].filas?.length) redibujar();
+    if (act === 'plantilla' && t.value) {
+      const p = estado.plantillas.find(x => x.id === t.value); if (!p) return;
+      aplicarPlantilla(B[b].ejercicios[ei], p); sumarUso('plantillas', p); p.usos = (p.usos || 0) + 1;
+      estado.abiertos.add(`${b}-${ei}`); redibujar(); estado.onCambio?.(); C.toast(`Plantilla ${p.nombre} aplicada`);
+    }
+    if (act === 'distintas') {
+      const e = B[b].ejercicios[ei];
+      if (t.checked) e.filas = Array.from({ length: Number(e.series) || 1 }, () => ({ reps: e.reps, carga: e.carga }));
+      else { if (e.filas?.[0]) { e.reps = e.filas[0].reps; e.carga = e.filas[0].carga; } delete e.filas; }
+      redibujar(); estado.onCambio?.();
+    }
+    if (act === 'lib-b' && t.value) {
+      const lb = estado.bloquesLib.find(x => x.id === t.value); if (!lb) return;
+      B.push({ id: C.uid(), nombre: lb.nombre, desdeBloque: lb.id, ejercicios: limpio(lb.ejercicios || []).map(x => ({ ...x, id: C.uid() })) });
+      sumarUso('bloques', lb); lb.usos = (lb.usos || 0) + 1;
+      render(`#b-${B.length - 1}`); estado.onCambio?.(); C.toast(`Bloque ${lb.nombre} agregado`);
+    }
+  });
+  f.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-act]'); if (!t || t.tagName === 'SELECT' || t.type === 'checkbox') return;
+    const b = Number(t.dataset.b), ei = Number(t.dataset.e), act = t.dataset.act, mv = (arr, i, d) => { const [x] = arr.splice(i, 1); arr.splice(i + d, 0, x); };
+    const swapAbiertos = () => estado.abiertos.clear();
+    if (act === 'add-ej') { B[b].ejercicios.push(nuevoEj()); render(`#x-${b}-${B[b].ejercicios.length - 1}-n`); }
+    if (act === 'del-ej') { B[b].ejercicios.splice(ei, 1); swapAbiertos(); redibujar(); estado.onCambio?.(); }
+    if (act === 'up-ej' || act === 'down-ej') { mv(B[b].ejercicios, ei, act === 'up-ej' ? -1 : 1); swapAbiertos(); redibujar(); }
+    if (act === 'up-b' || act === 'down-b') { mv(B, b, act === 'up-b' ? -1 : 1); swapAbiertos(); redibujar(); }
+    if (act === 'add-b') { B.push({ id: C.uid(), nombre: '', ejercicios: [nuevoEj()] }); render(`#b-${B.length - 1}`); }
+    if (act === 'del-b') {
+      if (B[b].ejercicios.some(x => x.nombre) && !t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'Tocá de nuevo para quitar'; return; }
+      B.splice(b, 1); swapAbiertos(); redibujar(); estado.onCambio?.();
+    }
+    if (act === 'guardar-b') {
+      const bl = B[b], ejs = bl.ejercicios.filter(x => x.nombre.trim());
+      if (!ejs.length) { C.toast('El bloque no tiene ejercicios con nombre'); return; }
+      C.busy(t, async () => {
+        const n = await C.store.saveLib('bloques', limpio({ nombre: (bl.nombre || '').trim() || 'Bloque', carpeta: '', tags: [], usos: 1, ejercicios: ejs }));
+        estado.bloquesLib.push(n); bl.desdeBloque = n.id; C.toast('Guardado en tus bloques'); redibujar();
+      });
+    }
+  });
+}
+
+const limpiarEjs = ejs => ejs.filter(x => x.nombre.trim()).map(x => ({ ...x, nombre: x.nombre.trim() }));
+async function cargarApoyo() {
+  const [propios, plantillas, bloquesLib] = await Promise.all([C.store.listLib('ejercicios'), C.store.listLib('plantillas'), C.store.listLib('bloques')]);
+  const nombresPropios = new Set(propios.map(x => x.nombre.toLowerCase()));
+  return { ejLib: [...propios, ...BASE.filter(b => !nombresPropios.has(b.nombre.toLowerCase()))], plantillas, bloquesLib };
+}
+
+/* ---------- Bloque ---------- */
+export async function viewBloque(id) {
+  C.setNav('biblioteca'); C.view.className = 'view';
+  const volver = back('#/biblioteca/bloques', 'Bloques');
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  const apoyo = await cargarApoyo();
+  let b = id === 'nuevo' ? { nombre: '', carpeta: '', tags: [], nota: '', ejercicios: [nuevoEj(), nuevoEj()] } : apoyo.bloquesLib.find(x => x.id === id);
+  if (!b) { C.view.innerHTML = vacio('#/biblioteca/bloques', 'No se encontró ese bloque.'); return; }
+  b = limpio(b); b.ejercicios = b.ejercicios?.length ? b.ejercicios : [nuevoEj()];
+  const estado = { ...apoyo, bloques: [b], unico: true, abiertos: new Set(), onCambio: () => { const r = C.$('#r-res'); if (r) r.innerHTML = resumenHtml(); } };
+  const resumenHtml = () => { const x = resumenRutina({ bloques: [b] }); return `<div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div><div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
+  function render(foco) {
+    C.view.innerHTML = volver + C.head(b.id ? 'Editar bloque' : 'Nuevo bloque', 'Biblioteca') + `
+      <form class="form" id="f-bl" novalidate>
+        <section class="panel">
+          <div class="field"><label for="bl-nombre">Nombre del bloque</label><input id="bl-nombre" value="${C.esc(b.nombre)}" list="r-bloques" placeholder="Ej: Activación tren inferior" autocomplete="off"></div>
+          <div class="grid2">${campoCarpeta(b, apoyo.bloquesLib)}${campoTags(b)}</div>
+          <div class="field"><label for="bl-nota">Indicaciones (opcional)</label><input id="bl-nota" value="${C.esc(b.nota)}" placeholder="Ej: en circuito, 3 vueltas" autocomplete="off"></div>
+        </section>
+        <div class="stats three" id="r-res" aria-live="polite">${resumenHtml()}</div>
+        ${editorBloques(estado)}
+        <p class="error" id="bl-err" hidden></p>
+        <button class="btn primary block" type="submit">Guardar bloque</button>
+        ${b.id ? `<button class="btn ghost block" type="button" id="bl-del">Borrar bloque</button>` : ''}
+      </form>`;
+    const f = C.$('#f-bl');
+    ['#bl-nombre', '#bl-nota', '#g-carpeta', '#g-tags'].forEach(s => { C.$(s).oninput = () => { b.nombre = C.$('#bl-nombre').value; b.nota = C.$('#bl-nota').value; leerComunes(b); }; });
+    conectarEditor(f, estado, render);
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      const n = { ...b, nombre: b.nombre.trim(), nota: (b.nota || '').trim(), ejercicios: limpiarEjs(b.ejercicios) };
+      const er = C.$('#bl-err'), fail = t => { er.textContent = t; er.hidden = false; };
+      if (!n.nombre) return fail('Poné un nombre al bloque.');
+      if (!n.ejercicios.length) return fail('Cargá al menos un ejercicio con nombre.');
+      C.busy(f.querySelector('[type=submit]'), async () => { await C.store.saveLib('bloques', limpio(n)); C.toast('Bloque guardado'); location.hash = '#/biblioteca/bloques'; });
+    };
+    const del = C.$('#bl-del');
+    if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar', async () => { await C.store.deleteLib('bloques', b.id); C.toast('Bloque borrado'); location.hash = '#/biblioteca/bloques'; });
+    if (foco) { const el = C.$(foco); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
+  }
+  render();
+}
+
+/* ---------- Rutina: detalle ---------- */
+function categoriaDe(e, ejLib) {
+  const lib = ejLib.find(x => x.id === e.ejercicioId) || ejLib.find(x => x.nombre.toLowerCase() === (e.nombre || '').toLowerCase());
+  return lib?.categorias?.[0] || 'Sin categoría';
+}
+function torta(conteo) {
+  const total = Object.values(conteo).reduce((a, b) => a + b, 0) || 1;
+  let acc = 0;
+  const partes = Object.entries(conteo).sort((a, b) => b[1] - a[1]);
+  const grad = partes.map(([k, v]) => { const desde = acc; acc += v / total * 360; return `${COLOR_CAT[k] || '#6F7174'} ${desde}deg ${acc}deg`; }).join(', ');
+  return `<div class="torta"><div class="dona" style="background:conic-gradient(${grad})" role="img" aria-label="${C.esc(partes.map(([k, v]) => `${k} ${Math.round(v / total * 100)}%`).join(', '))}"></div>
+    <ul class="leyenda">${partes.map(([k, v]) => `<li><i style="background:${COLOR_CAT[k] || '#6F7174'}"></i><span class="grow">${C.esc(k)}</span><b>${Math.round(v / total * 100)}%</b></li>`).join('')}</ul></div>`;
+}
+
+export async function viewRutina(id, modo) {
+  if (id === 'nueva' || modo === 'editar') return editarRutina(id);
+  C.setNav('biblioteca'); C.view.className = 'view';
+  const volver = back('#/biblioteca/rutinas', 'Rutinas');
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  const [r, apoyo] = await Promise.all([C.store.getRutina(id), cargarApoyo()]);
+  if (!r) { C.view.innerHTML = vacio('#/biblioteca/rutinas', 'No se encontró esa rutina.'); return; }
+  const x = resumenRutina(r), conteo = {};
+  (r.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { const c = categoriaDe(e, apoyo.ejLib); conteo[c] = (conteo[c] || 0) + 1; }));
+  const principal = Object.entries(conteo).sort((a, b) => b[1] - a[1])[0]?.[0] || '—';
+  const prom = (a, b) => b ? Math.round(a / b * 10) / 10 : 0;
+  C.view.innerHTML = volver + C.head(r.nombre, r.carpeta || 'Rutina') + `
+    ${r.descripcion ? `<p class="hint">${C.esc(r.descripcion)}</p>` : ''}
+    <div class="rowbtns"><a class="btn primary" href="#/rutina/${C.esc(r.id)}/editar">Editar</a><button class="btn" type="button" id="r-asig">Asignar</button><button class="btn ghost" type="button" id="r-dup">Duplicar</button></div>
+    <div class="stats four">
+      <div class="stat"><b>${x.bloques}</b><span>bloques</span></div><div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div>
+      <div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div><div class="stat"><b class="txt">${C.esc(principal)}</b><span>categoría</span></div>
+    </div>
+    <div class="stats three">
+      <div class="stat"><b>${x.series}</b><span>series · ${prom(x.series, x.ejercicios)} por ej.</span></div>
+      <div class="stat"><b>${x.reps}</b><span>reps · ${prom(x.reps, x.series)} por serie</span></div>
+      <div class="stat"><b>${x.rpe ?? '—'}</b><span>RPE promedio</span></div>
+    </div>
+    ${x.ejercicios ? `<section class="panel"><h2>Tipo de trabajo</h2>${torta(conteo)}
+      ${conteo['Sin categoría'] ? `<p class="hint">Los ejercicios sin categoría son los que no están en tu biblioteca ni en la base.</p>` : ''}</section>` : ''}
+    ${(r.bloques || []).map((b, i) => `<section class="panel"><details ${i === 0 ? 'open' : ''}><summary class="bsum"><b>${C.esc(b.nombre)}</b> <span class="pill">${(b.ejercicios || []).length}</span></summary>
+      <ul class="ejlist">${(b.ejercicios || []).map(e => `<li><span class="name">${C.esc(e.nombre)}</span><span class="sub">${C.esc(prescripcion(e))}</span>${e.comentario ? `<span class="sub">“${C.esc(e.comentario)}”</span>` : ''}${e.video ? `<a class="sub" href="${C.esc(e.video)}" target="_blank" rel="noopener">▶ Video</a>` : ''}</li>`).join('')}</ul>
+    </details></section>`).join('')}`;
+  C.$('#r-asig').onclick = () => C.goCalendario(r.id);
+  C.$('#r-dup').onclick = ev => C.busy(ev.target, async () => {
+    const { id: _, creado, usos, ejemplo, ...datos } = r;
+    const n = await C.store.saveRutina(limpio({ ...datos, nombre: `${r.nombre} (copia)` }));
+    C.toast('Rutina duplicada'); location.hash = `#/rutina/${n.id}/editar`;
+  });
+}
+
+/* ---------- Rutina: editor ---------- */
+async function editarRutina(id) {
+  C.setNav('biblioteca'); C.view.className = 'view';
+  const volver = back(id === 'nueva' ? '#/biblioteca/rutinas' : `#/rutina/${id}`, id === 'nueva' ? 'Rutinas' : 'Detalle');
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  const nb = nombre => ({ id: C.uid(), nombre, ejercicios: [nuevoEj()] });
+  const [todas, apoyo] = await Promise.all([C.store.listRutinas(), cargarApoyo()]);
+  let r = id === 'nueva' ? { nombre: '', descripcion: '', carpeta: '', tags: [], bloques: [nb('Activación'), nb('Bloque principal')] } : todas.find(x => x.id === id) || await C.store.getRutina(id);
+  if (!r) { C.view.innerHTML = vacio('#/biblioteca/rutinas', 'No se encontró esa rutina.'); return; }
+  r = limpio(r); r.bloques = r.bloques || [];
+  // Suma a las sugerencias los ejercicios ya escritos en otras rutinas.
+  const conocidos = new Set(apoyo.ejLib.map(x => x.nombre.toLowerCase()));
+  todas.forEach(t => (t.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { if (e.nombre && !conocidos.has(e.nombre.toLowerCase())) { conocidos.add(e.nombre.toLowerCase()); apoyo.ejLib.push({ id: '', nombre: e.nombre }); } })));
+  const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.reps}</b><span>repeticiones</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
+  const estado = { ...apoyo, bloques: r.bloques, unico: false, abiertos: new Set(), onCambio: () => { const e = C.$('#r-res'); if (e) e.innerHTML = resumenHtml(); } };
+
+  function render(foco) {
+    C.view.innerHTML = volver + C.head(r.id ? 'Editar rutina' : 'Nueva rutina', 'Biblioteca') + `
+      <form class="form" id="f-rut" novalidate>
+        <section class="panel">
+          <div class="field"><label for="r-nombre">Nombre de la rutina</label><input id="r-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
+          <div class="field"><label for="r-desc">Descripción (opcional)</label><textarea id="r-desc" class="short" placeholder="Para quién es, qué se busca">${C.esc(r.descripcion)}</textarea></div>
+          <div class="grid2">${campoCarpeta(r, todas)}${campoTags(r)}</div>
+        </section>
+        <div class="stats three" id="r-res" aria-live="polite">${resumenHtml()}</div>
+        ${editorBloques(estado)}
+        <p class="error" id="r-err" hidden></p>
+        <button class="btn primary block" type="submit">Guardar rutina</button>
+        ${r.id ? `<button class="btn ghost block" type="button" id="r-del">Borrar rutina</button>` : ''}
+      </form>`;
+    const f = C.$('#f-rut');
+    ['#r-nombre', '#r-desc', '#g-carpeta', '#g-tags'].forEach(s => { C.$(s).oninput = () => { r.nombre = C.$('#r-nombre').value; r.descripcion = C.$('#r-desc').value; leerComunes(r); }; });
+    conectarEditor(f, estado, render);
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      const err = C.$('#r-err'), fail = t => { err.textContent = t; err.hidden = false; };
+      const n = { ...r, nombre: r.nombre.trim(), descripcion: (r.descripcion || '').trim(),
+        bloques: r.bloques.map(b => ({ ...b, nombre: (b.nombre || '').trim() || 'Bloque', ejercicios: limpiarEjs(b.ejercicios) })).filter(b => b.ejercicios.length) };
+      if (!n.nombre) { fail('Poné un nombre a la rutina.'); C.$('#r-nombre').focus(); return; }
+      if (!n.bloques.length) return fail('Cargá al menos un ejercicio con nombre.');
+      C.busy(f.querySelector('[type=submit]'), async () => { const s = await C.store.saveRutina(limpio(n)); C.toast('Rutina guardada'); location.hash = `#/rutina/${s.id}`; });
+    };
+    const del = C.$('#r-del');
+    if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar la rutina', async () => { await C.store.deleteRutina(r.id); C.toast('Rutina borrada'); location.hash = '#/biblioteca/rutinas'; });
+    if (foco) { const el = C.$(foco); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
+  }
+  render();
+}
+
+/* ---------- Programa ---------- */
+const DIAS_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+export async function viewPrograma(id) {
+  C.setNav('biblioteca'); C.view.className = 'view';
+  const volver = back('#/biblioteca/programas', 'Programas');
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  const [rutinas, programas] = await Promise.all([C.store.listRutinas(), C.store.listLib('programas')]);
+  let p = id === 'nuevo' ? { nombre: '', categoria: '', descripcion: '', carpeta: '', tags: [], porSemana: 3, semanas: [['', '', '']] } : programas.find(x => x.id === id);
+  if (!p) { C.view.innerHTML = vacio('#/biblioteca/programas', 'No se encontró ese programa.'); return; }
+  p = limpio(p); p.semanas = p.semanas?.length ? p.semanas : [[]];
+  // Firestore no guarda listas dentro de listas: cada semana se guarda como { dias: [...] }.
+  p.semanas = p.semanas.map(s => Array.isArray(s) ? s : (s.dias || []));
+  const ajustar = () => { p.semanas = p.semanas.map(s => Array.from({ length: p.porSemana }, (_, i) => s[i] || '')); };
+  ajustar();
+  let alumnos = null, diasSel = [0, 2, 4].slice(0, p.porSemana), inicio = '';
+  { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); inicio = toISO(d); }
+
+  async function render() {
+    if (p.id && !alumnos) { try { alumnos = await C.store.listAlumnos(); } catch (e) { alumnos = []; } }
+    const opts = sel => `<option value="">Descanso / sin rutina</option>${rutinas.map(r => `<option value="${C.esc(r.id)}" ${r.id === sel ? 'selected' : ''}>${C.esc(r.nombre)}</option>`).join('')}`;
+    const total = p.semanas.flat().filter(Boolean).length;
+    C.view.innerHTML = volver + C.head(p.id ? p.nombre || 'Programa' : 'Nuevo programa', 'Programa') + `
+      <form class="form" id="f-pr" novalidate>
+        <section class="panel">
+          <div class="field"><label for="pr-nombre">Nombre</label><input id="pr-nombre" data-k="nombre" value="${C.esc(p.nombre)}" placeholder="Ej: Fuerza base 4 semanas" autocomplete="off"></div>
+          <div class="grid2">
+            <div class="field"><label for="pr-cat">Categoría</label><select id="pr-cat" data-k="categoria"><option value="">Sin categoría</option>${CATEGORIAS.map(c => `<option ${c === p.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+            <div class="field"><label for="pr-ps">Entrenamientos por semana</label><select id="pr-ps" data-act="ps">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option ${n === p.porSemana ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          </div>
+          <div class="field"><label for="pr-desc">Descripción</label><textarea id="pr-desc" class="short" data-k="descripcion" placeholder="Para quién es y qué busca">${C.esc(p.descripcion)}</textarea></div>
+          <div class="grid2">${campoCarpeta(p, programas)}${campoTags(p)}</div>
+        </section>
+        ${!rutinas.length ? `<p class="notice">Primero armá algunas rutinas: el programa se arma eligiendo una rutina para cada entrenamiento.</p>` : ''}
+        ${p.semanas.map((s, w) => `<section class="panel">
+          <div class="semhead"><h2>Semana ${w + 1}</h2>${w ? `<button class="btn small ghost" type="button" data-act="copiar" data-w="${w}">Igual a la anterior</button>` : ''}</div>
+          ${s.map((rid, d) => `<div class="field"><label for="pr-${w}-${d}">Entrenamiento ${d + 1}</label><select id="pr-${w}-${d}" data-w="${w}" data-d="${d}">${opts(rid)}</select></div>`).join('')}
+          ${p.semanas.length > 1 ? `<button class="linkbtn danger" type="button" data-act="del-w" data-w="${w}">Quitar semana</button>` : ''}
+        </section>`).join('')}
+        <button class="btn block" type="button" data-act="add-w">+ Agregar semana</button>
+        <p class="error" id="pr-err" hidden></p>
+        <button class="btn primary block" type="submit">Guardar programa</button>
+        ${p.id ? `<button class="btn ghost block" type="button" id="pr-del">Borrar programa</button>` : ''}
+      </form>
+      ${p.id ? `<section class="panel" id="pr-asignar">
+        <h2>Asignar a un alumno</h2>
+        ${!alumnos.length ? `<p class="hint">Todavía no tenés alumnos.</p>` : `
+        <div class="field"><label for="pa-al">Alumno</label><select id="pa-al">${alumnos.map(a => `<option value="${C.esc(a.id)}">${C.esc(a.nombre)}</option>`).join('')}</select></div>
+        <div class="field"><label for="pa-ini">Empieza la semana del</label><input id="pa-ini" type="date" value="${inicio}"></div>
+        <fieldset class="share"><legend>Qué días entrena (elegí ${p.porSemana})</legend>
+          <div class="chips">${DIAS_CORTOS.map((d, i) => `<label class="chip"><input type="checkbox" name="pa-dia" value="${i}" ${diasSel.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div></fieldset>
+        <p class="error" id="pa-err" hidden></p>
+        <button class="btn primary block" type="button" id="pa-go" ${total ? '' : 'disabled'}>Asignar ${plural(total, 'entrenamiento', 'entrenamientos')}</button>
+        <p class="hint">Se guarda una copia de cada rutina en el calendario del alumno, como cuando asignás desde el calendario.</p>`}
+      </section>` : `<p class="hint">Guardá el programa para poder asignarlo a un alumno.</p>`}`;
+    const f = C.$('#f-pr');
+    f.oninput = ev => { const t = ev.target; if (t.dataset.k) p[t.dataset.k] = t.value; };
+    ['#g-carpeta', '#g-tags'].forEach(s => { C.$(s).addEventListener('input', () => leerComunes(p)); });
+    f.onchange = ev => {
+      const t = ev.target;
+      if (t.dataset.w !== undefined && t.dataset.d !== undefined) { p.semanas[t.dataset.w][t.dataset.d] = t.value; refrescarBoton(); }
+      if (t.dataset.act === 'ps') { p.porSemana = Number(t.value); ajustar(); diasSel = diasSel.slice(0, p.porSemana); const sy = scrollY; render().then(() => scrollTo(0, sy)); }
+    };
+    f.onclick = ev => {
+      const t = ev.target.closest('[data-act]'); if (!t || t.tagName === 'SELECT') return;
+      const w = Number(t.dataset.w), sy = scrollY;
+      if (t.dataset.act === 'add-w') { p.semanas.push([...p.semanas[p.semanas.length - 1]]); render().then(() => { const el = C.$(`#pr-${p.semanas.length - 1}-0`); if (el) el.scrollIntoView({ block: 'center' }); }); }
+      if (t.dataset.act === 'copiar') { p.semanas[w] = [...p.semanas[w - 1]]; render().then(() => scrollTo(0, sy)); }
+      if (t.dataset.act === 'del-w') { p.semanas.splice(w, 1); render().then(() => scrollTo(0, sy)); }
+    };
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      const er = C.$('#pr-err');
+      if (!p.nombre.trim()) { er.textContent = 'Poné un nombre al programa.'; er.hidden = false; return; }
+      C.busy(f.querySelector('[type=submit]'), async () => {
+        const datos = limpio({ ...p, nombre: p.nombre.trim(), semanas: p.semanas.map(dias => ({ dias })) });
+        const s = await C.store.saveLib('programas', datos);
+        C.toast('Programa guardado');
+        if (!p.id) location.hash = `#/programa/${s.id}`; else { p.nombre = datos.nombre; render(); }
+      });
+    };
+    const del = C.$('#pr-del');
+    if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar', async () => { await C.store.deleteLib('programas', p.id); C.toast('Programa borrado'); location.hash = '#/biblioteca/programas'; });
+    function refrescarBoton() { const b = C.$('#pa-go'), n = p.semanas.flat().filter(Boolean).length; if (b) { b.disabled = !n; b.textContent = `Asignar ${plural(n, 'entrenamiento', 'entrenamientos')}`; } }
+    const go = C.$('#pa-go');
+    if (go) {
+      C.$('#pa-ini').onchange = ev => { inicio = ev.target.value; };
+      C.view.querySelectorAll('input[name="pa-dia"]').forEach(i => i.onchange = () => { diasSel = [...C.view.querySelectorAll('input[name="pa-dia"]:checked')].map(x => Number(x.value)); });
+      go.onclick = () => {
+        const er = C.$('#pa-err'), fail = t => { er.textContent = t; er.hidden = false; }; er.hidden = true;
+        if (diasSel.length !== p.porSemana) return fail(`Elegí ${plural(p.porSemana, 'día', 'días')} de la semana (marcaste ${diasSel.length}).`);
+        if (!inicio) return fail('Elegí cuándo empieza.');
+        const alumnoId = C.$('#pa-al').value, dias = [...diasSel].sort((a, b) => a - b), lunes = lunesDe(inicio), items = [];
+        p.semanas.forEach((s, w) => dias.forEach((dia, i) => {
+          const rut = rutinas.find(r => r.id === s[i]); if (!rut) return;
+          const fecha = addDays(lunes, w * 7 + dia); if (fecha < inicio) return;
+          items.push({ fecha, rutinaId: rut.id, rutina: { nombre: rut.nombre, bloques: rut.bloques || [] }, estado: 'pendiente', programa: { id: p.id, nombre: p.nombre, semana: w + 1 } });
+        }));
+        if (!items.length) return fail('No quedó ningún entrenamiento para asignar desde esa fecha.');
+        C.busy(go, async () => {
+          await C.store.addAsignaciones(alumnoId, items);
+          sumarUso('programas', p); p.usos = (p.usos || 0) + 1;
+          const al = alumnos.find(a => a.id === alumnoId);
+          C.toast(`${plural(items.length, 'entrenamiento asignado', 'entrenamientos asignados')} a ${al?.nombre || 'el alumno'}`);
+          location.hash = `#/calendario/${alumnoId}`;
+        });
+      };
+    }
+  }
+  render();
+}
+
+/* ---------- Cuestionario ---------- */
+export async function viewCuestionario(id) {
+  C.setNav('biblioteca'); C.view.className = 'view';
+  const volver = back('#/biblioteca/cuestionarios', 'Cuestionarios');
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  const todos = await C.store.listLib('cuestionarios');
+  let q = id === 'nuevo' ? { nombre: '', carpeta: '', tags: [], descripcion: '', preguntas: Object.keys(PREGUNTAS_BASE).map(k => ({ id: k, base: k, activa: ['sueno', 'dolor', 'cansancio', 'estres', 'energia'].includes(k) })) }
+    : todos.find(x => x.id === id);
+  if (!q) { C.view.innerHTML = vacio('#/biblioteca/cuestionarios', 'No se encontró ese cuestionario.'); return; }
+  q = limpio(q);
+  // Suma las preguntas base que falten (por si se agregan nuevas a la app).
+  Object.keys(PREGUNTAS_BASE).forEach(k => { if (!q.preguntas.some(p => p.base === k)) q.preguntas.push({ id: k, base: k, activa: false }); });
+  let vista = false;
+  const texto = p => p.base ? PREGUNTAS_BASE[p.base][0] : p.texto;
+  const tipo = p => p.base ? PREGUNTAS_BASE[p.base][1] : p.tipo;
+  const control = (p, i) => {
+    const t = tipo(p);
+    if (t === 'escala5' || t === 'escala10') { const ini = t === 'escala5' ? 1 : 0, fin = t === 'escala5' ? 5 : 10; return `<div class="escala">${Array.from({ length: fin - ini + 1 }, (_, k) => `<span>${ini + k}</span>`).join('')}</div>`; }
+    if (t === 'sino') return `<div class="escala"><span>Sí</span><span>No</span></div>`;
+    return `<input disabled placeholder="${t === 'numero' ? 'Número' : 'Respuesta'}" aria-label="Respuesta ${i + 1}">`;
+  };
+  function render() {
+    const activas = q.preguntas.filter(p => p.activa !== false);
+    C.view.innerHTML = volver + C.head(q.id ? 'Editar cuestionario' : 'Nuevo cuestionario', 'Biblioteca') + `
+      <div class="seg" role="group" aria-label="Modo"><button type="button" data-vista="0" aria-pressed="${!vista}">Editar</button><button type="button" data-vista="1" aria-pressed="${vista}">Cómo lo ve el alumno</button></div>
+      ${vista ? `<section class="panel"><h2>${C.esc(q.nombre || 'Cuestionario')}</h2>${q.descripcion ? `<p class="hint">${C.esc(q.descripcion)}</p>` : ''}
+        ${activas.map((p, i) => `<div class="preg"><p><b>${i + 1}.</b> ${C.esc(texto(p))}</p>${control(p, i)}</div>`).join('') || '<p class="hint">No hay preguntas activas.</p>'}</section>` : `
+      <form class="form" id="f-cu" novalidate>
+        <section class="panel">
+          <div class="field"><label for="cu-nombre">Nombre</label><input id="cu-nombre" data-k="nombre" value="${C.esc(q.nombre)}" placeholder="Ej: Wellness diario" autocomplete="off"></div>
+          <div class="field"><label for="cu-desc">Mensaje para el alumno (opcional)</label><input id="cu-desc" data-k="descripcion" value="${C.esc(q.descripcion)}" placeholder="Ej: Completalo antes de entrenar" autocomplete="off"></div>
+          <div class="grid2">${campoCarpeta(q, todos)}${campoTags(q)}</div>
+        </section>
+        <section class="panel">
+          <h2>Preguntas <span class="sub">(${activas.length} activas)</span></h2>
+          <ul class="preguntas">${q.preguntas.map((p, i) => `<li>
+            <label class="check grow"><input type="checkbox" data-i="${i}" data-k="activa" ${p.activa !== false ? 'checked' : ''}>
+              ${p.base ? `<span>${C.esc(texto(p))}<br><span class="sub">${TIPOS_PREG[tipo(p)]}</span></span>` : ''}</label>
+            ${p.base ? '' : `<div class="grow form inner"><input aria-label="Texto de la pregunta" data-i="${i}" data-k="texto" value="${C.esc(p.texto)}" placeholder="Escribí la pregunta">
+              <select aria-label="Tipo de respuesta" data-i="${i}" data-k="tipo">${Object.entries(TIPOS_PREG).map(([k, l]) => `<option value="${k}" ${k === p.tipo ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`}
+            <span class="mover"><button type="button" class="btn small ghost" data-act="up" data-i="${i}" aria-label="Subir pregunta" ${i ? '' : 'disabled'}>↑</button>
+              ${p.base ? '' : `<button type="button" class="btn small ghost" data-act="del" data-i="${i}" aria-label="Quitar pregunta">✕</button>`}</span>
+          </li>`).join('')}</ul>
+          <button class="btn" type="button" data-act="add">+ Pregunta propia</button>
+        </section>
+        <p class="error" id="cu-err" hidden></p>
+        <button class="btn primary block" type="submit">Guardar cuestionario</button>
+        ${q.id ? `<button class="btn ghost block" type="button" id="cu-del">Borrar cuestionario</button>` : ''}
+        <p class="hint">Los alumnos lo van a poder completar cuando esté lista su parte de la app.</p>
+      </form>`}`;
+    C.view.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => { vista = b.dataset.vista === '1'; render(); });
+    const f = C.$('#f-cu'); if (!f) return;
+    f.oninput = ev => {
+      const t = ev.target, k = t.dataset.k; if (!k) return;
+      const val = t.type === 'checkbox' ? t.checked : t.value;
+      if (t.dataset.i !== undefined) q.preguntas[t.dataset.i][k] = val; else q[k] = val;
+      leerComunes(q);
+    };
+    f.onclick = ev => {
+      const t = ev.target.closest('[data-act]'); if (!t) return;
+      const i = Number(t.dataset.i), sy = scrollY;
+      if (t.dataset.act === 'add') { q.preguntas.push({ id: C.uid(), texto: '', tipo: 'escala5', activa: true }); render(); const ins = C.view.querySelectorAll('[data-k="texto"]'); ins[ins.length - 1]?.focus(); return; }
+      if (t.dataset.act === 'up') { const [x] = q.preguntas.splice(i, 1); q.preguntas.splice(i - 1, 0, x); }
+      if (t.dataset.act === 'del') q.preguntas.splice(i, 1);
+      render(); scrollTo(0, sy);
+    };
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      const er = C.$('#cu-err'), fail = t => { er.textContent = t; er.hidden = false; };
+      const n = { ...q, nombre: q.nombre.trim(), preguntas: q.preguntas.filter(p => p.base || p.texto.trim()) };
+      if (!n.nombre) return fail('Poné un nombre al cuestionario.');
+      if (!n.preguntas.some(p => p.activa !== false)) return fail('Dejá al menos una pregunta activa.');
+      C.busy(f.querySelector('[type=submit]'), async () => { await C.store.saveLib('cuestionarios', limpio(n)); C.toast('Cuestionario guardado'); location.hash = '#/biblioteca/cuestionarios'; });
+    };
+    const del = C.$('#cu-del');
+    if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar', async () => { await C.store.deleteLib('cuestionarios', q.id); C.toast('Cuestionario borrado'); location.hash = '#/biblioteca/cuestionarios'; });
+  }
+  render();
+}
+
+/* ---------- Combo de hábitos ---------- */
+export async function viewHabito(id) {
+  C.setNav('biblioteca'); C.view.className = 'view';
+  const volver = back('#/biblioteca/habitos', 'Hábitos');
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  const todos = await C.store.listLib('habitos');
+  let h = id === 'nuevo' ? { nombre: '', carpeta: '', tags: [], semanasSug: 4, habitos: [], alarma: 'habito', horaDia: '09:00', aviso: false, horaAviso: '21:00', indicaciones: '' }
+    : todos.find(x => x.id === id);
+  if (!h) { C.view.innerHTML = vacio('#/biblioteca/habitos', 'No se encontró ese combo.'); return; }
+  h = limpio(h); h.habitos = h.habitos || [];
+  function render(foco) {
+    const n = h.habitos.length;
+    C.view.innerHTML = volver + C.head(h.id ? 'Editar combo' : 'Nuevo combo de hábitos', 'Biblioteca') + `
+      <form class="form" id="f-ha" novalidate>
+        <section class="panel">
+          <div class="field"><label for="ha-nombre">Nombre del combo</label><input id="ha-nombre" data-k="nombre" value="${C.esc(h.nombre)}" placeholder="Ej: Base saludable" autocomplete="off"></div>
+          <div class="grid2">${campoCarpeta(h, todos)}
+            <div class="field"><label for="ha-sem">Duración sugerida</label><select id="ha-sem" data-k="semanasSug">${[1, 2, 3, 4, 6, 8, 12].map(s => `<option value="${s}" ${s === Number(h.semanasSug) ? 'selected' : ''}>${plural(s, 'semana', 'semanas')}</option>`).join('')}</select></div></div>
+        </section>
+        <section class="panel">
+          <h2>Hábitos del combo <span class="sub">(${n})</span></h2>
+          <p class="hint">Conviene que sean entre 3 y 5.${n > 5 ? ' Ya tenés más de 5: puede ser mucho para sostener.' : ''}</p>
+          ${h.habitos.map((x, i) => `<div class="ejercicio">
+            <div class="field"><label for="hb-${i}">Hábito ${i + 1}${x.grupo ? ` · ${C.esc(x.grupo)}` : ''}</label><input id="hb-${i}" data-i="${i}" data-k="nombre" value="${C.esc(x.nombre)}" autocomplete="off"></div>
+            <div class="grid4">
+              <div class="field"><label for="hb-${i}-m">Meta</label><input id="hb-${i}-m" data-i="${i}" data-k="meta" inputmode="decimal" value="${C.esc(x.meta)}" placeholder="Opcional"></div>
+              <div class="field"><label for="hb-${i}-u">Unidad</label><input id="hb-${i}-u" data-i="${i}" data-k="unidad" value="${C.esc(x.unidad)}" placeholder="Ej: litros"></div>
+              <div class="field"><label for="hb-${i}-f">Frecuencia</label><select id="hb-${i}-f" data-i="${i}" data-k="veces"><option value="7">Todos los días</option>${[6, 5, 4, 3, 2, 1].map(v => `<option value="${v}" ${Number(x.veces) === v ? 'selected' : ''}>${v} ${v === 1 ? 'vez' : 'veces'} por semana</option>`).join('')}</select></div>
+              ${h.alarma === 'habito' ? `<div class="field"><label for="hb-${i}-h">Recordatorio</label><input id="hb-${i}-h" data-i="${i}" data-k="hora" type="time" value="${C.esc(x.hora)}"></div>` : ''}
+            </div>
+            <button class="linkbtn danger" type="button" data-act="del" data-i="${i}">Quitar hábito</button>
+          </div>`).join('') || '<p class="hint">Todavía no agregaste hábitos.</p>'}
+          <div class="field"><label for="ha-cat">Agregar del catálogo</label><select id="ha-cat" data-act="cat"><option value="">Elegir hábito…</option>
+            ${Object.entries(CATALOGO_HABITOS).map(([g, l]) => `<optgroup label="${g}">${l.map(([nom], j) => `<option value="${g}|${j}">${nom}</option>`).join('')}</optgroup>`).join('')}</select></div>
+          <button class="btn small" type="button" data-act="propio">+ Hábito propio</button>
+        </section>
+        <section class="panel">
+          <h2>Recordatorios</h2>
+          <div class="seg" role="group" aria-label="Recordatorios"><button type="button" data-alarma="habito" aria-pressed="${h.alarma === 'habito'}">Uno por hábito</button><button type="button" data-alarma="dia" aria-pressed="${h.alarma === 'dia'}">Uno al día</button></div>
+          ${h.alarma === 'dia' ? `<div class="field"><label for="ha-hd">Hora del recordatorio</label><input id="ha-hd" data-k="horaDia" type="time" value="${C.esc(h.horaDia)}"></div>` : `<p class="hint">Cada hábito avisa a su hora. Si no le ponés hora, no avisa.</p>`}
+          <label class="check"><input type="checkbox" data-k="aviso" ${h.aviso ? 'checked' : ''}> <span>Aviso de cierre si quedan hábitos sin marcar</span></label>
+          ${h.aviso ? `<div class="field"><label for="ha-ha">Hora del aviso de cierre</label><input id="ha-ha" data-k="horaAviso" type="time" value="${C.esc(h.horaAviso)}"></div>` : ''}
+          <p class="hint">Los avisos van a llegar cuando esté lista la parte del alumno.</p>
+        </section>
+        <section class="panel">
+          <div class="field"><label for="ha-ind">Indicaciones para el alumno</label><textarea id="ha-ind" class="short" data-k="indicaciones">${C.esc(h.indicaciones)}</textarea></div>
+          ${campoTags(h)}
+        </section>
+        <p class="error" id="ha-err" hidden></p>
+        <button class="btn primary block" type="submit">Guardar combo</button>
+        ${h.id ? `<button class="btn ghost block" type="button" id="ha-del">Borrar combo</button>` : ''}
+      </form>`;
+    const f = C.$('#f-ha');
+    f.oninput = ev => {
+      const t = ev.target, k = t.dataset.k; if (!k) return;
+      const val = t.type === 'checkbox' ? t.checked : t.value;
+      if (t.dataset.i !== undefined) h.habitos[t.dataset.i][k] = val; else h[k] = val;
+      leerComunes(h);
+      if (k === 'aviso') { const sy = scrollY; render(); scrollTo(0, sy); }
+    };
+    f.onchange = ev => {
+      const t = ev.target;
+      if (t.dataset.act === 'cat' && t.value) {
+        const [g, j] = t.value.split('|'), [nombre, meta, unidad] = CATALOGO_HABITOS[g][j];
+        h.habitos.push({ id: C.uid(), nombre, grupo: g, meta, unidad, veces: 7, hora: '' }); render(`#hb-${h.habitos.length - 1}`);
+      }
+    };
+    f.onclick = ev => {
+      const t = ev.target.closest('[data-act],[data-alarma]'); if (!t || t.tagName === 'SELECT') return;
+      const sy = scrollY;
+      if (t.dataset.alarma) { h.alarma = t.dataset.alarma; render(); scrollTo(0, sy); }
+      if (t.dataset.act === 'del') { h.habitos.splice(Number(t.dataset.i), 1); render(); scrollTo(0, sy); }
+      if (t.dataset.act === 'propio') { h.habitos.push({ id: C.uid(), nombre: '', grupo: '', meta: '', unidad: '', veces: 7, hora: '' }); render(`#hb-${h.habitos.length - 1}`); }
+    };
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      const er = C.$('#ha-err'), fail = t => { er.textContent = t; er.hidden = false; };
+      const n = { ...h, nombre: h.nombre.trim(), semanasSug: Number(h.semanasSug) || 4, habitos: h.habitos.filter(x => x.nombre.trim()).map(x => ({ ...x, nombre: x.nombre.trim(), veces: Number(x.veces) || 7 })) };
+      if (!n.nombre) return fail('Poné un nombre al combo.');
+      if (!n.habitos.length) return fail('Agregá al menos un hábito.');
+      C.busy(f.querySelector('[type=submit]'), async () => { await C.store.saveLib('habitos', limpio(n)); C.toast('Combo guardado'); location.hash = '#/biblioteca/habitos'; });
+    };
+    const del = C.$('#ha-del');
+    if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar', async () => { await C.store.deleteLib('habitos', h.id); C.toast('Combo borrado'); location.hash = '#/biblioteca/habitos'; });
+    if (foco) { const el = C.$(foco); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
+  }
+  render();
+}

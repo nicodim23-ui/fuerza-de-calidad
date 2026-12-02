@@ -1,4 +1,5 @@
 import { createStore, uid } from './store.js';
+import * as Bib from './biblioteca.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -18,28 +19,12 @@ const fechaCorta = iso => { const d = parseISO(iso); return `${DIAS[d.getDay()].
 const ESTADOS = { pendiente: ['Pendiente', 'gold'], hecha: ['Hecha', 'ok'], 'no hecha': ['No hecha', 'bad'] };
 const estadoPill = e => { const [t, c] = ESTADOS[e] || ESTADOS.pendiente; return `<span class="pill ${c}">${t}</span>`; };
 
-// Resumen de una rutina: series y repeticiones totales y tiempo estimado.
-// Repeticiones: unos 4 segundos cada una. Si dice "30 s" o "1 min", se toma como tiempo.
-function resumenRutina(r) {
-  let series = 0, reps = 0, seg = 0, ejercicios = 0;
-  for (const b of r.bloques || []) for (const e of b.ejercicios || []) {
-    const s = Number(e.series) || 0, txt = String(e.reps || ''), n = parseFloat(txt.replace(',', '.'));
-    let trabajo = 30;
-    if (n && /min/i.test(txt)) trabajo = n * 60;
-    else if (n && /\d\s*(s|seg|")/i.test(txt)) trabajo = n;
-    else if (n) { trabajo = n * 4; reps += s * n; }
-    ejercicios++; series += s; seg += s * (trabajo + (Number(e.descanso) || 0));
-  }
-  return { series, reps: Math.round(reps), minutos: Math.round(seg / 60), ejercicios, bloques: (r.bloques || []).length };
-}
-const BLOQUES_SUGERIDOS = ['Entrada en calor', 'Activación', 'Movilidad', 'Bloque principal', 'Bloque complementario', 'Core', 'Vuelta a la calma'];
-
 const IMPLEMENTOS = ['Mancuernas', 'Barra y discos', 'Kettlebell', 'Bandas', 'Banda de suspensión', 'Banco plano',
   'Rack de sentadillas', 'Barra de dominadas', 'Cajón de salto', 'Balón medicinal', 'Fitball', 'Máquina de poleas',
   'Trap bar', 'Rodillo', 'Conos', 'Escalera de coordinación'];
 const CONDICIONES = { 'Normal': 'ok', 'Con cuidados': 'warn', 'No puede entrenar': 'bad' };
 
-let store, user = null, tab = 'datos', calMes = null;
+let store, user = null, tab = 'datos', calMes = null, rutinaPre = null;
 
 /* ---------- Utilidades de pantalla ---------- */
 let toastTimer;
@@ -362,117 +347,6 @@ async function viewFicha(id) {
   render();
 }
 
-/* ---------- Biblioteca: rutinas por bloques ---------- */
-async function viewBiblioteca() {
-  setNav('biblioteca'); view.className = 'view';
-  view.innerHTML = head('Biblioteca') + `<p class="hint">Cargando…</p>`;
-  const rutinas = await store.listRutinas();
-  const rows = rutinas.map(r => {
-    const x = resumenRutina(r);
-    return `<li><a class="row" href="#/rutina/${esc(r.id)}">
-      <span class="grow"><span class="name">${esc(r.nombre)}</span> ${r.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''}<br>
-      <span class="sub">${x.bloques} ${x.bloques === 1 ? 'bloque' : 'bloques'} · ${x.ejercicios} ${x.ejercicios === 1 ? 'ejercicio' : 'ejercicios'} · ≈ ${x.minutos} min</span></span>
-      <span class="chev" aria-hidden="true">›</span></a></li>`;
-  }).join('');
-  view.innerHTML = head('Biblioteca', 'Rutinas') + demoNotice() + `
-    ${rutinas.length ? `<ul class="list">${rows}</ul>` : `<div class="empty"><p>Todavía no armaste rutinas.</p></div>`}
-    <a class="btn primary block" href="#/rutina/nueva">Nueva rutina</a>
-    ${rutinas.length ? `<a class="btn block" href="#/calendario">Asignar en el calendario</a>` : ''}`;
-}
-
-async function viewRutina(id) {
-  setNav('biblioteca'); view.className = 'view';
-  view.innerHTML = `<a class="back" href="#/biblioteca">‹ Biblioteca</a><p class="hint">Cargando…</p>`;
-  const nuevoEj = () => ({ id: uid(), nombre: '', series: 3, reps: '10', carga: '', descanso: 60, video: '' });
-  const nuevoBloque = nombre => ({ id: uid(), nombre, ejercicios: [nuevoEj()] });
-  const todas = await store.listRutinas();
-  let r = id === 'nueva' ? { nombre: '', descripcion: '', bloques: [nuevoBloque('Activación'), nuevoBloque('Bloque principal')] }
-    : todas.find(x => x.id === id) || await store.getRutina(id);
-  if (!r) { view.innerHTML = `<a class="back" href="#/biblioteca">‹ Biblioteca</a><div class="empty"><p>No se encontró esa rutina.</p></div>`; return; }
-  r = JSON.parse(JSON.stringify(r)); r.bloques = r.bloques || [];
-  const nombresEj = [...new Set(todas.flatMap(x => (x.bloques || []).flatMap(b => (b.ejercicios || []).map(e => e.nombre))).filter(Boolean))].sort();
-
-  const resumenHtml = () => { const x = resumenRutina(r); return `
-    <div class="stat"><b>${x.series}</b><span>series</span></div>
-    <div class="stat"><b>${x.reps}</b><span>repeticiones</span></div>
-    <div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
-
-  function ejHtml(e, bi, ei) {
-    const at = k => `data-b="${bi}" data-e="${ei}" data-k="${k}"`;
-    const idp = `x-${bi}-${ei}`;
-    return `<div class="ejercicio">
-      <div class="field"><label for="${idp}-n">Ejercicio ${ei + 1}</label><input id="${idp}-n" ${at('nombre')} value="${esc(e.nombre)}" list="r-ejs" placeholder="Ej: Sentadilla goblet" autocomplete="off"></div>
-      <div class="grid4">
-        <div class="field"><label for="${idp}-s">Series</label><input id="${idp}-s" ${at('series')} type="number" inputmode="numeric" min="0" max="50" value="${esc(e.series)}"></div>
-        <div class="field"><label for="${idp}-r">Reps</label><input id="${idp}-r" ${at('reps')} value="${esc(e.reps)}" placeholder="10 o 30 s"></div>
-        <div class="field"><label for="${idp}-c">Carga</label><input id="${idp}-c" ${at('carga')} value="${esc(e.carga)}" placeholder="Ej: 16 kg"></div>
-        <div class="field"><label for="${idp}-d">Pausa (seg)</label><input id="${idp}-d" ${at('descanso')} type="number" inputmode="numeric" min="0" max="900" step="5" value="${esc(e.descanso)}"></div>
-      </div>
-      <div class="field"><label for="${idp}-v">Link de video (opcional)</label><input id="${idp}-v" ${at('video')} type="url" inputmode="url" value="${esc(e.video)}" placeholder="https://"></div>
-      <button class="linkbtn danger" type="button" data-act="del-ej" data-b="${bi}" data-e="${ei}">Quitar ejercicio</button>
-    </div>`;
-  }
-
-  function render(focusSel) {
-    view.innerHTML = `<a class="back" href="#/biblioteca">‹ Biblioteca</a>` + head(r.id ? 'Editar rutina' : 'Nueva rutina', 'Biblioteca') + `
-      <form class="form" id="f-rut" novalidate>
-        <section class="panel">
-          <div class="field"><label for="r-nombre">Nombre de la rutina</label><input id="r-nombre" data-k="nombre" value="${esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
-          <div class="field"><label for="r-desc">Descripción (opcional)</label><textarea id="r-desc" class="short" data-k="descripcion" placeholder="Para quién es, qué se busca">${esc(r.descripcion)}</textarea></div>
-        </section>
-        <div class="stats three" id="r-res" aria-live="polite">${resumenHtml()}</div>
-        ${r.bloques.map((b, bi) => `<section class="panel bloque">
-          <div class="field"><label for="b-${bi}">Bloque ${bi + 1}</label><input id="b-${bi}" class="bloque-nombre" data-b="${bi}" data-k="nombre" value="${esc(b.nombre)}" list="r-bloques" placeholder="Ej: Bloque principal" autocomplete="off"></div>
-          ${b.ejercicios.map((e, ei) => ejHtml(e, bi, ei)).join('')}
-          <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Agregar ejercicio</button>
-          <button class="btn small ghost" type="button" data-act="del-bloque" data-b="${bi}">Quitar bloque</button></div>
-        </section>`).join('')}
-        <button class="btn block" type="button" data-act="add-bloque">+ Agregar bloque</button>
-        <p class="error" id="r-err" hidden></p>
-        <button class="btn primary block" type="submit">Guardar rutina</button>
-        ${r.id ? `<button class="btn ghost block" type="button" id="r-del">Borrar rutina</button>` : ''}
-        <datalist id="r-ejs">${nombresEj.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-        <datalist id="r-bloques">${BLOQUES_SUGERIDOS.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-      </form>`;
-    const f = $('#f-rut');
-    f.oninput = e => {
-      const t = e.target, { b, e: ei, k } = t.dataset; if (!k) return;
-      const val = (k === 'series' || k === 'descanso') ? (t.value === '' ? '' : Number(t.value)) : t.value;
-      if (ei !== undefined) r.bloques[b].ejercicios[ei][k] = val; else if (b !== undefined) r.bloques[b][k] = val; else r[k] = val;
-      if (k === 'series' || k === 'reps' || k === 'descanso') $('#r-res').innerHTML = resumenHtml();
-    };
-    f.onclick = e => {
-      const t = e.target.closest('[data-act]'); if (!t) return;
-      const b = Number(t.dataset.b), act = t.dataset.act;
-      if (act === 'add-ej') { r.bloques[b].ejercicios.push(nuevoEj()); render(`#x-${b}-${r.bloques[b].ejercicios.length - 1}-n`); }
-      if (act === 'del-ej') { r.bloques[b].ejercicios.splice(Number(t.dataset.e), 1); render(); }
-      if (act === 'add-bloque') { r.bloques.push(nuevoBloque('')); render(`#b-${r.bloques.length - 1}`); }
-      if (act === 'del-bloque') {
-        const tiene = r.bloques[b].ejercicios.some(x => x.nombre);
-        if (tiene && !t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'Tocá de nuevo para quitar'; return; }
-        r.bloques.splice(b, 1); render();
-      }
-    };
-    f.onsubmit = e => {
-      e.preventDefault();
-      const err = $('#r-err'); err.hidden = true;
-      const limpia = { ...r, nombre: r.nombre.trim(), descripcion: (r.descripcion || '').trim(),
-        bloques: r.bloques.map(b => ({ ...b, nombre: (b.nombre || '').trim() || 'Bloque', ejercicios: b.ejercicios.filter(x => x.nombre.trim()).map(x => ({ ...x, nombre: x.nombre.trim() })) }))
-          .filter(b => b.ejercicios.length) };
-      if (!limpia.nombre) { err.textContent = 'Poné un nombre a la rutina.'; err.hidden = false; $('#r-nombre').focus(); return; }
-      if (!limpia.bloques.length) { err.textContent = 'Cargá al menos un ejercicio con nombre.'; err.hidden = false; return; }
-      busy(f.querySelector('[type=submit]'), async () => { await store.saveRutina(limpia); toast('Rutina guardada'); location.hash = '#/biblioteca'; });
-    };
-    const del = $('#r-del');
-    if (del) del.onclick = () => {
-      if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Tocá de nuevo para borrar la rutina'; return; }
-      busy(del, async () => { await store.deleteRutina(r.id); toast('Rutina borrada'); location.hash = '#/biblioteca'; });
-    };
-    if (focusSel) { const el = $(focusSel); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
-  }
-  render();
-}
-
 /* ---------- Calendario: asignar rutinas por día ---------- */
 async function viewCalendario(alumnoId) {
   setNav('calendario'); view.className = 'view';
@@ -487,7 +361,8 @@ async function viewCalendario(alumnoId) {
   if (!calMes) { const d = new Date(); calMes = new Date(d.getFullYear(), d.getMonth(), 1); }
   let asign = await store.listAsignaciones(alumno.id);
   const elegidos = new Set();
-  let rutinaSel = rutinas[0]?.id || '', semanas = 1;
+  let rutinaSel = (rutinaPre && rutinas.some(r => r.id === rutinaPre)) ? rutinaPre : (rutinas[0]?.id || ''), semanas = 1;
+  rutinaPre = null;
 
   function render() {
     const y = calMes.getFullYear(), m = calMes.getMonth(), hoy = hoyISO();
@@ -551,6 +426,7 @@ async function viewCalendario(alumnoId) {
       if (!fechas.length) throw new Error('Esa rutina ya estaba asignada en esos días.');
       const snapshot = { nombre: rut.nombre, bloques: rut.bloques || [] };
       await store.addAsignaciones(alumno.id, fechas.map(fecha => ({ fecha, rutinaId: rut.id, rutina: snapshot, estado: 'pendiente' })));
+      store.saveRutina({ ...rut, usos: (rut.usos || 0) + 1 }).then(() => { rut.usos = (rut.usos || 0) + 1; }).catch(() => {});
       asign = await store.listAsignaciones(alumno.id); elegidos.clear();
       toast(`Rutina asignada a ${fechas.length} ${fechas.length === 1 ? 'día' : 'días'}`); render();
     });
@@ -575,13 +451,20 @@ function viewPerfil() {
 /* ---------- Rutas ---------- */
 async function route() {
   if (!user) return viewLogin();
-  const [, a, b] = location.hash.split('/');
+  const [, a, b, c] = location.hash.split('/');
+  const id = b ? decodeURIComponent(b) : '';
   try {
     if (a === 'alumnos' && b === 'nuevo') await viewNuevo();
     else if (a === 'alumnos') await viewAlumnos();
     else if (a === 'alumno' && b) await viewFicha(decodeURIComponent(b));
-    else if (a === 'biblioteca') await viewBiblioteca();
-    else if (a === 'rutina' && b) await viewRutina(decodeURIComponent(b));
+    else if (a === 'biblioteca') await Bib.viewBiblioteca(id);
+    else if (a === 'rutina' && b) await Bib.viewRutina(id, c);
+    else if (a === 'ejercicio' && b) await Bib.viewEjercicio(id);
+    else if (a === 'plantilla' && b) await Bib.viewPlantilla(id);
+    else if (a === 'bloque' && b) await Bib.viewBloque(id);
+    else if (a === 'programa' && b) await Bib.viewPrograma(id);
+    else if (a === 'cuestionario' && b) await Bib.viewCuestionario(id);
+    else if (a === 'habito' && b) await Bib.viewHabito(id);
     else if (a === 'calendario') await viewCalendario(b ? decodeURIComponent(b) : '');
     else if (a === 'perfil') viewPerfil();
     else await viewInicio();
@@ -595,6 +478,8 @@ async function route() {
 (async function start() {
   try { store = await createStore(); }
   catch (e) { console.error(e); view.innerHTML = `<div class="empty"><p>No se pudo conectar. Revisá internet y recargá la página.</p></div>`; return; }
+  Bib.initBiblioteca({ store, view, $, esc, head, toast, busy, setNav, demoNotice, uid,
+    goCalendario: rutinaId => { rutinaPre = rutinaId; location.hash = '#/calendario'; } });
   window.addEventListener('hashchange', route);
   store.onAuth(u => { user = u; route(); });
 })();
