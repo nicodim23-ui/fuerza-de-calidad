@@ -94,7 +94,7 @@ async function viewAlumnos() {
     const activa = (a.lesiones || []).find(l => !l.alta);
     return `<li><a class="row" href="#/alumno/${esc(a.id)}">
       <span class="avatar">${esc(initials(a.nombre))}</span>
-      <span class="grow"><span class="name">${esc(a.nombre)}</span> ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''} ${activa ? `<span class="pill ${CONDICIONES[activa.condicion] || 'warn'}">Lesión</span>` : ''}<br><span class="sub">${esc(a.objetivo || 'Sin objetivo cargado')}</span></span>
+      <span class="grow"><span class="name">${esc(a.nombre)}</span> ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''} ${activa ? `<span class="pill ${CONDICIONES[activa.condicion] || 'warn'}">Lesión</span>` : ''} ${(a.entrenadores || []).length > 1 ? '<span class="pill">Compartido</span>' : ''}<br><span class="sub">${esc(a.objetivo || 'Sin objetivo cargado')}</span></span>
       <span class="chev" aria-hidden="true">›</span></a></li>`;
   }).join('');
   view.innerHTML = head('Alumnos') + demoNotice() + `
@@ -151,10 +151,14 @@ async function viewFicha(id) {
   let a = await store.getAlumno(id);
   if (!a) { view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a><div class="empty"><p>No se encontró ese alumno.</p></div>`; return; }
   a.lesiones = a.lesiones || []; a.implementos = a.implementos || [];
-  const TABS = [['datos', 'Datos'], ['objetivo', 'Objetivo'], ['lesiones', 'Lesiones'], ['implementos', 'Implementos'], ['notas', 'Notas']];
+  const TABS = [['datos', 'Datos'], ['objetivo', 'Objetivo'], ['lesiones', 'Lesiones'], ['implementos', 'Implementos'], ['notas', 'Notas'], ['entrenadores', 'Entrenadores']];
   let editing = null; // lesión en edición
 
   const save = async (next, msg = 'Guardado') => { a = await store.saveAlumno(next); toast(msg); };
+  const reload = async () => {
+    const fresh = await store.getAlumno(a.id);
+    if (fresh) { a = fresh; a.lesiones = a.lesiones || []; a.implementos = a.implementos || []; }
+  };
 
   function render() {
     const resumen = [a.edad && `${a.edad} años`, a.estatura && `${a.estatura} cm`, a.peso && `${a.peso} kg`].filter(Boolean).join(' · ');
@@ -175,6 +179,26 @@ async function viewFicha(id) {
     if (tab === 'implementos') return `<form class="form" id="f-imp"><p class="hint">Marcá lo que tiene disponible para entrenar.</p>
       <div class="chips">${IMPLEMENTOS.map((n, i) => `<label class="chip"><input type="checkbox" id="imp-${i}" value="${esc(n)}" ${a.implementos.includes(n) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>
       <button class="btn primary block" type="submit">Guardar implementos</button></form>`;
+    if (tab === 'entrenadores') {
+      const info = a.entrenadoresInfo || {};
+      const rows = (a.entrenadores || []).map(u => {
+        const yo = u === user.uid, i = info[u] || {};
+        const nombre = yo ? user.name : (i.nombre || 'Entrenador');
+        const mail = yo ? user.email : i.email;
+        return `<div class="coach"><span class="avatar">${esc(initials(nombre))}</span>
+          <span class="grow"><span class="name">${esc(nombre)}</span>${mail ? `<br><span class="sub">${esc(mail)}</span>` : ''}</span>
+          ${yo ? '<span class="pill">Vos</span>' : `<button class="btn small ghost" type="button" data-quitar="${esc(u)}">Quitar</button>`}</div>`;
+      }).join('');
+      return `<p class="hint">Todos los entrenadores de esta lista ven y pueden editar la ficha completa de ${esc(a.nombre)}.</p>
+        <div class="coaches">${rows}</div>
+        <form class="form" id="f-coach" novalidate>
+          <div class="field"><label for="c-mail">Sumar entrenador</label>
+            <input id="c-mail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="Mail con el que creó su cuenta"></div>
+          <p class="error" id="c-err" hidden></p>
+          <button class="btn primary block" type="submit">Sumar entrenador</button>
+          <p class="hint">${store.demo ? 'En modo de prueba se suma un entrenador ficticio con ese mail.' : 'Tiene que haber creado su cuenta en Fuerza de Calidad con ese mail.'}</p>
+        </form>`;
+    }
     // lesiones
     if (editing) {
       const l = editing;
@@ -224,6 +248,22 @@ async function viewFicha(id) {
     view.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
       if (b.dataset.sure) { busy(b, async () => { await save({ ...a, lesiones: a.lesiones.filter(l => l.id !== b.dataset.del) }, 'Lesión borrada'); render(); }); }
       else { b.dataset.sure = '1'; b.textContent = 'Tocá de nuevo para borrar'; }
+    });
+    on('#f-coach', async () => {
+      const err = $('#c-err'); err.hidden = true;
+      const fail = t => { err.textContent = t; err.hidden = false; };
+      const mail = $('#c-mail').value.trim().toLowerCase();
+      if (!/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(mail)) return fail('Escribí un mail válido.');
+      if (mail === (user.email || '').toLowerCase()) return fail('Ese es tu mail: ya sos entrenador de este alumno.');
+      const found = await store.findEntrenador(mail);
+      if (!found) return fail('No hay ningún entrenador con ese mail. Pedile que cree su cuenta en la app y probá de nuevo.');
+      if ((a.entrenadores || []).includes(found.uid)) return fail('Ya es entrenador de este alumno.');
+      await store.addEntrenador(a.id, found);
+      await reload(); toast(`${found.nombre} ya puede ver a ${a.nombre}`); render();
+    });
+    view.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => {
+      if (b.dataset.sure) { busy(b, async () => { await store.removeEntrenador(a.id, b.dataset.quitar); await reload(); toast('Entrenador quitado'); render(); }); }
+      else { b.dataset.sure = '1'; b.textContent = 'Tocá de nuevo para quitar'; }
     });
   }
   render();

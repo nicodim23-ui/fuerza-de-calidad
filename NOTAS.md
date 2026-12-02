@@ -140,6 +140,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 11-11-2026 | Los colores son los del logo de Fuerza de Calidad. |
 | 11-11-2026 | Los entrenadores que comparten un alumno ven todo de ese alumno. |
 | 11-11-2026 | Las partes del trabajo se reparten sobre la marcha, de común acuerdo. |
+| 02-12-2026 | El repositorio es público y la app se publica con GitHub Pages. |
+| 02-12-2026 | Un alumno se comparte sumando al otro entrenador por su mail, desde la ficha. Para encontrarlo, tiene que haber creado su cuenta en la app. |
 
 ## 11. Estado de la app
 
@@ -147,7 +149,9 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 |---|---|
 | Base: ingreso, menú y colores | Hecha |
 | Ficha de alumno (datos, objetivo, lesiones, implementos, notas) | Hecha |
-| Conexión con Firebase (cuentas y datos en la nube) | Configurada; falta activar Authentication y Firestore en la consola |
+| Conexión con Firebase (cuentas y datos en la nube) | Hecha |
+| Publicación en GitHub Pages | Hecha: https://nicodim23-ui.github.io/fuerza-de-calidad/ |
+| Compartir alumno con otro entrenador (pestaña Entrenadores de la ficha) | Hecha |
 | Invitación al alumno por link | Pendiente |
 | Biblioteca: ejercicios, bloques y rutinas | Pendiente |
 | Asignar rutinas por día | Pendiente |
@@ -159,7 +163,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 - `js/app.js`: las pantallas.
 - `js/store.js`: guardado de datos (modo de prueba o Firebase).
 - `js/firebase-config.js`: configuración de Firebase.
-- `firestore.rules`: reglas de seguridad para pegar en Firebase.
+- `firestore.rules`: reglas de seguridad. Cada vez que cambian, hay que pegarlas en Firebase → Firestore Database → Reglas → Publicar.
 
 Mientras Firebase no esté conectado, la app funciona en modo de prueba: guarda los datos solo
 en el dispositivo y muestra dos alumnos de ejemplo.

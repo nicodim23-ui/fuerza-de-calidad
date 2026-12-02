@@ -158,6 +158,14 @@ input::placeholder, textarea::placeholder { color: var(--dim); }
 
 .rowbtns { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* Entrenadores de un alumno */
+.coaches { display: flex; flex-direction: column; }
+.coach { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.coach:last-child { border-bottom: 0; }
+.coach .grow { flex: 1; min-width: 0; }
+.coach .name { font-weight: 600; overflow-wrap: anywhere; }
+.coach .sub { color: var(--dim); font-size: .88rem; overflow-wrap: anywhere; }
+
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 20;
   background: var(--text); color: var(--bg); font-weight: 600; padding: 10px 16px; border-radius: 999px; max-width: calc(100% - 32px);

@@ -1,12 +1,23 @@
 rules_version = '2';
 // Reglas de seguridad de Firestore para Fuerza de Calidad.
-// Se pegan en la consola de Firebase: Firestore Database → Reglas.
+// Se pegan en la consola de Firebase: Firestore Database → Reglas → Publicar.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // Cada usuario lee y escribe solo su propio perfil.
     match /usuarios/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Directorio por mail: sirve para sumar a otro entrenador a un alumno.
+    // Hay que saber el mail exacto para encontrarlo; no se puede listar.
+    // Cada uno solo puede escribir la entrada de su propio mail.
+    match /emails/{email} {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null
+                    && request.auth.token.email != null
+                    && request.auth.token.email.lower() == email
+                    && request.resource.data.uid == request.auth.uid;
     }
 
     // Un alumno lo ven y editan los entrenadores que figuran en su lista "entrenadores".

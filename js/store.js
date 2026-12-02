@@ -28,9 +28,29 @@ function localStore() {
     async getAlumno(id) { return load().alumnos.find(a => a.id === id) || null; },
     async saveAlumno(a) {
       load();
-      if (!a.id) { a.id = uid(); a.entrenadores = ['prueba']; mem.alumnos.push(a); }
+      if (!a.id) {
+        a.id = uid(); a.entrenadores = ['prueba'];
+        a.entrenadoresInfo = { prueba: { nombre: 'Entrenador de prueba', email: '' } };
+        mem.alumnos.push(a);
+      }
       else { const i = mem.alumnos.findIndex(x => x.id === a.id); if (i >= 0) mem.alumnos[i] = a; }
       save(); return a;
+    },
+    // En modo de prueba cualquier mail válido "existe" como entrenador ficticio.
+    async findEntrenador(email) {
+      return { uid: 'prueba-' + email, nombre: email.split('@')[0], email };
+    },
+    async addEntrenador(id, info) {
+      const a = load().alumnos.find(x => x.id === id); if (!a) return;
+      a.entrenadores = [...new Set([...(a.entrenadores || []), info.uid])];
+      a.entrenadoresInfo = { ...(a.entrenadoresInfo || {}), [info.uid]: { nombre: info.nombre, email: info.email } };
+      save();
+    },
+    async removeEntrenador(id, coachUid) {
+      const a = load().alumnos.find(x => x.id === id); if (!a) return;
+      a.entrenadores = (a.entrenadores || []).filter(u => u !== coachUid);
+      if (a.entrenadoresInfo) delete a.entrenadoresInfo[coachUid];
+      save();
     }
   };
 }
@@ -69,15 +89,30 @@ async function firebaseStore() {
     'permission-denied': 'No tenés permiso para ver o cambiar esto.'
   }[e.code] || 'Algo falló. Probá de nuevo.');
   const wrap = fn => async (...a) => { try { return await fn(...a); } catch (e) { console.error(e); throw new Error(msg(e)); } };
+  const mapUser = u => ({ uid: u.uid, name: u.displayName || u.email, email: u.email });
+  // Guarda el perfil y el "directorio" por mail, para que otro entrenador pueda encontrarlo
+  // al compartir un alumno. Se repite en cada ingreso para cubrir cuentas creadas antes.
+  const ensureProfile = async u => {
+    try {
+      const nombre = u.displayName || u.email;
+      await F.setDoc(F.doc(db, 'usuarios', u.uid), { nombre, email: u.email, rol: 'entrenador' }, { merge: true });
+      if (u.email) await F.setDoc(F.doc(db, 'emails', u.email.toLowerCase()), { uid: u.uid, nombre }, { merge: true });
+    } catch (e) { console.warn('No se pudo actualizar el perfil', e); }
+  };
+  let authCb = () => {};
   return {
     demo: false,
-    onAuth(cb) { A.onAuthStateChanged(auth, u => cb(u ? { uid: u.uid, name: u.displayName || u.email, email: u.email } : null)); },
+    onAuth(cb) {
+      authCb = cb;
+      A.onAuthStateChanged(auth, u => { if (u) ensureProfile(u); cb(u ? mapUser(u) : null); });
+    },
     signIn: wrap((email, pass) => A.signInWithEmailAndPassword(auth, email, pass)),
     signUp: wrap(async (name, email, pass) => {
       const c = await A.createUserWithEmailAndPassword(auth, email, pass);
       await A.updateProfile(c.user, { displayName: name });
-      await F.setDoc(F.doc(db, 'usuarios', c.user.uid), { nombre: name, email, rol: 'entrenador', creado: F.serverTimestamp() });
       await auth.currentUser.reload();
+      await ensureProfile(auth.currentUser);
+      authCb(mapUser(auth.currentUser)); // para que se vea el nombre recién cargado
     }),
     signOut: wrap(() => A.signOut(auth)),
     listAlumnos: wrap(async () => {
@@ -92,13 +127,36 @@ async function firebaseStore() {
     saveAlumno: wrap(async a => {
       const { id, ...data } = a;
       if (!id) {
-        data.entrenadores = [me().uid];
+        const m = me();
+        data.entrenadores = [m.uid];
+        data.entrenadoresInfo = { [m.uid]: { nombre: m.displayName || m.email, email: m.email } };
         data.creado = F.serverTimestamp();
         const ref = await F.addDoc(F.collection(db, 'alumnos'), data);
         return { id: ref.id, ...data };
       }
+      // La lista de entrenadores se cambia solo con addEntrenador/removeEntrenador,
+      // así guardar la ficha nunca pisa a un entrenador que sumó el otro.
+      delete data.entrenadores; delete data.entrenadoresInfo; delete data.creado;
       await F.setDoc(F.doc(db, 'alumnos', id), data, { merge: true });
       return a;
+    }),
+    findEntrenador: wrap(async email => {
+      const d = await F.getDoc(F.doc(db, 'emails', email));
+      return d.exists() ? { uid: d.data().uid, nombre: d.data().nombre || email, email } : null;
+    }),
+    addEntrenador: wrap(async (id, info) => {
+      const m = me();
+      await F.updateDoc(F.doc(db, 'alumnos', id), {
+        entrenadores: F.arrayUnion(info.uid),
+        [`entrenadoresInfo.${info.uid}`]: { nombre: info.nombre, email: info.email },
+        [`entrenadoresInfo.${m.uid}`]: { nombre: m.displayName || m.email, email: m.email }
+      });
+    }),
+    removeEntrenador: wrap(async (id, coachUid) => {
+      await F.updateDoc(F.doc(db, 'alumnos', id), {
+        entrenadores: F.arrayRemove(coachUid),
+        [`entrenadoresInfo.${coachUid}`]: F.deleteField()
+      });
     })
   };
 }
