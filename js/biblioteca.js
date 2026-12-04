@@ -410,21 +410,24 @@ function editorBloques(estado) {
   const at = (bi, ei, k, fi) => `data-b="${bi}" data-e="${ei}" data-k="${k}"${fi !== undefined ? ` data-f="${fi}"` : ''}`;
   const ejHtml = (e, bi, ei, total) => {
     const id = `x-${bi}-${ei}`, abierto = estado.abiertos.has(`${bi}-${ei}`);
+    const dis = e.filas?.length ? 'disabled' : '';
     return `<div class="ejercicio">
-      <div class="ejtop">
-        <div class="field grow"><label for="${id}-n">Ejercicio ${ei + 1}</label><input id="${id}-n" ${at(bi, ei, 'nombre')} value="${C.esc(e.nombre)}" list="lib-ejs" placeholder="Buscá o escribí" autocomplete="off"></div>
-        <div class="mover"><button type="button" class="btn small ghost" data-act="up-ej" data-b="${bi}" data-e="${ei}" aria-label="Subir ejercicio" ${ei ? '' : 'disabled'}>↑</button>
-          <button type="button" class="btn small ghost" data-act="down-ej" data-b="${bi}" data-e="${ei}" aria-label="Bajar ejercicio" ${ei < total - 1 ? '' : 'disabled'}>↓</button></div>
+      <div class="ejfila">
+        <span class="ejnum" aria-hidden="true">${ei + 1}</span>
+        <input id="${id}-n" class="ejnombre" aria-label="Ejercicio ${ei + 1}" ${at(bi, ei, 'nombre')} value="${C.esc(e.nombre)}" list="lib-ejs" placeholder="Ejercicio" autocomplete="off">
+        <div class="mover"><button type="button" class="ico" data-act="up-ej" data-b="${bi}" data-e="${ei}" aria-label="Subir ejercicio" ${ei ? '' : 'disabled'}>↑</button>
+          <button type="button" class="ico" data-act="down-ej" data-b="${bi}" data-e="${ei}" aria-label="Bajar ejercicio" ${ei < total - 1 ? '' : 'disabled'}>↓</button>
+          <button type="button" class="ico" data-act="del-ej" data-b="${bi}" data-e="${ei}" aria-label="Quitar ejercicio">✕</button></div>
+      </div>
+      <div class="presc">
+        <label><span>Series</span><input id="${id}-s" ${at(bi, ei, 'series')} type="number" inputmode="numeric" min="0" max="50" value="${C.esc(e.series)}"></label>
+        <label><span>Reps</span><input id="${id}-r" ${at(bi, ei, 'reps')} value="${C.esc(e.reps)}" placeholder="10" ${dis}></label>
+        <label><span>Carga</span><input id="${id}-c" ${at(bi, ei, 'carga')} value="${C.esc(e.carga)}" placeholder="kg" ${dis}></label>
+        <label><span>Pausa s</span><input id="${id}-d" ${at(bi, ei, 'descanso')} type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(e.descanso)}"></label>
       </div>
       ${e.filas?.length ? `<p class="sub">Series distintas: ${C.esc(e.filas.map(x => x.reps + (x.carga ? ` (${x.carga})` : '')).join(' · '))}</p>` : ''}
-      <div class="grid4">
-        <div class="field"><label for="${id}-s">Series</label><input id="${id}-s" ${at(bi, ei, 'series')} type="number" inputmode="numeric" min="0" max="50" value="${C.esc(e.series)}"></div>
-        <div class="field"><label for="${id}-r">Reps</label><input id="${id}-r" ${at(bi, ei, 'reps')} value="${C.esc(e.reps)}" placeholder="10 o 30 s" ${e.filas?.length ? 'disabled' : ''}></div>
-        <div class="field"><label for="${id}-c">Carga</label><input id="${id}-c" ${at(bi, ei, 'carga')} value="${C.esc(e.carga)}" placeholder="Ej: 16 kg" ${e.filas?.length ? 'disabled' : ''}></div>
-        <div class="field"><label for="${id}-d">Pausa (seg)</label><input id="${id}-d" ${at(bi, ei, 'descanso')} type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(e.descanso)}"></div>
-      </div>
-      ${videoDesplegable(e)}
-      <details data-key="${bi}-${ei}" ${abierto ? 'open' : ''}><summary>Más opciones${e.plantilla ? ` · ${C.esc(e.plantilla)}` : ''}</summary>
+      <div class="ejmas">${videoDesplegable(e)}
+      <details data-key="${bi}-${ei}" ${abierto ? 'open' : ''}><summary>Más${e.plantilla ? ` · ${C.esc(e.plantilla)}` : ''}</summary>
         <div class="form inner">
           ${estado.plantillas.length ? `<div class="field"><label for="${id}-pl">Usar una plantilla de series</label><select id="${id}-pl" data-act="plantilla" data-b="${bi}" data-e="${ei}"><option value="">Elegir…</option>${estado.plantillas.map(p => `<option value="${C.esc(p.id)}">${C.esc(p.nombre)}</option>`).join('')}</select></div>` : ''}
           <div class="grid4">
@@ -443,19 +446,18 @@ function editorBloques(estado) {
           <div class="field"><label for="${id}-com">Comentario para el alumno</label><input id="${id}-com" ${at(bi, ei, 'comentario')} value="${C.esc(e.comentario)}" autocomplete="off"></div>
           <div class="field"><label for="${id}-v">Link de video</label><input id="${id}-v" ${at(bi, ei, 'video')} type="url" inputmode="url" value="${C.esc(e.video)}" placeholder="https://"></div>
         </div>
-      </details>
-      <button class="linkbtn danger" type="button" data-act="del-ej" data-b="${bi}" data-e="${ei}">Quitar ejercicio</button>
+      </details></div>
     </div>`;
   };
   const html = estado.bloques.map((b, bi) => `<section class="panel bloque">
       ${estado.unico ? `<h2>Ejercicios</h2>` : `<div class="ejtop">
-        <div class="field grow"><label for="b-${bi}">Bloque ${bi + 1}</label><input id="b-${bi}" class="bloque-nombre" data-b="${bi}" data-k="nombre" value="${C.esc(b.nombre)}" list="r-bloques" placeholder="Ej: Bloque principal" autocomplete="off"></div>
-        <div class="mover"><button type="button" class="btn small ghost" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
-          <button type="button" class="btn small ghost" data-act="down-b" data-b="${bi}" aria-label="Bajar bloque" ${bi < estado.bloques.length - 1 ? '' : 'disabled'}>↓</button></div></div>`}
+        <div class="field grow"><input id="b-${bi}" aria-label="Bloque ${bi + 1}" class="bloque-nombre" data-b="${bi}" data-k="nombre" value="${C.esc(b.nombre)}" list="r-bloques" placeholder="Ej: Bloque principal" autocomplete="off"></div>
+        <div class="mover"><button type="button" class="ico" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
+          <button type="button" class="ico" data-act="down-b" data-b="${bi}" aria-label="Bajar bloque" ${bi < estado.bloques.length - 1 ? '' : 'disabled'}>↓</button></div></div>`}
       ${b.ejercicios.map((e, ei) => ejHtml(e, bi, ei, b.ejercicios.length)).join('')}
-      <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Agregar ejercicio</button>
-        ${estado.unico ? '' : `<button class="btn small" type="button" data-act="guardar-b" data-b="${bi}">Guardar en mis bloques</button>
-        <button class="btn small ghost" type="button" data-act="del-b" data-b="${bi}">Quitar bloque</button>`}</div>
+      <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Ejercicio</button>
+        ${estado.unico ? '' : `<button class="btn small" type="button" data-act="guardar-b" data-b="${bi}">Guardar</button>
+        <button class="btn small ghost" type="button" data-act="del-b" data-b="${bi}">Quitar</button>`}</div>
     </section>`).join('') + (estado.unico ? '' : `
     <div class="panel">
       <div class="rowbtns"><button class="btn" type="button" data-act="add-b">+ Bloque vacío</button></div>
@@ -645,7 +647,7 @@ async function editarRutina(id) {
   // Suma a las sugerencias los ejercicios ya escritos en otras rutinas.
   const conocidos = new Set(apoyo.ejLib.map(x => x.nombre.toLowerCase()));
   todas.forEach(t => (t.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { if (e.nombre && !conocidos.has(e.nombre.toLowerCase())) { conocidos.add(e.nombre.toLowerCase()); apoyo.ejLib.push({ id: '', nombre: e.nombre }); } })));
-  const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.reps}</b><span>repeticiones</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
+  const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.reps}</b><span>reps</span></div><div class="stat"><b>${x.minutos}</b><span>min</span></div>`; };
   const estado = { ...apoyo, bloques: r.bloques, unico: false, abiertos: new Set(), onCambio: () => { const e = C.$('#r-res'); if (e) e.innerHTML = resumenHtml(); } };
 
   function render(foco) {
