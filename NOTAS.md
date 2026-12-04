@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 02-12-2026 (biblioteca completa)
+> Última actualización: 03-12-2026 (rutinas en formato planilla)
 
 ## 1. Qué es
 
@@ -162,6 +162,11 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 02-12-2026 | Los ejercicios propios se comparten solos con los entrenadores con los que se comparte algún alumno (campo `entrenadores`). Los dos los ven y editan; solo quien lo cargó lo puede borrar. El resto de la biblioteca sigue siendo de cada uno. |
 | 02-12-2026 | Los videos de YouTube se reproducen dentro de la app (ficha del ejercicio, detalle y editor de rutinas). |
 | 02-12-2026 | Tiempo estimado de la rutina: unos 4 segundos por repetición más las pausas; "30 s" o "1 min" se toman como tiempo. |
+| 03-12-2026 | Las rutinas se arman en formato planilla, como la que usa Fer: cada rutina es un día, cada bloque es una tabla con una fila por ejercicio y, por cada semana, KG, Rep y Series. Se edita tocando el casillero. |
+| 03-12-2026 | Una rutina puede tener de 1 a 8 semanas (las nuevas arrancan con 4). Se guarda en `semanas` de la rutina y en `sem` de cada ejercicio (una fila por semana); la semana 1 se copia también a `series`, `reps` y `carga`. |
+| 03-12-2026 | Ejercicios "unidos al de arriba" (campo `junto`): superserie, circuito o EMOM. Comparten el casillero de Series, que acepta texto (ej.: "EMOM 2'X6"). |
+| 03-12-2026 | Al asignar una rutina de varias semanas, la semana 1 va en el día elegido y las siguientes cada 7 días; cada asignación guarda la copia con los números de su semana. Los programas usan la semana del programa. |
+| 03-12-2026 | Tocando el número del ejercicio se abre una hoja con subir/bajar, unir, pausa, RPE, RIR, tempo, cada lado, plantilla, comentario, video y quitar. "Series distintas" deja de estar en el editor: se escriben en el casillero (ej.: "10-8-6"). |
 
 ## 11. Estado de la app
 
@@ -176,6 +181,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |
 | Invitación al alumno por link | Pendiente |
 | Biblioteca: rutinas por bloques con resumen (series, reps y tiempo) | Hecha |
+| Rutinas en formato planilla, por semanas, con ejercicios unidos | Hecha (03-12-2026) |
 | Biblioteca completa: ejercicios, plantillas, bloques, rutinas con detalle y gráfico, programas, cuestionarios y hábitos (`js/biblioteca.js`) | Hecha. Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 | Cuestionarios y hábitos: que el alumno los complete y reciba avisos | Pendiente (depende del lado del alumno) |
 | Asignar rutinas por día (calendario, con repetición semanal) | Hecha |

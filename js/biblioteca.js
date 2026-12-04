@@ -132,10 +132,12 @@ function trabajo(txt) {
   if (n) return { seg: n * 4, reps: n };
   return { seg: 30, reps: 0 };
 }
+// Series: un número, o un texto como "EMOM 2'x6" (se toma el número después de la x).
+const nSeries = v => { const n = Number(v); if (n) return n; const m = String(v || '').match(/x\s*(\d+)/i); return m ? Number(m[1]) : 0; };
 export function resumenRutina(r) {
   let series = 0, reps = 0, seg = 0, ejercicios = 0; const rpes = [];
   for (const b of r.bloques || []) for (const e of b.ejercicios || []) {
-    const filas = e.filas?.length ? e.filas : Array.from({ length: Number(e.series) || 0 }, () => ({ reps: e.reps }));
+    const filas = e.filas?.length ? e.filas : Array.from({ length: nSeries(e.series) }, () => ({ reps: e.reps }));
     const lados = e.porLado ? 2 : 1;
     for (const f of filas) { const t = trabajo(f.reps); seg += t.seg * lados + (Number(e.descanso) || 0); reps += t.reps * lados; }
     ejercicios++; series += filas.length;
@@ -145,7 +147,7 @@ export function resumenRutina(r) {
     rpe: rpes.length ? Math.round(rpes.reduce((a, b) => a + b, 0) / rpes.length * 10) / 10 : null };
 }
 const prescripcion = e => {
-  const base = e.filas?.length ? e.filas.map(f => f.reps + (f.carga ? ` (${f.carga})` : '')).join(' / ') : `${e.series}×${e.reps}`;
+  const base = e.filas?.length ? e.filas.map(f => f.reps + (f.carga ? ` (${f.carga})` : '')).join(' / ') : (e.series === '' || isNaN(Number(e.series))) ? [e.series, e.reps].filter(x => x !== '' && x != null).join(' · ') : `${e.series}×${e.reps}`;
   const extra = [e.filas?.length ? '' : e.carga, e.pct && `${e.pct}%`, e.rpe && `RPE ${e.rpe}`, e.rir && `RIR ${e.rir}`,
     e.tempo && `tempo ${e.tempo}`, e.porLado && 'por lado', e.descanso && `pausa ${e.descanso}s`].filter(Boolean);
   return [base, ...extra].join(' · ');
@@ -403,105 +405,179 @@ function aplicarPlantilla(e, p) {
   if (distintas) e.filas = fs.map(f => ({ reps: f.reps || '', carga: carga(f) })); else delete e.filas;
 }
 
-/* ---------- Editor de bloques (lo usan Bloques y Rutinas) ---------- */
-function editorBloques(estado) {
-  // estado: { bloques, unico, plantillas, ejLib, bloquesLib, abiertos:Set, onCambio }
-  const nombresEj = [...new Set([...estado.ejLib.map(x => x.nombre)])].sort((a, b) => a.localeCompare(b, 'es'));
-  const at = (bi, ei, k, fi) => `data-b="${bi}" data-e="${ei}" data-k="${k}"${fi !== undefined ? ` data-f="${fi}"` : ''}`;
-  const ejHtml = (e, bi, ei, total) => {
-    const id = `x-${bi}-${ei}`, abierto = estado.abiertos.has(`${bi}-${ei}`);
-    const dis = e.filas?.length ? 'disabled' : '';
-    return `<div class="ejercicio">
-      <div class="ejfila">
-        <span class="ejnum" aria-hidden="true">${ei + 1}</span>
-        <input id="${id}-n" class="ejnombre" aria-label="Ejercicio ${ei + 1}" ${at(bi, ei, 'nombre')} value="${C.esc(e.nombre)}" list="lib-ejs" placeholder="Ejercicio" autocomplete="off">
-        <div class="mover"><button type="button" class="ico" data-act="up-ej" data-b="${bi}" data-e="${ei}" aria-label="Subir ejercicio" ${ei ? '' : 'disabled'}>↑</button>
-          <button type="button" class="ico" data-act="down-ej" data-b="${bi}" data-e="${ei}" aria-label="Bajar ejercicio" ${ei < total - 1 ? '' : 'disabled'}>↓</button>
-          <button type="button" class="ico" data-act="del-ej" data-b="${bi}" data-e="${ei}" aria-label="Quitar ejercicio">✕</button></div>
-      </div>
-      <div class="presc">
-        <label><span>Series</span><input id="${id}-s" ${at(bi, ei, 'series')} type="number" inputmode="numeric" min="0" max="50" value="${C.esc(e.series)}"></label>
-        <label><span>Reps</span><input id="${id}-r" ${at(bi, ei, 'reps')} value="${C.esc(e.reps)}" placeholder="10" ${dis}></label>
-        <label><span>Carga</span><input id="${id}-c" ${at(bi, ei, 'carga')} value="${C.esc(e.carga)}" placeholder="kg" ${dis}></label>
-        <label><span>Pausa s</span><input id="${id}-d" ${at(bi, ei, 'descanso')} type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(e.descanso)}"></label>
-      </div>
-      ${e.filas?.length ? `<p class="sub">Series distintas: ${C.esc(e.filas.map(x => x.reps + (x.carga ? ` (${x.carga})` : '')).join(' · '))}</p>` : ''}
-      <div class="ejmas">${videoDesplegable(e)}
-      <details data-key="${bi}-${ei}" ${abierto ? 'open' : ''}><summary>Más${e.plantilla ? ` · ${C.esc(e.plantilla)}` : ''}</summary>
-        <div class="form inner">
-          ${estado.plantillas.length ? `<div class="field"><label for="${id}-pl">Usar una plantilla de series</label><select id="${id}-pl" data-act="plantilla" data-b="${bi}" data-e="${ei}"><option value="">Elegir…</option>${estado.plantillas.map(p => `<option value="${C.esc(p.id)}">${C.esc(p.nombre)}</option>`).join('')}</select></div>` : ''}
-          <div class="grid4">
-            <div class="field"><label for="${id}-rpe">RPE</label><input id="${id}-rpe" ${at(bi, ei, 'rpe')} inputmode="decimal" value="${C.esc(e.rpe)}" placeholder="1 a 10"></div>
-            <div class="field"><label for="${id}-rir">RIR</label><input id="${id}-rir" ${at(bi, ei, 'rir')} inputmode="numeric" value="${C.esc(e.rir)}" placeholder="Reps en reserva"></div>
-            <div class="field"><label for="${id}-pct">% del máx</label><input id="${id}-pct" ${at(bi, ei, 'pct')} inputmode="decimal" value="${C.esc(e.pct)}"></div>
-            <div class="field"><label for="${id}-t">Tempo</label><input id="${id}-t" ${at(bi, ei, 'tempo')} value="${C.esc(e.tempo)}" placeholder="Ej: 3-1-1"></div>
-          </div>
-          <div class="chips">
-            <label class="chip"><input type="checkbox" ${at(bi, ei, 'porLado')} ${e.porLado ? 'checked' : ''}><span>Cada lado</span></label>
-            <label class="chip"><input type="checkbox" ${at(bi, ei, 'dolor')} ${e.dolor ? 'checked' : ''}><span>Escala de dolor</span></label>
-            <label class="chip"><input type="checkbox" data-act="distintas" data-b="${bi}" data-e="${ei}" ${e.filas?.length ? 'checked' : ''}><span>Series distintas</span></label>
-          </div>
-          ${e.filas?.length ? `<div class="tabla" style="--cols:2"><span class="th">Serie</span><span class="th">Reps</span><span class="th">Carga</span>
-            ${e.filas.map((fl, fi) => `<span class="td n">${fi + 1}</span><input aria-label="Reps serie ${fi + 1}" ${at(bi, ei, 'reps', fi)} value="${C.esc(fl.reps)}"><input aria-label="Carga serie ${fi + 1}" ${at(bi, ei, 'carga', fi)} value="${C.esc(fl.carga)}">`).join('')}</div>` : ''}
-          <div class="field"><label for="${id}-com">Comentario para el alumno</label><input id="${id}-com" ${at(bi, ei, 'comentario')} value="${C.esc(e.comentario)}" autocomplete="off"></div>
-          <div class="field"><label for="${id}-v">Link de video</label><input id="${id}-v" ${at(bi, ei, 'video')} type="url" inputmode="url" value="${C.esc(e.video)}" placeholder="https://"></div>
-        </div>
-      </details></div>
-    </div>`;
+/* ---------- Editor de bloques en formato planilla (lo usan Bloques y Rutinas) ----------
+   Cada bloque es una tabla: una fila por ejercicio y, por cada semana, KG, Rep y Series.
+   Los ejercicios "unidos" (superserie, circuito, EMOM) comparten el casillero de Series.
+   Por compatibilidad, la semana 1 también se copia a e.carga, e.reps y e.series. */
+const SEM_CAMPOS = [['carga', 'KG', 'decimal'], ['reps', 'Rep', 'text']];
+const numOTexto = v => (v !== '' && v !== null && !isNaN(Number(v))) ? Number(v) : v;
+
+// Deja el ejercicio listo para la planilla: con una fila por semana en e.sem.
+function prepararEj(e, n) {
+  if (e.filas?.length) {
+    e.reps = e.filas.map(f => f.reps).join('-');
+    const cargas = e.filas.map(f => f.carga).filter(Boolean); if (cargas.length) e.carga = [...new Set(cargas)].join('-');
+    delete e.filas;
+  }
+  if (!Array.isArray(e.sem) || !e.sem.length) e.sem = [{ carga: e.carga ?? '', reps: e.reps ?? '', series: e.series ?? '' }];
+  while (e.sem.length < n) e.sem.push({ ...e.sem[e.sem.length - 1] });
+  return e;
+}
+function prepararBloques(bloques, n) {
+  bloques.forEach(b => { b.ejercicios = b.ejercicios || []; b.ejercicios.forEach((e, i) => { prepararEj(e, n); if (!i) delete e.junto; }); });
+}
+// Antes de guardar: recorta las semanas sobrantes y copia la semana 1 a los campos de siempre.
+function cerrarEjs(ejs, n, conSemanas = true) {
+  return ejs.filter(x => (x.nombre || '').trim()).map((x, i) => {
+    const e = { ...x, nombre: x.nombre.trim() }; prepararEj(e, n);
+    e.sem = e.sem.slice(0, n).map(s => ({ carga: s.carga ?? '', reps: s.reps ?? '', series: numOTexto(s.series ?? '') }));
+    Object.assign(e, e.sem[0]);
+    if (!conSemanas) delete e.sem;
+    if (!i) delete e.junto;
+    return e;
+  });
+}
+// La rutina tal como la hace el alumno en la semana k (0 = semana 1).
+export function rutinaDeSemana(r, k = 0) {
+  const n = r.semanas || 1, w = Math.min(k, n - 1);
+  const bloques = (r.bloques || []).map(b => ({ ...b, ejercicios: (b.ejercicios || []).map(e => {
+    const { sem, ...resto } = e; const s = sem?.[Math.min(w, sem.length - 1)];
+    return s ? { ...resto, carga: s.carga, reps: s.reps, series: s.series } : resto;
+  }) }));
+  return { nombre: n > 1 ? `${r.nombre} · Semana ${w + 1}` : r.nombre, bloques };
+}
+// Grupos: índice del primer ejercicio del grupo de cada fila y tamaño de cada grupo.
+function grupos(ejs) {
+  const ini = [], tam = {};
+  ejs.forEach((e, i) => { ini[i] = (i && e.junto) ? ini[i - 1] : i; tam[ini[i]] = (tam[ini[i]] || 0) + 1; });
+  return { ini, tam };
+}
+
+// Tabla de un bloque. ro = solo lectura (para el detalle de la rutina).
+function tablaBloque(b, bi, n, { ro = false, titulo = '' } = {}) {
+  const ejs = b.ejercicios || [], { ini, tam } = grupos(ejs), W = [...Array(n).keys()];
+  const at = (ei, k, w) => `data-b="${bi}" data-e="${ei}" data-k="${k}"${w !== undefined ? ` data-w="${w}"` : ''}`;
+  const cel = (e, ei, k, w, modo) => {
+    const v = e.sem?.[w]?.[k] ?? (w === 0 ? e[k] : '') ?? '';
+    return ro ? `<span>${C.esc(v)}</span>` : `<input ${at(ei, k, w)} value="${C.esc(v)}" inputmode="${modo}" autocomplete="off" aria-label="${k === 'carga' ? 'KG' : k === 'reps' ? 'Repeticiones' : 'Series'} de ${C.esc(e.nombre || `ejercicio ${ei + 1}`)}${n > 1 ? `, semana ${w + 1}` : ''}">`;
   };
+  const cab = ro ? `<b>${C.esc(titulo || b.nombre || 'Bloque')}</b>`
+    : titulo ? `<b>${C.esc(titulo)}</b>`
+    : `<input class="bloque-nombre" id="b-${bi}" data-b="${bi}" data-k="nombre" value="${C.esc(b.nombre)}" list="r-bloques" placeholder="Nombre del bloque" aria-label="Nombre del bloque ${bi + 1}" autocomplete="off">`;
+  const filas = ejs.map((e, ei) => {
+    const g = ini[ei], enGrupo = tam[g] > 1;
+    return `<tr class="${ei === g ? 'g0' : ''}${enGrupo ? ' eg' : ''}">
+      <td class="fijo"><div class="ejcel">${ro ? `<span class="ejn">${ei + 1}</span><span class="ejnom">${C.esc(e.nombre)}</span>`
+        : `<button type="button" class="ejn" data-act="hoja" data-b="${bi}" data-e="${ei}" aria-label="Opciones de ${C.esc(e.nombre || `ejercicio ${ei + 1}`)}">${ei + 1}</button>
+        <input class="ejnom" id="x-${bi}-${ei}-n" ${at(ei, 'nombre')} value="${C.esc(e.nombre)}" list="lib-ejs" placeholder="Ejercicio" autocomplete="off" aria-label="Ejercicio ${ei + 1}">`}</div></td>
+      ${W.map(w => SEM_CAMPOS.map(([k, , modo]) => `<td>${cel(e, ei, k, w, modo)}</td>`).join('')
+        + (ei === g ? `<td class="ser"${tam[g] > 1 ? ` rowspan="${tam[g]}"` : ''}>${cel(e, ei, 'series', w, 'text')}</td>` : '')).join('')}
+    </tr>`;
+  }).join('');
+  return `<div class="tablawrap" data-tb="${bi}"><table class="plan">
+    <thead>${n > 1 ? `<tr><th class="fijo" rowspan="2">${cab}</th>${W.map(w => `<th class="sem" colspan="3">Semana ${w + 1}</th>`).join('')}</tr><tr>` : `<tr><th class="fijo">${cab}</th>`}
+      ${W.map(() => '<th>KG</th><th>Rep</th><th>Series</th>').join('')}</tr></thead>
+    <tbody>${filas || `<tr><td class="fijo"><span class="hint">Sin ejercicios</span></td><td colspan="${n * 3}"></td></tr>`}</tbody>
+  </table></div>`;
+}
+
+// Hoja de opciones de un ejercicio: se abre tocando su número.
+function hojaEjercicio(estado) {
+  const h = estado.hoja; if (!h) return '';
+  const b = estado.bloques[h.b], e = b?.ejercicios[h.e]; if (!e) return '';
+  const bi = h.b, ei = h.e, id = `h-${bi}-${ei}`, total = b.ejercicios.length;
+  const at = k => `data-b="${bi}" data-e="${ei}" data-k="${k}"`;
+  return `<div class="velo" data-act="cerrar-hoja"></div>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="${id}-t">
+    <div class="hojatop"><h2 id="${id}-t">${C.esc(e.nombre || `Ejercicio ${ei + 1}`)}</h2><button type="button" class="btn small" data-act="cerrar-hoja">Listo</button></div>
+    <div class="rowbtns">
+      <button type="button" class="btn small" data-act="up-ej" data-b="${bi}" data-e="${ei}" ${ei ? '' : 'disabled'}>↑ Subir</button>
+      <button type="button" class="btn small" data-act="down-ej" data-b="${bi}" data-e="${ei}" ${ei < total - 1 ? '' : 'disabled'}>↓ Bajar</button>
+    </div>
+    ${ei ? `<label class="check"><input type="checkbox" data-act="junto" data-b="${bi}" data-e="${ei}" ${e.junto ? 'checked' : ''}><span>Unido al de arriba<br><span class="sub">Superserie, circuito o EMOM: comparten el casillero de series.</span></span></label>` : ''}
+    <div class="grid4">
+      <div class="field"><label for="${id}-d">Pausa (seg)</label><input id="${id}-d" ${at('descanso')} type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(e.descanso)}"></div>
+      <div class="field"><label for="${id}-rpe">RPE</label><input id="${id}-rpe" ${at('rpe')} inputmode="decimal" value="${C.esc(e.rpe)}" placeholder="1 a 10"></div>
+      <div class="field"><label for="${id}-rir">RIR</label><input id="${id}-rir" ${at('rir')} inputmode="numeric" value="${C.esc(e.rir)}"></div>
+      <div class="field"><label for="${id}-t">Tempo</label><input id="${id}-t" ${at('tempo')} value="${C.esc(e.tempo)}" placeholder="3-1-1"></div>
+    </div>
+    <div class="chips"><label class="chip"><input type="checkbox" ${at('porLado')} ${e.porLado ? 'checked' : ''}><span>Cada lado</span></label>
+      <label class="chip"><input type="checkbox" ${at('dolor')} ${e.dolor ? 'checked' : ''}><span>Escala de dolor</span></label></div>
+    ${estado.plantillas.length ? `<div class="field"><label for="${id}-pl">Usar una plantilla de series (cambia todas las semanas)</label><select id="${id}-pl" data-act="plantilla" data-b="${bi}" data-e="${ei}"><option value="">Elegir…</option>${estado.plantillas.map(p => `<option value="${C.esc(p.id)}">${C.esc(p.nombre)}</option>`).join('')}</select></div>` : ''}
+    <div class="field"><label for="${id}-com">Comentario para el alumno</label><input id="${id}-com" ${at('comentario')} value="${C.esc(e.comentario)}" autocomplete="off"></div>
+    <div class="field"><label for="${id}-v">Link de video</label><input id="${id}-v" ${at('video')} type="url" inputmode="url" value="${C.esc(e.video)}" placeholder="https://"></div>
+    ${videoDesplegable(e)}
+    <button class="btn ghost" type="button" data-act="del-ej" data-b="${bi}" data-e="${ei}">Quitar ejercicio</button>
+  </div>`;
+}
+
+function editorBloques(estado) {
+  // estado: { bloques, unico, semanas, plantillas, ejLib, bloquesLib, hoja, onCambio }
+  const n = estado.semanas || 1;
+  prepararBloques(estado.bloques, n);
+  const nombresEj = [...new Set(estado.ejLib.map(x => x.nombre))].sort((a, b) => a.localeCompare(b, 'es'));
   const html = estado.bloques.map((b, bi) => `<section class="panel bloque">
-      ${estado.unico ? `<h2>Ejercicios</h2>` : `<div class="ejtop">
-        <div class="field grow"><input id="b-${bi}" aria-label="Bloque ${bi + 1}" class="bloque-nombre" data-b="${bi}" data-k="nombre" value="${C.esc(b.nombre)}" list="r-bloques" placeholder="Ej: Bloque principal" autocomplete="off"></div>
-        <div class="mover"><button type="button" class="ico" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
-          <button type="button" class="ico" data-act="down-b" data-b="${bi}" aria-label="Bajar bloque" ${bi < estado.bloques.length - 1 ? '' : 'disabled'}>↓</button></div></div>`}
-      ${b.ejercicios.map((e, ei) => ejHtml(e, bi, ei, b.ejercicios.length)).join('')}
+      ${tablaBloque(b, bi, n, { titulo: estado.unico ? 'Ejercicios' : '' })}
       <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Ejercicio</button>
-        ${estado.unico ? '' : `<button class="btn small" type="button" data-act="guardar-b" data-b="${bi}">Guardar</button>
+        ${estado.unico ? '' : `<button type="button" class="btn small ghost" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
+        <button type="button" class="btn small ghost" data-act="down-b" data-b="${bi}" aria-label="Bajar bloque" ${bi < estado.bloques.length - 1 ? '' : 'disabled'}>↓</button>
+        <button class="btn small" type="button" data-act="guardar-b" data-b="${bi}">Guardar</button>
         <button class="btn small ghost" type="button" data-act="del-b" data-b="${bi}">Quitar</button>`}</div>
     </section>`).join('') + (estado.unico ? '' : `
     <div class="panel">
       <div class="rowbtns"><button class="btn" type="button" data-act="add-b">+ Bloque vacío</button></div>
       ${estado.bloquesLib.length ? `<div class="field"><label for="r-lib">Sumar un bloque de tu biblioteca</label>
         <select id="r-lib" data-act="lib-b"><option value="">Elegir bloque…</option>${estado.bloquesLib.map(b => `<option value="${C.esc(b.id)}">${C.esc(b.nombre)}${b.carpeta ? ` (${C.esc(b.carpeta)})` : ''}</option>`).join('')}</select></div>` : ''}
-    </div>`) + `
-    <datalist id="lib-ejs">${nombresEj.map(n => `<option value="${C.esc(n)}">`).join('')}</datalist>
-    <datalist id="r-bloques">${BLOQUES_SUGERIDOS.map(n => `<option value="${C.esc(n)}">`).join('')}</datalist>`;
+    </div>`) + hojaEjercicio(estado) + `
+    <datalist id="lib-ejs">${nombresEj.map(x => `<option value="${C.esc(x)}">`).join('')}</datalist>
+    <datalist id="r-bloques">${BLOQUES_SUGERIDOS.map(x => `<option value="${C.esc(x)}">`).join('')}</datalist>`;
   return html;
 }
 
-const nuevoEj = () => ({ id: C.uid(), nombre: '', series: 3, reps: '10', carga: '', descanso: 60, video: '' });
+const nuevoEj = () => ({ id: C.uid(), nombre: '', series: '', reps: '', carga: '', descanso: 60, video: '' });
 
-// Conecta los eventos del editor de bloques. render(focus) vuelve a dibujar la pantalla.
+// Conecta los eventos del editor. render(foco) vuelve a dibujar la pantalla.
 function conectarEditor(f, estado, render) {
   const B = estado.bloques;
-  const redibujar = foco => { const sy = scrollY; render(foco); if (!foco) scrollTo(0, sy); };
-  f.addEventListener('toggle', ev => { const k = ev.target.dataset?.key; if (k) ev.target.open ? estado.abiertos.add(k) : estado.abiertos.delete(k); }, true);
+  const redibujar = foco => {
+    const sy = scrollY, sx = {}; f.querySelectorAll('.tablawrap').forEach(t => { sx[t.dataset.tb] = t.scrollLeft; });
+    render(foco);
+    document.querySelectorAll('.tablawrap').forEach(t => { if (sx[t.dataset.tb]) t.scrollLeft = sx[t.dataset.tb]; });
+    if (!foco) scrollTo(0, sy);
+  };
+  const miembros = (b, ei) => { const ejs = B[b].ejercicios, { ini } = grupos(ejs); return ejs.filter((_, i) => ini[i] === ini[ei]); };
   f.addEventListener('input', ev => {
-    const t = ev.target, { b, e: ei, k, f: fi } = t.dataset; if (!k || b === undefined) return;
-    const val = t.type === 'checkbox' ? t.checked : (k === 'series' || k === 'descanso') ? (t.value === '' ? '' : Number(t.value)) : t.value;
+    const t = ev.target, { b, e: ei, k, w } = t.dataset; if (!k || b === undefined) return;
+    const val = t.type === 'checkbox' ? t.checked : k === 'descanso' ? (t.value === '' ? '' : Number(t.value)) : t.value;
     if (ei === undefined) { B[b][k] = val; return; }
     const e = B[b].ejercicios[ei];
-    if (fi !== undefined) e.filas[fi][k] = val; else e[k] = val;
-    if (k === 'series' && e.filas?.length) { const n = Number(val) || 0, ult = e.filas[e.filas.length - 1]; e.filas = Array.from({ length: n }, (_, i) => e.filas[i] || { ...ult }); }
+    if (w !== undefined) {
+      const lista = k === 'series' ? miembros(b, ei) : [e];
+      lista.forEach(x => { prepararEj(x, Number(w) + 1); x.sem[w][k] = val; if (w === '0') x[k] = k === 'series' ? numOTexto(val) : val; });
+    } else e[k] = val;
+    if (k === 'nombre' && estado.hoja) { const h = document.querySelector('.hoja h2'); if (h) h.textContent = val || 'Ejercicio'; }
     estado.onCambio?.();
   });
   f.addEventListener('change', ev => {
     const t = ev.target, { act, b, e: ei } = t.dataset;
     if (t.dataset.k === 'nombre' && ei !== undefined) {
       const e = B[b].ejercicios[ei], lib = estado.ejLib.find(x => x.nombre.toLowerCase() === t.value.trim().toLowerCase());
-      if (lib) { e.ejercicioId = lib.id; if (!e.video && lib.video) { e.video = lib.video; redibujar(); } } else delete e.ejercicioId;
+      if (lib) { e.ejercicioId = lib.id; if (!e.video && lib.video) e.video = lib.video; } else delete e.ejercicioId;
     }
-    if (t.dataset.k === 'series' && ei !== undefined && B[b].ejercicios[ei].filas?.length) redibujar();
+    if (act === 'junto') {
+      const ejs = B[b].ejercicios, e = ejs[ei];
+      e.junto = t.checked;
+      if (t.checked) { const g = grupos(ejs).ini[ei], base = ejs[g]; prepararEj(base, estado.semanas); e.sem.forEach((s, w) => { s.series = base.sem[w]?.series ?? s.series; }); e.series = base.series; }
+      redibujar(); estado.onCambio?.();
+    }
     if (act === 'plantilla' && t.value) {
       const p = estado.plantillas.find(x => x.id === t.value); if (!p) return;
-      aplicarPlantilla(B[b].ejercicios[ei], p); sumarUso('plantillas', p); p.usos = (p.usos || 0) + 1;
-      estado.abiertos.add(`${b}-${ei}`); redibujar(); estado.onCambio?.(); C.toast(`Plantilla ${p.nombre} aplicada`);
-    }
-    if (act === 'distintas') {
       const e = B[b].ejercicios[ei];
-      if (t.checked) e.filas = Array.from({ length: Number(e.series) || 1 }, () => ({ reps: e.reps, carga: e.carga }));
-      else { if (e.filas?.[0]) { e.reps = e.filas[0].reps; e.carga = e.filas[0].carga; } delete e.filas; }
-      redibujar(); estado.onCambio?.();
+      aplicarPlantilla(e, p);
+      if (e.filas?.length) { e.reps = e.filas.map(x => x.reps).join('-'); delete e.filas; }
+      e.sem = Array.from({ length: estado.semanas }, () => ({ carga: e.carga, reps: e.reps, series: e.series }));
+      sumarUso('plantillas', p); p.usos = (p.usos || 0) + 1;
+      redibujar(); estado.onCambio?.(); C.toast(`Plantilla ${p.nombre} aplicada`);
     }
     if (act === 'lib-b' && t.value) {
       const lb = estado.bloquesLib.find(x => x.id === t.value); if (!lb) return;
@@ -512,29 +588,35 @@ function conectarEditor(f, estado, render) {
   });
   f.addEventListener('click', ev => {
     const t = ev.target.closest('[data-act]'); if (!t || t.tagName === 'SELECT' || t.type === 'checkbox') return;
-    const b = Number(t.dataset.b), ei = Number(t.dataset.e), act = t.dataset.act, mv = (arr, i, d) => { const [x] = arr.splice(i, 1); arr.splice(i + d, 0, x); };
-    const swapAbiertos = () => estado.abiertos.clear();
-    if (act === 'add-ej') { B[b].ejercicios.push(nuevoEj()); render(`#x-${b}-${B[b].ejercicios.length - 1}-n`); }
-    if (act === 'del-ej') { B[b].ejercicios.splice(ei, 1); swapAbiertos(); redibujar(); estado.onCambio?.(); }
-    if (act === 'up-ej' || act === 'down-ej') { mv(B[b].ejercicios, ei, act === 'up-ej' ? -1 : 1); swapAbiertos(); redibujar(); }
-    if (act === 'up-b' || act === 'down-b') { mv(B, b, act === 'up-b' ? -1 : 1); swapAbiertos(); redibujar(); }
-    if (act === 'add-b') { B.push({ id: C.uid(), nombre: '', ejercicios: [nuevoEj()] }); render(`#b-${B.length - 1}`); }
+    const b = Number(t.dataset.b), ei = Number(t.dataset.e), act = t.dataset.act;
+    const mv = (arr, i, d) => { const [x] = arr.splice(i, 1); arr.splice(i + d, 0, x); };
+    const ordenar = ejs => { if (ejs[0]) delete ejs[0].junto; };
+    if (act === 'hoja') { estado.hoja = { b, e: ei }; redibujar(); }
+    if (act === 'cerrar-hoja') { estado.hoja = null; redibujar(); }
+    if (act === 'add-ej') { const ejs = B[b].ejercicios; ejs.push(prepararEj(nuevoEj(), estado.semanas)); render(`#x-${b}-${ejs.length - 1}-n`); }
+    if (act === 'del-ej') { const ejs = B[b].ejercicios; ejs.splice(ei, 1); ordenar(ejs); estado.hoja = null; redibujar(); estado.onCambio?.(); }
+    if (act === 'up-ej' || act === 'down-ej') {
+      const ejs = B[b].ejercicios, d = act === 'up-ej' ? -1 : 1; mv(ejs, ei, d); ordenar(ejs);
+      estado.hoja = { b, e: ei + d }; redibujar();
+    }
+    if (act === 'up-b' || act === 'down-b') { mv(B, b, act === 'up-b' ? -1 : 1); redibujar(); }
+    if (act === 'add-b') { B.push({ id: C.uid(), nombre: '', ejercicios: [prepararEj(nuevoEj(), estado.semanas)] }); render(`#b-${B.length - 1}`); }
     if (act === 'del-b') {
       if (B[b].ejercicios.some(x => x.nombre) && !t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'Tocá de nuevo para quitar'; return; }
-      B.splice(b, 1); swapAbiertos(); redibujar(); estado.onCambio?.();
+      B.splice(b, 1); redibujar(); estado.onCambio?.();
     }
     if (act === 'guardar-b') {
-      const bl = B[b], ejs = bl.ejercicios.filter(x => x.nombre.trim());
+      const bl = B[b], ejs = cerrarEjs(bl.ejercicios, estado.semanas, false);
       if (!ejs.length) { C.toast('El bloque no tiene ejercicios con nombre'); return; }
       C.busy(t, async () => {
-        const n = await C.store.saveLib('bloques', limpio({ nombre: (bl.nombre || '').trim() || 'Bloque', carpeta: '', tags: [], usos: 1, ejercicios: ejs }));
-        estado.bloquesLib.push(n); bl.desdeBloque = n.id; C.toast('Guardado en tus bloques'); redibujar();
+        const nb = await C.store.saveLib('bloques', limpio({ nombre: (bl.nombre || '').trim() || 'Bloque', carpeta: '', tags: [], usos: 1, ejercicios: ejs }));
+        estado.bloquesLib.push(nb); bl.desdeBloque = nb.id; C.toast('Guardado en tus bloques (semana 1)'); redibujar();
       });
     }
   });
+  f.addEventListener('keydown', ev => { if (ev.key === 'Escape' && estado.hoja) { estado.hoja = null; redibujar(); } });
 }
 
-const limpiarEjs = ejs => ejs.filter(x => x.nombre.trim()).map(x => ({ ...x, nombre: x.nombre.trim() }));
 async function cargarApoyo() {
   const [propios, plantillas, bloquesLib] = await Promise.all([C.store.listLib('ejercicios'), C.store.listLib('plantillas'), C.store.listLib('bloques')]);
   const nombresPropios = new Set(propios.map(x => x.nombre.toLowerCase()));
@@ -550,7 +632,7 @@ export async function viewBloque(id) {
   let b = id === 'nuevo' ? { nombre: '', carpeta: '', tags: [], nota: '', ejercicios: [nuevoEj(), nuevoEj()] } : apoyo.bloquesLib.find(x => x.id === id);
   if (!b) { C.view.innerHTML = vacio('#/biblioteca/bloques', 'No se encontró ese bloque.'); return; }
   b = limpio(b); b.ejercicios = b.ejercicios?.length ? b.ejercicios : [nuevoEj()];
-  const estado = { ...apoyo, bloques: [b], unico: true, abiertos: new Set(), onCambio: () => { const r = C.$('#r-res'); if (r) r.innerHTML = resumenHtml(); } };
+  const estado = { ...apoyo, bloques: [b], unico: true, semanas: 1, hoja: null, onCambio: () => { const r = C.$('#r-res'); if (r) r.innerHTML = resumenHtml(); } };
   const resumenHtml = () => { const x = resumenRutina({ bloques: [b] }); return `<div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div><div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
   function render(foco) {
     C.view.innerHTML = volver + C.head(b.id ? 'Editar bloque' : 'Nuevo bloque', 'Biblioteca') + `
@@ -571,7 +653,7 @@ export async function viewBloque(id) {
     conectarEditor(f, estado, render);
     f.onsubmit = ev => {
       ev.preventDefault();
-      const n = { ...b, nombre: b.nombre.trim(), nota: (b.nota || '').trim(), ejercicios: limpiarEjs(b.ejercicios) };
+      const n = { ...b, nombre: b.nombre.trim(), nota: (b.nota || '').trim(), ejercicios: cerrarEjs(b.ejercicios, 1, false) };
       const er = C.$('#bl-err'), fail = t => { er.textContent = t; er.hidden = false; };
       if (!n.nombre) return fail('Poné un nombre al bloque.');
       if (!n.ejercicios.length) return fail('Cargá al menos un ejercicio con nombre.');
@@ -612,6 +694,10 @@ export async function viewRutina(id, modo) {
   C.view.innerHTML = volver + C.head(r.nombre, r.carpeta || 'Rutina') + `
     ${r.descripcion ? `<p class="hint">${C.esc(r.descripcion)}</p>` : ''}
     <div class="rowbtns"><a class="btn primary" href="#/rutina/${C.esc(r.id)}/editar">Editar</a><button class="btn" type="button" id="r-asig">Asignar</button><button class="btn ghost" type="button" id="r-dup">Duplicar</button></div>
+    ${r.semanas > 1 ? `<p class="hint">${r.semanas} semanas. Deslizá la tabla al costado para ver cada semana.</p>` : ''}
+    ${(r.bloques || []).map((b, i) => { prepararBloques([b], r.semanas || 1); const notas = (b.ejercicios || []).filter(e => e.comentario || e.video);
+      return `<section class="panel bloque">${tablaBloque(b, i, r.semanas || 1, { ro: true })}
+      ${notas.length ? `<ul class="ejlist">${notas.map(e => `<li><span class="name">${C.esc(e.nombre)}</span>${e.comentario ? `<span class="sub">“${C.esc(e.comentario)}”</span>` : ''}${videoDesplegable(e)}</li>`).join('')}</ul>` : ''}</section>`; }).join('')}
     <div class="stats four">
       <div class="stat"><b>${x.bloques}</b><span>bloques</span></div><div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div>
       <div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div><div class="stat"><b class="txt">${C.esc(principal)}</b><span>categoría</span></div>
@@ -623,9 +709,7 @@ export async function viewRutina(id, modo) {
     </div>
     ${x.ejercicios ? `<section class="panel"><h2>Tipo de trabajo</h2>${torta(conteo)}
       ${conteo['Sin categoría'] ? `<p class="hint">Los ejercicios sin categoría son los que no están en tu biblioteca ni en la base.</p>` : ''}</section>` : ''}
-    ${(r.bloques || []).map((b, i) => `<section class="panel"><details ${i === 0 ? 'open' : ''}><summary class="bsum"><b>${C.esc(b.nombre)}</b> <span class="pill">${(b.ejercicios || []).length}</span></summary>
-      <ul class="ejlist">${(b.ejercicios || []).map(e => `<li><span class="name">${C.esc(e.nombre)}</span><span class="sub">${C.esc(prescripcion(e))}</span>${e.comentario ? `<span class="sub">“${C.esc(e.comentario)}”</span>` : ''}${videoDesplegable(e)}</li>`).join('')}</ul>
-    </details></section>`).join('')}`;
+`;
   C.$('#r-asig').onclick = () => C.goCalendario(r.id);
   C.$('#r-dup').onclick = ev => C.busy(ev.target, async () => {
     const { id: _, creado, usos, ejemplo, ...datos } = r;
@@ -641,14 +725,14 @@ async function editarRutina(id) {
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   const nb = nombre => ({ id: C.uid(), nombre, ejercicios: [nuevoEj()] });
   const [todas, apoyo] = await Promise.all([C.store.listRutinas(), cargarApoyo()]);
-  let r = id === 'nueva' ? { nombre: '', descripcion: '', carpeta: '', tags: [], bloques: [nb('Activación'), nb('Bloque principal')] } : todas.find(x => x.id === id) || await C.store.getRutina(id);
+  let r = id === 'nueva' ? { nombre: '', descripcion: '', carpeta: '', tags: [], semanas: 4, bloques: [nb('Entrada en calor'), nb('Desarrollo')] } : todas.find(x => x.id === id) || await C.store.getRutina(id);
   if (!r) { C.view.innerHTML = vacio('#/biblioteca/rutinas', 'No se encontró esa rutina.'); return; }
-  r = limpio(r); r.bloques = r.bloques || [];
+  r = limpio(r); r.bloques = r.bloques || []; r.semanas = r.semanas || 1;
   // Suma a las sugerencias los ejercicios ya escritos en otras rutinas.
   const conocidos = new Set(apoyo.ejLib.map(x => x.nombre.toLowerCase()));
   todas.forEach(t => (t.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { if (e.nombre && !conocidos.has(e.nombre.toLowerCase())) { conocidos.add(e.nombre.toLowerCase()); apoyo.ejLib.push({ id: '', nombre: e.nombre }); } })));
-  const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.reps}</b><span>reps</span></div><div class="stat"><b>${x.minutos}</b><span>min</span></div>`; };
-  const estado = { ...apoyo, bloques: r.bloques, unico: false, abiertos: new Set(), onCambio: () => { const e = C.$('#r-res'); if (e) e.innerHTML = resumenHtml(); } };
+  const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.reps}</b><span>reps</span></div><div class="stat"><b>${x.minutos}</b><span>min${r.semanas > 1 ? ' · sem 1' : ''}</span></div>`; };
+  const estado = { ...apoyo, bloques: r.bloques, unico: false, semanas: r.semanas, hoja: null, onCambio: () => { const e = C.$('#r-res'); if (e) e.innerHTML = resumenHtml(); } };
 
   function render(foco) {
     C.view.innerHTML = volver + C.head(r.id ? 'Editar rutina' : 'Nueva rutina', 'Biblioteca') + `
@@ -657,6 +741,7 @@ async function editarRutina(id) {
           <div class="field"><label for="r-nombre">Nombre de la rutina</label><input id="r-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
           <div class="field"><label for="r-desc">Descripción (opcional)</label><textarea id="r-desc" class="short" placeholder="Para quién es, qué se busca">${C.esc(r.descripcion)}</textarea></div>
           <div class="grid2">${campoCarpeta(r, todas)}${campoTags(r)}</div>
+          <div class="field"><label for="r-sem">Semanas</label><select id="r-sem">${[1, 2, 3, 4, 5, 6, 8].map(k => `<option value="${k}" ${k === r.semanas ? 'selected' : ''}>${k === 1 ? '1 semana' : `${k} semanas`}</option>`).join('')}</select></div>
         </section>
         <div class="stats three" id="r-res" aria-live="polite">${resumenHtml()}</div>
         ${editorBloques(estado)}
@@ -667,11 +752,12 @@ async function editarRutina(id) {
     const f = C.$('#f-rut');
     ['#r-nombre', '#r-desc', '#g-carpeta', '#g-tags'].forEach(s => { C.$(s).oninput = () => { r.nombre = C.$('#r-nombre').value; r.descripcion = C.$('#r-desc').value; leerComunes(r); }; });
     conectarEditor(f, estado, render);
+    C.$('#r-sem').onchange = ev => { r.semanas = estado.semanas = Number(ev.target.value); const sy = scrollY; render(); scrollTo(0, sy); };
     f.onsubmit = ev => {
       ev.preventDefault();
       const err = C.$('#r-err'), fail = t => { err.textContent = t; err.hidden = false; };
-      const n = { ...r, nombre: r.nombre.trim(), descripcion: (r.descripcion || '').trim(),
-        bloques: r.bloques.map(b => ({ ...b, nombre: (b.nombre || '').trim() || 'Bloque', ejercicios: limpiarEjs(b.ejercicios) })).filter(b => b.ejercicios.length) };
+      const n = { ...r, nombre: r.nombre.trim(), descripcion: (r.descripcion || '').trim(), semanas: r.semanas,
+        bloques: r.bloques.map(b => ({ ...b, nombre: (b.nombre || '').trim() || 'Bloque', ejercicios: cerrarEjs(b.ejercicios, r.semanas) })).filter(b => b.ejercicios.length) };
       if (!n.nombre) { fail('Poné un nombre a la rutina.'); C.$('#r-nombre').focus(); return; }
       if (!n.bloques.length) return fail('Cargá al menos un ejercicio con nombre.');
       C.busy(f.querySelector('[type=submit]'), async () => { const s = await C.store.saveRutina(limpio(n)); C.toast('Rutina guardada'); location.hash = `#/rutina/${s.id}`; });
@@ -778,7 +864,7 @@ export async function viewPrograma(id) {
         p.semanas.forEach((s, w) => dias.forEach((dia, i) => {
           const rut = rutinas.find(r => r.id === s[i]); if (!rut) return;
           const fecha = addDays(lunes, w * 7 + dia); if (fecha < inicio) return;
-          items.push({ fecha, rutinaId: rut.id, rutina: { nombre: rut.nombre, bloques: rut.bloques || [] }, estado: 'pendiente', programa: { id: p.id, nombre: p.nombre, semana: w + 1 } });
+          items.push({ fecha, rutinaId: rut.id, rutina: rutinaDeSemana(rut, w), estado: 'pendiente', programa: { id: p.id, nombre: p.nombre, semana: w + 1 } });
         }));
         if (!items.length) return fail('No quedó ningún entrenamiento para asignar desde esa fecha.');
         C.busy(go, async () => {

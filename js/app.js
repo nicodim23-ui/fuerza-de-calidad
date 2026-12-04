@@ -377,7 +377,8 @@ async function viewCalendario(alumnoId) {
     }
     const delMes = asign.filter(x => x.fecha.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`));
     const lista = [...elegidos].sort();
-    const total = lista.length * semanas;
+    const rutSel = rutinas.find(r => r.id === rutinaSel), semRut = rutSel?.semanas || 1;
+    const total = lista.length * (semRut > 1 ? semRut : semanas);
     view.innerHTML = head('Calendario', 'Asignar rutinas') + demoNotice() + `
       <div class="field"><label for="c-alumno">Alumno</label><select id="c-alumno">${alumnos.map(a => `<option value="${esc(a.id)}" ${a.id === alumno.id ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select></div>
       <section class="panel">
@@ -393,7 +394,7 @@ async function viewCalendario(alumnoId) {
           <button class="linkbtn" type="button" id="c-clear" style="align-self:flex-start;padding-left:0">Desmarcar todos</button>`
           : `<p class="hint">Tocá uno o más días del calendario para elegirlos.</p>`}
         <div class="field"><label for="c-rutina">Rutina</label><select id="c-rutina">${rutinas.map(r => `<option value="${esc(r.id)}" ${r.id === rutinaSel ? 'selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select></div>
-        <div class="field"><label for="c-rep">Repetir</label><select id="c-rep">${[1, 2, 3, 4, 6, 8].map(n => `<option value="${n}" ${n === semanas ? 'selected' : ''}>${n === 1 ? 'Solo los días elegidos' : `Los mismos días durante ${n} semanas`}</option>`).join('')}</select></div>
+        ${semRut > 1 ? `<p class="hint">Esta rutina tiene ${semRut} semanas: la semana 1 va en los días que elegiste y las siguientes, el mismo día de cada semana.</p>` : `<div class="field"><label for="c-rep">Repetir</label><select id="c-rep">${[1, 2, 3, 4, 6, 8].map(n => `<option value="${n}" ${n === semanas ? 'selected' : ''}>${n === 1 ? 'Solo los días elegidos' : `Los mismos días durante ${n} semanas`}</option>`).join('')}</select></div>`}
         <button class="btn primary block" type="button" id="c-asignar" ${lista.length ? '' : 'disabled'}>${lista.length ? `Asignar a ${total} ${total === 1 ? 'día' : 'días'}` : 'Asignar'}</button>`}
       </section>
       <section class="panel">
@@ -416,16 +417,18 @@ async function viewCalendario(alumnoId) {
       const again = view.querySelector(`.day[data-fecha="${f}"]`); if (again) again.focus({ preventScroll: true });
     });
     const clr = $('#c-clear'); if (clr) clr.onclick = () => { elegidos.clear(); render(); };
-    const rs = $('#c-rutina'); if (rs) rs.onchange = e => { rutinaSel = e.target.value; };
+    const rs = $('#c-rutina'); if (rs) rs.onchange = e => { rutinaSel = e.target.value; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
     const rp = $('#c-rep'); if (rp) rp.onchange = e => { semanas = Number(e.target.value); const sy = window.scrollY; render(); window.scrollTo(0, sy); };
     const go = $('#c-asignar');
     if (go) go.onclick = () => busy(go, async () => {
       const rut = rutinas.find(r => r.id === rutinaSel); if (!rut) throw new Error('Elegí una rutina.');
       const ya = new Set(asign.filter(x => x.rutinaId === rut.id).map(x => x.fecha));
-      const fechas = [...new Set([...elegidos].flatMap(f => Array.from({ length: semanas }, (_, k) => addDays(f, 7 * k))))].filter(f => !ya.has(f)).sort();
+      // Rutina de varias semanas: cada repetición lleva los números de su semana.
+      const nSem = (rut.semanas || 1) > 1 ? rut.semanas : semanas, porFecha = new Map();
+      [...elegidos].forEach(f => { for (let k = 0; k < nSem; k++) { const d = addDays(f, 7 * k); if (!ya.has(d) && !porFecha.has(d)) porFecha.set(d, (rut.semanas || 1) > 1 ? k : 0); } });
+      const fechas = [...porFecha.keys()].sort();
       if (!fechas.length) throw new Error('Esa rutina ya estaba asignada en esos días.');
-      const snapshot = { nombre: rut.nombre, bloques: rut.bloques || [] };
-      await store.addAsignaciones(alumno.id, fechas.map(fecha => ({ fecha, rutinaId: rut.id, rutina: snapshot, estado: 'pendiente' })));
+      await store.addAsignaciones(alumno.id, fechas.map(fecha => ({ fecha, rutinaId: rut.id, rutina: Bib.rutinaDeSemana(rut, porFecha.get(fecha)), estado: 'pendiente' })));
       store.saveRutina({ ...rut, usos: (rut.usos || 0) + 1 }).then(() => { rut.usos = (rut.usos || 0) + 1; }).catch(() => {});
       asign = await store.listAsignaciones(alumno.id); elegidos.clear();
       toast(`Rutina asignada a ${fechas.length} ${fechas.length === 1 ? 'día' : 'días'}`); render();
