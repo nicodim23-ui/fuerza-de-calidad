@@ -20,6 +20,9 @@ repositorio. Seguí estas reglas para no pisarse.
 
 ## Al terminar
 - Actualizá la tabla "Estado de la app" y "Decisiones tomadas" en `NOTAS.md` si corresponde.
+- Antes de subir, corré `./version.sh`: cambia el número de versión de los archivos para que los
+  navegadores bajen la última y no muestren una vieja guardada. Si agregás un archivo `.js` nuevo,
+  importalo con `?v=` igual que los demás.
 - Subí los cambios a `main` con un mensaje claro en español (`git pull` antes del `git push`).
 - La app se publica sola con GitHub Pages: https://nicodim23-ui.github.io/fuerza-de-calidad/
   Puede tardar uno o dos minutos en verse el cambio.
