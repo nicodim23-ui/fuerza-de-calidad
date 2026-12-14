@@ -183,6 +183,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | En la vista Día, al costado se ve "El resto de la semana": una tira de lunes a domingo (con punto en los días que tienen sesión) y, en chiquito, los ejercicios de los otros días de esa semana, para no repetir. Los ejercicios que coinciden con el día que se edita (mismo nombre) se marcan en dorado en los dos lados, con "↻ También el mié 16". |
 | 14-12-2026 | "El resto de la semana" también aparece en la planilla de una sesión del calendario ("Editar en planilla" y "+ Nueva"): a la derecha en la compu y arriba en el celular. Se actualiza mientras se escribe, y los ejercicios repetidos se marcan en dorado en la planilla. |
 | 14-12-2026 | Invitación del alumno: en la ficha, pestaña "Cuenta", el entrenador crea un link y lo copia o lo manda por WhatsApp o mail. El alumno lo abre, crea su cuenta con mail y contraseña (o ingresa con una de alumno que ya tenga) y queda unido a su ficha. Generar un link nuevo invalida el anterior; un link sirve una sola vez. El entrenador le puede quitar el acceso. |
+| 14-12-2026 | Al guardar un alumno nuevo se crea su invitación y se muestra una pantalla para mandarla por WhatsApp (directo a su teléfono, pasado a formato 549…), mail o copiando el link. En la pestaña Cuenta el botón de WhatsApp también va directo al número del alumno. |
 | 14-12-2026 | Una cuenta de entrenador no puede aceptar una invitación: el alumno tiene que usar otro mail. Las cuentas de alumno no entran al directorio de mails, así nadie las suma como entrenador. |
 | 14-12-2026 | Primera pantalla del alumno ("Mis rutinas"): la sesión de hoy con sus bloques y ejercicios (tocar la miniatura abre el video) y los próximos 7 días. Sin barra de secciones. El reporte y el wellness siguen pendientes. |
 | 14-12-2026 | Los archivos se cargan con un número de versión (`?v=`) para que los navegadores no muestren una versión vieja guardada. Antes de cada subida se corre `./version.sh`. Abajo de todo, en chiquito, se ve qué actualización está cargada ("Actualización del 14/12/2026 a las 20:27"). |
@@ -200,6 +201,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Elegir con quién compartir al crear un alumno | Hecha |
 | Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |
 | Invitación al alumno por link (ficha → Cuenta) | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
+| Invitación por WhatsApp al crear un alumno | Hecha (14-12-2026). Al guardar un alumno nuevo se crea el link y aparece "Enviar invitación por WhatsApp", que abre el chat con su número |
 | Biblioteca: rutinas por bloques con resumen (series, reps y tiempo) | Hecha |
 | Rutinas en formato planilla, por semanas, con ejercicios unidos | Hecha (03-12-2026) |
 | Biblioteca completa: ejercicios, plantillas, bloques, rutinas con detalle y gráfico, programas, cuestionarios y hábitos (`js/biblioteca.js`) | Hecha. Hay que pegar las reglas nuevas de `firestore.rules` en la consola |

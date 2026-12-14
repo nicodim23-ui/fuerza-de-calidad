@@ -1,7 +1,7 @@
-import { createStore, uid } from './store.js?v=20261214-2029';
-import * as Bib from './biblioteca.js?v=20261214-2029';
-import * as Cal from './calendario.js?v=20261214-2029';
-import * as Al from './alumno.js?v=20261214-2029';
+import { createStore, uid } from './store.js?v=20261214-2035';
+import * as Bib from './biblioteca.js?v=20261214-2035';
+import * as Cal from './calendario.js?v=20261214-2035';
+import * as Al from './alumno.js?v=20261214-2035';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -18,6 +18,17 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 const fechaLarga = iso => { const d = parseISO(iso); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const fechaCorta = iso => { const d = parseISO(iso); return `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()}/${d.getMonth() + 1}`; };
+// Teléfono argentino → formato de WhatsApp (549 + característica + número, sin 0 ni 15). Si no se entiende, vacío.
+function telWhatsApp(tel) {
+  let d = String(tel || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('54')) { d = d.slice(2); if (d.startsWith('9')) d = d.slice(1); }
+  if (d.startsWith('0')) d = d.slice(1);
+  if (d.length === 12) for (const n of [2, 3, 4]) if (d.slice(n, n + 2) === '15') { d = d.slice(0, n) + d.slice(n + 2); break; }
+  return d.length === 10 ? '549' + d : '';
+}
+const linkWhatsApp = (tel, msg) => `https://wa.me/${telWhatsApp(tel)}?text=${encodeURIComponent(msg)}`;
+const msgInvitacion = (a, link) => `¡Hola ${(a.nombre || '').split(' ')[0]}! Te invité a Fuerza de Calidad para que veas tus rutinas. Creá tu cuenta desde este link: ${link}`;
 const ESTADOS = { pendiente: ['Pendiente', 'gold'], hecha: ['Hecha', 'ok'], 'no hecha': ['No hecha', 'bad'] };
 const estadoPill = e => { const [t, c] = ESTADOS[e] || ESTADOS.pendiente; return `<span class="pill ${c}">${t}</span>`; };
 
@@ -218,10 +229,39 @@ async function viewNuevo() {
       toast(!lista.length ? 'Alumno guardado'
         : compartido ? `Alumno guardado y compartido con ${lista.map(k => k.nombre).join(', ')}`
         : 'Alumno guardado, pero no se pudo compartir. Probá desde la pestaña Entrenadores.');
-      tab = 'datos'; location.hash = `#/alumno/${saved.id}`;
+      // Invitación lista para mandar apenas se crea el alumno.
+      let token = '';
+      try { token = await store.crearInvitacion(saved, saved.email); } catch (ex) { console.error(ex); }
+      if (!token) { tab = 'datos'; location.hash = `#/alumno/${saved.id}`; return; }
+      invitarNuevo({ ...a, ...saved }, Al.linkInvitacion(token));
     } catch (ex) { fail(ex.message || 'Algo falló. Probá de nuevo.'); }
     finally { btn.disabled = false; }
   };
+}
+
+// Después de guardar un alumno nuevo: mandarle la invitación por WhatsApp, mail o copiando el link.
+function invitarNuevo(a, link) {
+  const primer = esc((a.nombre || '').split(' ')[0]);
+  const msg = msgInvitacion(a, link), conTel = !!telWhatsApp(a.telefono);
+  view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a>` + head('Alumno guardado') + `
+    <div class="panel form">
+      <p>Mandale a ${primer} la invitación para que cree su cuenta y vea sus rutinas.</p>
+      <a class="btn primary block" href="${esc(linkWhatsApp(a.telefono, msg))}" target="_blank" rel="noopener">Enviar invitación por WhatsApp</a>
+      <p class="hint">${conTel ? `Se abre el chat con ${primer} y el mensaje ya escrito: solo tocás enviar.`
+        : a.telefono ? 'No pude leer bien el teléfono: WhatsApp te va a pedir que elijas a quién mandárselo.'
+        : 'No cargaste teléfono: WhatsApp te va a pedir que elijas a quién mandárselo.'}</p>
+      ${a.email ? `<a class="btn block" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('Tu cuenta en Fuerza de Calidad')}&body=${encodeURIComponent(msg)}">Enviar por mail</a>` : ''}
+      <div class="field"><label for="iv-link">Link de invitación</label><input id="iv-link" readonly value="${esc(link)}"></div>
+      <button class="btn block" type="button" id="iv-copiar">Copiar link</button>
+      <a class="btn ghost block" href="#/alumno/${esc(a.id)}">Ir a la ficha</a>
+      <p class="hint">Si no la mandás ahora, la tenés después en la ficha, pestaña Cuenta.</p>
+    </div>`;
+  $('#iv-copiar').onclick = async () => {
+    const inp = $('#iv-link');
+    try { await navigator.clipboard.writeText(inp.value); toast('Link copiado'); }
+    catch (e) { inp.select(); toast('Seleccioné el link: copialo con Copiar'); }
+  };
+  tab = 'datos';
 }
 
 /* ---------- Ficha ---------- */
@@ -267,11 +307,11 @@ async function viewFicha(id) {
         <button class="btn ghost block" type="button" id="cu-quitar">Quitarle el acceso</button>
         <p class="hint">Si le quitás el acceso, deja de ver sus rutinas. Para volver a entrar necesita una invitación nueva.</p>`;
       const link = a.invitacionToken ? Al.linkInvitacion(a.invitacionToken) : '';
-      const msg = `¡Hola ${(a.nombre || '').split(' ')[0]}! Te invité a Fuerza de Calidad para que veas tus rutinas. Creá tu cuenta desde este link: ${link}`;
+      const msg = msgInvitacion(a, link);
       return `<p class="hint">Mandale a ${primer} un link para que cree su cuenta con su mail y una contraseña. Con la cuenta va a ver las rutinas que le cargás en el calendario.</p>
         ${link ? `<div class="field"><label for="cu-link">Link de invitación${a.invitacionFecha ? ` (creado el ${esc(fecha(a.invitacionFecha))})` : ''}</label><input id="cu-link" readonly value="${esc(link)}"></div>
           <div class="rowbtns"><button class="btn primary" type="button" id="cu-copiar">Copiar link</button>
-            <a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+            <a class="btn" href="${esc(linkWhatsApp(a.telefono, msg))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>
             ${a.email ? `<a class="btn" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('Tu cuenta en Fuerza de Calidad')}&body=${encodeURIComponent(msg)}">Enviar por mail</a>` : ''}</div>
           <p class="hint"><span class="pill gold">Pendiente</span> Todavía no creó su cuenta.</p>
           <button class="btn ghost block" type="button" id="cu-nuevo">Generar un link nuevo</button>
