@@ -447,8 +447,9 @@ button.dn:hover { color: var(--accent); }
 .dejmov .btn.mini { min-height: 28px; min-width: 32px; padding: 0 6px; }
 .bacc { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 10px; align-items: center; }
 .bacc .bnominp { flex: 1 1 140px; min-width: 0; min-height: 36px; padding: 6px 10px; font-size: .9rem; }
-.dhist, .dres { gap: 12px; }
-.dhist h3, .dres h3 { font-size: 1rem; color: var(--muted); }
+.dhist, .dres, .dsem { gap: 12px; }
+.dmid { display: flex; flex-direction: column; gap: 14px; }
+.dhist h3, .dres h3, .dsem h3 { font-size: 1rem; color: var(--muted); }
 .histop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .histnav { display: flex; align-items: center; gap: 4px; }
 .hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -488,12 +489,12 @@ button.dn:hover { color: var(--accent); }
 
 @media (min-width: 1100px) {
   .diapanel { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .dhist, .dres { position: sticky; top: 16px; }
+  .dres { position: sticky; top: 16px; }
 }
 @media (min-width: 900px) and (max-width: 1099px) {
   .diapanel { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
   .dres { grid-column: 2; }
-  .dhist { grid-column: 2; grid-row: 1; }
+  .dmid { grid-column: 2; grid-row: 1; }
   .dsesiones { grid-row: 1 / span 2; }
 }
 /* Miniatura con video: se toca para verlo */
@@ -549,3 +550,29 @@ button.dn:hover { color: var(--accent); }
 @media (min-width: 1000px) {
   .ejtabla .cx { display: table-cell; }
 }
+
+/* Vista Día: el resto de la semana, para no repetir ejercicios */
+.tira { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.tdia { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--dim); border-radius: 8px; min-height: 48px;
+  font: 600 .7rem var(--body); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.tdia b { font: 700 1.05rem/1 var(--display); color: var(--muted); }
+.tdia.con { border-color: var(--muted); color: var(--muted); }
+.tdia.con b { color: var(--text); }
+.tdia.con::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.tdia.actual { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tdia.actual b { color: var(--accent-ink); }
+.tdia.actual::after { background: var(--accent-ink); }
+.aviso { color: var(--gold); font-size: .88rem; }
+.otros { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.odia { border: 1px solid var(--line); border-radius: 10px; background: #191B21; padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ofecha { appearance: none; background: none; border: 0; padding: 2px 0 4px; color: var(--text); font: 700 1rem var(--display); text-transform: uppercase;
+  letter-spacing: .03em; cursor: pointer; display: flex; align-items: baseline; justify-content: space-between; text-align: left; }
+.ofecha:hover, .ofecha:hover .mini { color: var(--accent); }
+.onom { font-size: .78rem; color: var(--muted); font-weight: 600; }
+.odia ul { list-style: none; margin: 0; padding: 0; }
+.odia li { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0 3px 7px; border-left: 3px solid var(--bc); font-size: .78rem; color: var(--muted); }
+.odia li .en { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.odia li .ep { white-space: nowrap; color: var(--dim); font-variant-numeric: tabular-nums; }
+.odia li.rep { background: color-mix(in srgb, var(--gold) 16%, transparent); border-radius: 0 4px 4px 0; }
+.odia li.rep .en { color: var(--gold); font-weight: 600; }
+.repe { display: block; color: var(--gold); font-size: .76rem; font-weight: 600; margin-top: 2px; }

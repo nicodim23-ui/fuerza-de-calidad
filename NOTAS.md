@@ -178,6 +178,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | La pestaña Ejercicios es una tabla (miniatura, nombre, agrupación, tipo, etiquetas, equipamiento, visible) con una fila de agrupaciones con su cantidad, buscador, filtro por tipo o equipamiento y 25 por página. En el celular es una lista. Tocar la miniatura abre el video. La base de la app pasa a 60 ejercicios, con ejemplos de cadera a un pie, potencia, balísticos y lanzamientos. La torta del resumen usa las agrupaciones. |
 | 14-12-2026 | Se suman 4 agrupaciones de movilidad: Movilidad de tobillo, Movilidad de cadera, Movilidad de tórax y Movilidad general (14 en total). Los ejercicios viejos con tipo "Movilidad articular" o "Elongación" van a Movilidad general hasta que se editen. La base suma ejercicios de cada una (67 en total). |
 | 14-12-2026 | Se suman las agrupaciones Flexibilidad y Automasajes (16 en total), el tipo "Autoliberación" y el equipamiento "Pelota de masaje". Los estiramientos de la base pasan a Flexibilidad; los ejercicios viejos con tipo "Elongación" también. La base suma estiramientos y autoliberación con rodillo y pelota. |
+| 14-12-2026 | En la vista Día, al costado se ve "El resto de la semana": una tira de lunes a domingo (con punto en los días que tienen sesión) y, en chiquito, los ejercicios de los otros días de esa semana, para no repetir. Los ejercicios que coinciden con el día que se edita (mismo nombre) se marcan en dorado en los dos lados, con "↻ También el mié 16". |
 
 ## 11. Estado de la app
 

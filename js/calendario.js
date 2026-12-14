@@ -287,8 +287,45 @@ export async function viewCalendario(p1 = '', p2 = '') {
   const delDia = () => visibles(ses.filter(s => s.fecha === S.ref));
   const ejsDelDia = () => delDia().flatMap(s => (s.rutina?.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map((e, ei) => ({ s, bi, ei, e }))));
 
+  // Los otros días de la misma semana (lunes a domingo) que tienen sesiones, para no repetir ejercicios.
+  const nombreN = e => (e.nombre || '').trim().toLowerCase();
+  function otrosDias() {
+    const ini = lunesDe(S.ref), dias = [];
+    for (let k = 0; k < 7; k++) {
+      const f = addDays(ini, k); if (f === S.ref) continue;
+      const lista = visibles(ses.filter(s => s.fecha === f)); if (lista.length) dias.push({ fecha: f, lista });
+    }
+    return dias;
+  }
+  // Nombre del ejercicio → días de la semana en que también aparece.
+  function repetidos() {
+    const m = new Map();
+    otrosDias().forEach(({ fecha, lista }) => lista.forEach(s => (s.rutina?.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => {
+      const k = nombreN(e); if (!k) return; const l = m.get(k) || []; if (!l.includes(fecha)) l.push(fecha); m.set(k, l);
+    }))));
+    return m;
+  }
+  const diaCorto = f => { const x = parseISO(f); return `${DIAS[x.getDay()].slice(0, 3)} ${x.getDate()}`; };
+
+  function semanaHtml() {
+    const dias = otrosDias(), hoyN = new Set(delDia().flatMap(s => (s.rutina?.bloques || []).flatMap(b => (b.ejercicios || []).map(nombreN))));
+    const ini = lunesDe(S.ref);
+    const tira = Array.from({ length: 7 }, (_, k) => { const f = addDays(ini, k), n = visibles(ses.filter(s => s.fecha === f)).length;
+      return `<button type="button" class="tdia${f === S.ref ? ' actual' : ''}${n ? ' con' : ''}" data-dia="${f}" aria-label="${C.esc(cap(fechaLarga(f)))}${n ? `, ${n} ${n === 1 ? 'sesión' : 'sesiones'}` : ', libre'}"${f === S.ref ? ' aria-current="date"' : ''}>${DOW[k].slice(0, 2)}<b>${parseISO(f).getDate()}</b></button>`; }).join('');
+    const nRep = dias.reduce((a, { lista }) => a + lista.reduce((b, s) => b + (s.rutina?.bloques || []).reduce((c, bl) => c + (bl.ejercicios || []).filter(e => hoyN.has(nombreN(e))).length, 0), 0), 0);
+    return `<div class="histop"><h3>El resto de la semana</h3></div>
+      <div class="tira">${tira}</div>
+      ${dias.length ? `${nRep ? `<p class="aviso">⚠ ${nRep} ${nRep === 1 ? 'ejercicio se repite' : 'ejercicios se repiten'} con este día (marcados en dorado).</p>` : '<p class="hint">Ningún ejercicio de este día se repite en el resto de la semana.</p>'}
+        <div class="otros">${dias.map(({ fecha, lista }) => `<section class="odia">
+          <button type="button" class="ofecha" data-dia="${fecha}">${C.esc(cap(diaCorto(fecha)))}<span class="mini">Abrir ›</span></button>
+          ${lista.map(s => `${lista.length > 1 || s.rutina?.nombre ? `<p class="onom">${C.esc(s.rutina?.nombre || 'Sesión')}</p>` : ''}
+            <ul>${(s.rutina?.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map(e => `<li style="--bc:${colorB(bi)}" class="${hoyN.has(nombreN(e)) ? 'rep' : ''}"><span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(presc(e))}</span></li>`)).join('') || '<li><span class="en">Sin ejercicios</span></li>'}</ul>`).join('')}
+        </section>`).join('')}</div>`
+      : '<p class="hint">No hay otros días con sesiones esta semana.</p>'}`;
+  }
+
   function sesionEditorHtml(s) {
-    const r = s.rutina || {}, bloques = r.bloques || [], k = C.esc(s.key), lista = ejsDelDia();
+    const r = s.rutina || {}, bloques = r.bloques || [], k = C.esc(s.key), lista = ejsDelDia(), reps = repetidos();
     const selActual = lista[Math.min(S.sel, lista.length - 1)];
     return `<section class="panel dses">
       <div class="dstop"><i class="est ${(ESTADOS[s.estado] || ESTADOS.pendiente)[1]}" aria-hidden="true"></i>
@@ -300,7 +337,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
           <summary><b>Bloque ${bi + 1}</b><span class="bnom">${C.esc(b.nombre || '')}</span><span class="mini">${ejs.length} ej.</span></summary>
           <ol class="dejs">${ejs.map((e, ei) => `<li class="dej${selActual && selActual.s === s && selActual.bi === bi && selActual.ei === ei ? ' sel' : ''}${e.junto ? ' junto' : ''}">
               ${miniatura(e, `${id}|${ei}`)}<button type="button" class="dejbtn" data-ej="${id}|${ei}"><span class="grow"><span class="en">${C.esc(e.nombre || 'Sin nombre')}</span>
-                <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span></span></button>
+                <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span>${reps.get(nombreN(e)) ? `<span class="repe">↻ También el ${C.esc(reps.get(nombreN(e)).map(diaCorto).join(' y el '))}</span>` : ''}</span></button>
               <span class="dejmov"><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|-1" aria-label="Subir ${C.esc(e.nombre)}" ${ei ? '' : 'disabled'}>↑</button><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|1" aria-label="Bajar ${C.esc(e.nombre)}" ${ei < ejs.length - 1 ? '' : 'disabled'}>↓</button></span>
             </li>`).join('') || '<li class="hint">Sin ejercicios todavía.</li>'}</ol>
           <div class="bacc">
@@ -374,7 +411,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
           <button class="btn small" type="button" data-bib="${S.ref}">Desde la biblioteca</button>
           ${esGrupo ? '' : `<a class="btn small" href="#/sesion/${A}/${S.ref}/nueva">Armar en planilla</a>`}</div>
       </div>
-      <div class="dcol panel dhist">${historialHtml()}</div>
+      <div class="dcol dmid"><div class="panel dsem">${semanaHtml()}</div><div class="panel dhist">${historialHtml()}</div></div>
       <div class="dcol panel dres">${resumenHtml()}</div>
     </div>`;
   }
@@ -635,7 +672,12 @@ export async function viewCalendario(p1 = '', p2 = '') {
       if (ds.sest) { const s = sesion(ds.sest); if (s) hacer(null, () => accActualizar(s, { estado: t.value }, 'Cambiar estado'), `Marcada como ${ESTADOS[t.value][0].toLowerCase()}`); return; }
       if (ds.snom) return editarRutina(ds.snom, 'Cambiar nombre', r => { r.nombre = t.value.trim(); });
       if (ds.bnom) { const [k, bi] = ds.bnom.split('|'); return editarRutina(k, 'Cambiar nombre del bloque', r => { r.bloques[Number(bi)].nombre = t.value.trim(); }); }
-      if ((t.id === 'e-nom' || t.id === 'e-vid') && hoja?.tipo === 'ej') { leerHojaEj(); hoja.verVideo = true; return render(); }
+      if ((t.id === 'e-nom' || t.id === 'e-vid') && hoja?.tipo === 'ej') {
+        // Solo se actualiza la vista previa del video: redibujar toda la hoja haría perder el toque en "Guardar".
+        leerHojaEj(); const v = videoDe(hoja.t), prev = C.$('#e-prev');
+        if (prev) prev.innerHTML = v ? `<details class="vid" open><summary>▶ Ver video${hoja.t.video ? '' : ' (de la biblioteca)'}</summary>${Bib.videoHtml(v, hoja.t.nombre)}</details>` : '<p class="hint">Este ejercicio todavía no tiene video.</p>';
+        return;
+      }
       if (t.id === 'h-rut') { hoja.rutinaId = t.value; return render(); }
       if (t.id === 'h-rep') hoja.rep = Number(t.value);
       if (t.id === 'h-fecha') hoja.destino = t.value;
