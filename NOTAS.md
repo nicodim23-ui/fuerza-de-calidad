@@ -179,6 +179,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Se suman 4 agrupaciones de movilidad: Movilidad de tobillo, Movilidad de cadera, Movilidad de tórax y Movilidad general (14 en total). Los ejercicios viejos con tipo "Movilidad articular" o "Elongación" van a Movilidad general hasta que se editen. La base suma ejercicios de cada una (67 en total). |
 | 14-12-2026 | Se suman las agrupaciones Flexibilidad y Automasajes (16 en total), el tipo "Autoliberación" y el equipamiento "Pelota de masaje". Los estiramientos de la base pasan a Flexibilidad; los ejercicios viejos con tipo "Elongación" también. La base suma estiramientos y autoliberación con rodillo y pelota. |
 | 14-12-2026 | En la vista Día, al costado se ve "El resto de la semana": una tira de lunes a domingo (con punto en los días que tienen sesión) y, en chiquito, los ejercicios de los otros días de esa semana, para no repetir. Los ejercicios que coinciden con el día que se edita (mismo nombre) se marcan en dorado en los dos lados, con "↻ También el mié 16". |
+| 14-12-2026 | "El resto de la semana" también aparece en la planilla de una sesión del calendario ("Editar en planilla" y "+ Nueva"): a la derecha en la compu y arriba en el celular. Se actualiza mientras se escribe, y los ejercicios repetidos se marcan en dorado en la planilla. |
 
 ## 11. Estado de la app
 

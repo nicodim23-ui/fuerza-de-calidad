@@ -868,7 +868,7 @@ const DIAS_L = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes',
 const fechaLargaB = iso => { const d = parseISO(iso); return `${DIAS_L[d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]}`; };
 
 export async function viewSesion(alumnoId, fechaIso, asigId) {
-  C.setNav('calendario'); C.view.className = 'view';
+  C.setNav('calendario'); C.view.className = 'view wide';
   const volverHref = `#/calendario/${encodeURIComponent(alumnoId)}`, volver = back(volverHref, 'Calendario');
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaIso || '')) { C.view.innerHTML = volver + `<div class="empty"><p>Fecha no válida.</p></div>`; return; }
@@ -883,10 +883,38 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
   todas.forEach(t => (t.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { if (e.nombre && !conocidos.has(e.nombre.toLowerCase())) { conocidos.add(e.nombre.toLowerCase()); apoyo.ejLib.push({ id: '', nombre: e.nombre }); } })));
   let repetir = 1, aBiblioteca = false;
   const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div><div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
-  const estado = { ...apoyo, bloques: r.bloques, unico: false, semanas: 1, hoja: null, onCambio: () => { const e = C.$('#s-res'); if (e) e.innerHTML = resumenHtml(); } };
+  // El resto de la semana (lunes a domingo) de este alumno, al costado, para no repetir ejercicios.
+  const lunes = lunesDe(fechaIso), domingo = addDays(lunes, 6), nN = t => String(t || '').trim().toLowerCase();
+  const otras = asigs.filter(x => x.fecha >= lunes && x.fecha <= domingo && x.fecha !== fechaIso).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const diaC = iso => { const d = parseISO(iso); return `${DIAS_L[d.getDay()].slice(0, 3).toLowerCase()} ${d.getDate()}`; };
+  const COLB = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#BABCBD'];
+  const enOtros = () => { const m = new Map(); otras.forEach(x => (x.rutina?.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { const k = nN(e.nombre); if (!k) return; const l = m.get(k) || []; if (!l.includes(x.fecha)) l.push(x.fecha); m.set(k, l); }))); return m; };
+  const repes = enOtros();
+  const semanaHtml = () => {
+    const actuales = new Set(r.bloques.flatMap(b => (b.ejercicios || []).map(e => nN(e.nombre))).filter(Boolean));
+    let n = 0;
+    const dias = [...new Set(otras.map(x => x.fecha))].map(f => `<section class="odia"><p class="ofecha">${C.esc(diaC(f))}</p>
+      ${otras.filter(x => x.fecha === f).map(x => `<p class="onom">${C.esc(x.rutina?.nombre || 'Sesión')}</p><ul>${(x.rutina?.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map(e => {
+        const rep = actuales.has(nN(e.nombre)); if (rep) n++;
+        return `<li style="--bc:${COLB[bi % COLB.length]}" class="${rep ? 'rep' : ''}"><span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(e.series !== '' && !isNaN(Number(e.series)) ? `${e.series}×${e.reps ?? ''}` : [e.series, e.reps].filter(Boolean).join(' '))}</span></li>`;
+      })).join('') || '<li><span class="en">Sin ejercicios</span></li>'}</ul>`).join('')}</section>`).join('');
+    return `<h3>El resto de la semana</h3>
+      ${otras.length ? `${n ? `<p class="aviso">⚠ ${n === 1 ? 'Un ejercicio se repite' : `${n} ejercicios se repiten`} con este día (en dorado).</p>` : '<p class="hint">Ningún ejercicio de este día se repite en la semana.</p>'}<div class="otros">${dias}</div>`
+        : '<p class="hint">No hay otras sesiones esta semana.</p>'}`;
+  };
+  // Marca en dorado, en la planilla, los ejercicios que ya están otro día de la semana.
+  const marcar = () => C.view.querySelectorAll('input.ejnom').forEach(i => {
+    const d = repes.get(nN(i.value)); i.classList.toggle('rep', !!d); i.title = d ? `También el ${d.map(diaC).join(' y el ')}` : '';
+  });
+  const estado = { ...apoyo, bloques: r.bloques, unico: false, semanas: 1, hoja: null, onCambio: () => {
+    const e = C.$('#s-res'); if (e) e.innerHTML = resumenHtml();
+    const w = C.$('#s-sem'); if (w) w.innerHTML = semanaHtml();
+    marcar();
+  } };
 
   function render(foco) {
     C.view.innerHTML = volver + C.head(fechaLargaB(fechaIso), alumno.nombre) + `
+      <div class="sesgrid"><aside class="panel dsem ssem" id="s-sem" aria-live="polite">${semanaHtml()}</aside>
       <form class="form" id="f-ses" novalidate>
         <section class="panel">
           <div class="field"><label for="s-nombre">Nombre de la sesión</label><input id="s-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
@@ -898,12 +926,13 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
         <p class="error" id="s-err" hidden></p>
         <button class="btn primary block" type="submit">${nueva ? 'Guardar sesión' : 'Guardar cambios'}</button>
         ${nueva ? '' : `<p class="hint">Los cambios son solo para esta sesión de ${C.esc(alumno.nombre)}; la rutina de la biblioteca no cambia.</p><button class="btn ghost block" type="button" id="s-del">Quitar sesión</button>`}
-      </form>`;
+      </form></div>`;
     const f = C.$('#f-ses');
     C.$('#s-nombre').oninput = ev => { r.nombre = ev.target.value; };
     C.$('#s-lib').onchange = ev => { aBiblioteca = ev.target.checked; };
     const rep = C.$('#s-rep'); if (rep) rep.onchange = ev => { repetir = Number(ev.target.value); };
     conectarEditor(f, estado, render);
+    marcar();
     f.onsubmit = ev => {
       ev.preventDefault();
       const err = C.$('#s-err'), fail = t => { err.textContent = t; err.hidden = false; };
