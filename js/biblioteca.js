@@ -189,7 +189,7 @@ export function resumenRutina(r) {
   return { series, reps: Math.round(reps), minutos: Math.round(seg / 60), ejercicios, bloques: (r.bloques || []).length,
     rpe: rpes.length ? Math.round(rpes.reduce((a, b) => a + b, 0) / rpes.length * 10) / 10 : null };
 }
-const prescripcion = e => {
+export const prescripcion = e => {
   const base = e.filas?.length ? e.filas.map(f => f.reps + (f.carga ? ` (${f.carga})` : '')).join(' / ') : (e.series === '' || isNaN(Number(e.series))) ? [e.series, e.reps].filter(x => x !== '' && x != null).join(' · ') : `${e.series}×${e.reps}`;
   const extra = [e.filas?.length ? '' : e.carga, e.pct && `${e.pct}%`, e.rpe && `RPE ${e.rpe}`, e.rir && `RIR ${e.rir}`,
     e.tempo && `tempo ${e.tempo}`, e.porLado && 'por lado', e.descanso && `pausa ${e.descanso}s`].filter(Boolean);

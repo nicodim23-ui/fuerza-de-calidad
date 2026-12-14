@@ -72,7 +72,9 @@ Solo tres partes. Todo lo demás queda para después.
 - `entrenadores`: nombre, email.
 - `alumnos`: datos personales, objetivo, implementos, notas.
 - `vinculos`: une alumno y entrenador (un alumno puede tener varios entrenadores).
-- `invitaciones`: link generado por el entrenador, mail del alumno, estado (enviada / aceptada).
+- `invitaciones`: el id del documento es el código del link. Guarda alumno, nombre del alumno y del entrenador, mail (opcional), estado (enviada / aceptada) y quién la aceptó.
+- En `alumnos`: `invitacionToken` (link vigente), `alumnoUid` y `cuentaEmail` (cuando el alumno ya tiene cuenta).
+- En `usuarios`: `rol` (entrenador o alumno) y, para los alumnos, `alumnoId`.
 - `lesiones`: alumno, tipo, zona, fechas, condición, comentario.
 - `ejercicios`: entrenador que lo cargó, `entrenadores` con quienes se comparte, nombre, categorías, tipo, equipamiento, etiquetas, video, indicaciones, visible.
 - `plantillas`: plantillas de series (series con reps y lo que se quiera controlar: carga, %, RPE, RIR, velocidad, tempo, tiempo, distancia).
@@ -180,6 +182,9 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Se suman las agrupaciones Flexibilidad y Automasajes (16 en total), el tipo "Autoliberación" y el equipamiento "Pelota de masaje". Los estiramientos de la base pasan a Flexibilidad; los ejercicios viejos con tipo "Elongación" también. La base suma estiramientos y autoliberación con rodillo y pelota. |
 | 14-12-2026 | En la vista Día, al costado se ve "El resto de la semana": una tira de lunes a domingo (con punto en los días que tienen sesión) y, en chiquito, los ejercicios de los otros días de esa semana, para no repetir. Los ejercicios que coinciden con el día que se edita (mismo nombre) se marcan en dorado en los dos lados, con "↻ También el mié 16". |
 | 14-12-2026 | "El resto de la semana" también aparece en la planilla de una sesión del calendario ("Editar en planilla" y "+ Nueva"): a la derecha en la compu y arriba en el celular. Se actualiza mientras se escribe, y los ejercicios repetidos se marcan en dorado en la planilla. |
+| 14-12-2026 | Invitación del alumno: en la ficha, pestaña "Cuenta", el entrenador crea un link y lo copia o lo manda por WhatsApp o mail. El alumno lo abre, crea su cuenta con mail y contraseña (o ingresa con una de alumno que ya tenga) y queda unido a su ficha. Generar un link nuevo invalida el anterior; un link sirve una sola vez. El entrenador le puede quitar el acceso. |
+| 14-12-2026 | Una cuenta de entrenador no puede aceptar una invitación: el alumno tiene que usar otro mail. Las cuentas de alumno no entran al directorio de mails, así nadie las suma como entrenador. |
+| 14-12-2026 | Primera pantalla del alumno ("Mis rutinas"): la sesión de hoy con sus bloques y ejercicios (tocar la miniatura abre el video) y los próximos 7 días. Sin barra de secciones. El reporte y el wellness siguen pendientes. |
 
 ## 11. Estado de la app
 
@@ -192,7 +197,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Compartir alumno con otro entrenador (pestaña Entrenadores de la ficha) | Hecha |
 | Elegir con quién compartir al crear un alumno | Hecha |
 | Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |
-| Invitación al alumno por link | Pendiente |
+| Invitación al alumno por link (ficha → Cuenta) | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 | Biblioteca: rutinas por bloques con resumen (series, reps y tiempo) | Hecha |
 | Rutinas en formato planilla, por semanas, con ejercicios unidos | Hecha (03-12-2026) |
 | Biblioteca completa: ejercicios, plantillas, bloques, rutinas con detalle y gráfico, programas, cuestionarios y hábitos (`js/biblioteca.js`) | Hecha. Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
@@ -201,13 +206,15 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Panel de calendario por alumno: semana/mes, sesiones por día, crear, editar, copiar y quitar (14-12-2026) | Hecha |
 | Calendario: vista Día con historial y resumen, editor por serie, filtro por estado, deshacer/rehacer, grupos y equipos (`js/calendario.js`) | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola para que funcionen los grupos |
 | Rutinas de hoy en Inicio | Hecha |
-| Lado del alumno: rutina del día, reporte y wellness | Pendiente |
+| Lado del alumno: ver sus rutinas (hoy y próximos 7 días) | Hecha (14-12-2026) |
+| Lado del alumno: reporte y wellness | Pendiente |
 
 **Archivos**
 - `index.html`: la página de la app.
 - `css/app.css`: colores y estilos.
 - `js/app.js`: las pantallas (ingreso, inicio, alumnos, perfil) y las rutas.
 - `js/calendario.js`: el calendario de alumnos, grupos y equipos (día, semana y mes).
+- `js/alumno.js`: el lado del alumno (invitación para crear la cuenta y su pantalla de rutinas).
 - `js/biblioteca.js`: todas las pantallas de la biblioteca.
 - `js/store.js`: guardado de datos (modo de prueba o Firebase).
 - `js/firebase-config.js`: configuración de Firebase.

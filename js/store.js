@@ -16,6 +16,7 @@ function localStore() {
     if (!mem.rutinas) mem.rutinas = seedRutinas();
     if (!mem.asignaciones) mem.asignaciones = {};
     if (!mem.lib) mem.lib = {};
+    if (!mem.invitaciones) mem.invitaciones = {};
     for (const c of LIB) if (!mem.lib[c]) mem.lib[c] = seedLib(c);
     return mem;
   };
@@ -28,6 +29,23 @@ function localStore() {
     async signIn() { throw new Error('Falta conectar Firebase para ingresar con cuenta.'); },
     async signUp() { throw new Error('Falta conectar Firebase para crear cuentas.'); },
     async signOut() { load().user = null; save(); listener(null); },
+    // Invitaciones: en modo de prueba, aceptar una cambia a "ver como ese alumno" en este dispositivo.
+    async crearInvitacion(a, email) {
+      load(); const token = uid() + uid();
+      if (a.invitacionToken) delete mem.invitaciones[a.invitacionToken];
+      mem.invitaciones[token] = { alumnoId: a.id, alumnoNombre: a.nombre, email: email || '', entrenador: 'prueba', entrenadorNombre: mem.user?.name || 'Tu entrenador', estado: 'enviada' };
+      const x = mem.alumnos.find(y => y.id === a.id); if (x) { x.invitacionToken = token; x.invitacionFecha = new Date().toISOString().slice(0, 10); }
+      save(); return token;
+    },
+    async getInvitacion(token) { const i = load().invitaciones[token]; return i ? { token, ...i } : null; },
+    async aceptarInvitacion(token, { nombre, email }) {
+      load(); const i = mem.invitaciones[token]; if (!i || i.estado !== 'enviada') throw new Error('Este link ya no es válido.');
+      const u = { uid: 'alumno-' + i.alumnoId, name: nombre || i.alumnoNombre, email: email || '', rol: 'alumno', alumnoId: i.alumnoId };
+      Object.assign(i, { estado: 'aceptada', aceptadaPor: u.uid });
+      const x = mem.alumnos.find(y => y.id === i.alumnoId); if (x) { x.alumnoUid = u.uid; x.cuentaEmail = u.email; }
+      mem.user = u; save(); listener(u); return u;
+    },
+    async quitarCuenta(id) { const x = load().alumnos.find(y => y.id === id); if (x) { delete x.alumnoUid; delete x.cuentaEmail; } save(); },
     async listAlumnos() { return [...load().alumnos].sort(byName); },
     async getAlumno(id) { return load().alumnos.find(a => a.id === id) || null; },
     async saveAlumno(a) {
@@ -156,19 +174,27 @@ async function firebaseStore() {
   const mapUser = u => ({ uid: u.uid, name: u.displayName || u.email, email: u.email });
   // Guarda el perfil y el "directorio" por mail, para que otro entrenador pueda encontrarlo
   // al compartir un alumno. Se repite en cada ingreso para cubrir cuentas creadas antes.
-  const ensureProfile = async u => {
+  // Los alumnos (rol "alumno") no entran al directorio de mails: así nadie los suma como entrenador.
+  const ensureProfile = async (u, perfil) => {
     try {
+      if (perfil?.rol === 'alumno') return;
       const nombre = u.displayName || u.email;
       await F.setDoc(F.doc(db, 'usuarios', u.uid), { nombre, email: u.email, rol: 'entrenador' }, { merge: true });
       if (u.email) await F.setDoc(F.doc(db, 'emails', u.email.toLowerCase()), { uid: u.uid, nombre }, { merge: true });
     } catch (e) { console.warn('No se pudo actualizar el perfil', e); }
   };
-  let authCb = () => {};
+  const leerPerfil = async u => { try { const d = await F.getDoc(F.doc(db, 'usuarios', u.uid)); return d.exists() ? d.data() : null; } catch (e) { return null; } };
+  const conRol = (u, perfil) => ({ ...mapUser(u), rol: perfil?.rol === 'alumno' ? 'alumno' : 'entrenador', alumnoId: perfil?.alumnoId || '' });
+  let authCb = () => {}, aceptando = false;
   return {
     demo: false,
     onAuth(cb) {
       authCb = cb;
-      A.onAuthStateChanged(auth, u => { if (u) ensureProfile(u); cb(u ? mapUser(u) : null); });
+      A.onAuthStateChanged(auth, async u => {
+        if (aceptando) return; // mientras se acepta una invitación, avisa aceptarInvitacion al terminar
+        if (!u) return cb(null);
+        const perfil = await leerPerfil(u); ensureProfile(u, perfil); cb(conRol(u, perfil));
+      });
     },
     signIn: wrap((email, pass) => A.signInWithEmailAndPassword(auth, email, pass)),
     signUp: wrap(async (name, email, pass) => {
@@ -176,7 +202,7 @@ async function firebaseStore() {
       await A.updateProfile(c.user, { displayName: name });
       await auth.currentUser.reload();
       await ensureProfile(auth.currentUser);
-      authCb(mapUser(auth.currentUser)); // para que se vea el nombre recién cargado
+      authCb(conRol(auth.currentUser, { rol: 'entrenador' })); // para que se vea el nombre recién cargado
     }),
     signOut: wrap(() => A.signOut(auth)),
     listAlumnos: wrap(async () => {
@@ -297,7 +323,45 @@ async function firebaseStore() {
       await F.setDoc(F.doc(db, col, id), data, { merge: true });
       return x;
     }),
-    deleteLib: wrap((col, id) => F.deleteDoc(F.doc(db, col, id)))
+    deleteLib: wrap((col, id) => F.deleteDoc(F.doc(db, col, id))),
+    // Invitación del alumno: el link lleva el id del documento (token), que no se puede adivinar.
+    crearInvitacion: wrap(async (a, email) => {
+      const m = me();
+      const ref = await F.addDoc(F.collection(db, 'invitaciones'), { alumnoId: a.id, alumnoNombre: a.nombre, email: email || '',
+        entrenador: m.uid, entrenadorNombre: m.displayName || m.email, estado: 'enviada', creado: F.serverTimestamp() });
+      if (a.invitacionToken) { try { await F.deleteDoc(F.doc(db, 'invitaciones', a.invitacionToken)); } catch (e) { /* la puede haber creado otro entrenador */ } }
+      await F.updateDoc(F.doc(db, 'alumnos', a.id), { invitacionToken: ref.id, invitacionFecha: new Date().toISOString().slice(0, 10) });
+      return ref.id;
+    }),
+    getInvitacion: wrap(async token => {
+      const d = await F.getDoc(F.doc(db, 'invitaciones', token));
+      return d.exists() ? { token, ...d.data() } : null;
+    }),
+    // Crea la cuenta (o ingresa con una que ya existe) y la une a la ficha del alumno.
+    aceptarInvitacion: async (token, { nombre, email, pass, existente }) => {
+      aceptando = true;
+      try {
+        let u;
+        if (auth.currentUser && !email) u = auth.currentUser;
+        else if (existente) u = (await A.signInWithEmailAndPassword(auth, email, pass)).user;
+        else { u = (await A.createUserWithEmailAndPassword(auth, email, pass)).user; await A.updateProfile(u, { displayName: nombre }); }
+        const perfil = await leerPerfil(u);
+        if (perfil?.rol === 'entrenador') { aceptando = false; await A.signOut(auth); throw Object.assign(new Error('Ese mail es de una cuenta de entrenador. Usá otro mail para tu cuenta de alumno.'), { code: 'propio' }); }
+        const inv = await F.getDoc(F.doc(db, 'invitaciones', token));
+        if (!inv.exists() || inv.data().estado !== 'enviada') throw Object.assign(new Error('Este link ya se usó o ya no es válido. Pedile uno nuevo a tu entrenador.'), { code: 'propio' });
+        const alumnoId = inv.data().alumnoId;
+        await F.updateDoc(F.doc(db, 'invitaciones', token), { estado: 'aceptada', aceptadaPor: u.uid, aceptada: F.serverTimestamp() });
+        await F.updateDoc(F.doc(db, 'alumnos', alumnoId), { alumnoUid: u.uid, cuentaEmail: u.email });
+        await F.setDoc(F.doc(db, 'usuarios', u.uid), { nombre: u.displayName || nombre || u.email, email: u.email, rol: 'alumno', alumnoId }, { merge: true });
+        const usuario = { ...mapUser(u), name: u.displayName || nombre || u.email, rol: 'alumno', alumnoId };
+        aceptando = false; authCb(usuario); return usuario;
+      } catch (e) {
+        aceptando = false; console.error(e);
+        if (auth.currentUser) authCb(conRol(auth.currentUser, await leerPerfil(auth.currentUser)));
+        throw e.code === 'propio' ? e : new Error(msg(e));
+      }
+    },
+    quitarCuenta: wrap(id => F.updateDoc(F.doc(db, 'alumnos', id), { alumnoUid: F.deleteField(), cuentaEmail: F.deleteField() }))
   };
 }
 

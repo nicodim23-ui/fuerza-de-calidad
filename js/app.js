@@ -1,6 +1,7 @@
 import { createStore, uid } from './store.js';
 import * as Bib from './biblioteca.js';
 import * as Cal from './calendario.js';
+import * as Al from './alumno.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -65,6 +66,7 @@ function viewLogin(mode = 'ingresar') {
       <p class="error" id="l-err" hidden></p>
       <button class="btn primary block" type="submit">${crear ? 'Crear cuenta' : 'Ingresar'}</button>
       <button class="linkbtn" type="button" id="l-switch">${crear ? 'Ya tengo cuenta' : 'Soy entrenador y no tengo cuenta'}</button>
+      ${crear ? '' : '<p class="hint">¿Sos alumno y todavía no tenés cuenta? Pedile a tu entrenador el link de invitación.</p>'}
     </form>
     ${store.demo ? `<div class="panel"><p class="hint">Todavía no está conectado Firebase, así que no se pueden crear cuentas. Podés recorrer la app en modo de prueba.</p><button class="btn block" id="l-demo" type="button">Entrar en modo de prueba</button></div>` : ''}`;
   $('#l-switch').onclick = () => viewLogin(crear ? 'ingresar' : 'crear');
@@ -229,7 +231,7 @@ async function viewFicha(id) {
   let a = await store.getAlumno(id);
   if (!a) { view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a><div class="empty"><p>No se encontró ese alumno.</p></div>`; return; }
   a.lesiones = a.lesiones || []; a.implementos = a.implementos || [];
-  const TABS = [['datos', 'Datos'], ['objetivo', 'Objetivo'], ['lesiones', 'Lesiones'], ['implementos', 'Implementos'], ['notas', 'Notas'], ['entrenadores', 'Entrenadores']];
+  const TABS = [['datos', 'Datos'], ['objetivo', 'Objetivo'], ['lesiones', 'Lesiones'], ['implementos', 'Implementos'], ['notas', 'Notas'], ['entrenadores', 'Entrenadores'], ['cuenta', 'Cuenta']];
   let editing = null; // lesión en edición
 
   const save = async (next, msg = 'Guardado') => { a = await store.saveAlumno(next); toast(msg); };
@@ -258,6 +260,24 @@ async function viewFicha(id) {
     if (tab === 'implementos') return `<form class="form" id="f-imp"><p class="hint">Marcá lo que tiene disponible para entrenar.</p>
       <div class="chips">${IMPLEMENTOS.map((n, i) => `<label class="chip"><input type="checkbox" id="imp-${i}" value="${esc(n)}" ${a.implementos.includes(n) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>
       <button class="btn primary block" type="submit">Guardar implementos</button></form>`;
+    if (tab === 'cuenta') {
+      const primer = esc((a.nombre || '').split(' ')[0]);
+      if (a.alumnoUid) return `<p><span class="pill ok">Con cuenta</span></p>
+        <p>${primer} ya tiene su cuenta${a.cuentaEmail ? ` con el mail <b>${esc(a.cuentaEmail)}</b>` : ''}. Entra a la app y ve las rutinas que le cargás en el calendario.</p>
+        <button class="btn ghost block" type="button" id="cu-quitar">Quitarle el acceso</button>
+        <p class="hint">Si le quitás el acceso, deja de ver sus rutinas. Para volver a entrar necesita una invitación nueva.</p>`;
+      const link = a.invitacionToken ? Al.linkInvitacion(a.invitacionToken) : '';
+      const msg = `¡Hola ${(a.nombre || '').split(' ')[0]}! Te invité a Fuerza de Calidad para que veas tus rutinas. Creá tu cuenta desde este link: ${link}`;
+      return `<p class="hint">Mandale a ${primer} un link para que cree su cuenta con su mail y una contraseña. Con la cuenta va a ver las rutinas que le cargás en el calendario.</p>
+        ${link ? `<div class="field"><label for="cu-link">Link de invitación${a.invitacionFecha ? ` (creado el ${esc(fecha(a.invitacionFecha))})` : ''}</label><input id="cu-link" readonly value="${esc(link)}"></div>
+          <div class="rowbtns"><button class="btn primary" type="button" id="cu-copiar">Copiar link</button>
+            <a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+            ${a.email ? `<a class="btn" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('Tu cuenta en Fuerza de Calidad')}&body=${encodeURIComponent(msg)}">Enviar por mail</a>` : ''}</div>
+          <p class="hint"><span class="pill gold">Pendiente</span> Todavía no creó su cuenta.</p>
+          <button class="btn ghost block" type="button" id="cu-nuevo">Generar un link nuevo</button>
+          <p class="hint">El link nuevo reemplaza al anterior, que deja de funcionar.</p>`
+        : `<button class="btn primary block" type="button" id="cu-crear">Crear link de invitación</button>`}`;
+    }
     if (tab === 'entrenadores') {
       const info = a.entrenadoresInfo || {};
       const rows = (a.entrenadores || []).map(u => {
@@ -310,6 +330,19 @@ async function viewFicha(id) {
 
   function wire() {
     const on = (sel, fn) => { const f = $(sel); if (f) f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('[type=submit]'), fn); }; };
+    // Cuenta del alumno: invitación por link.
+    [$('#cu-crear'), $('#cu-nuevo')].forEach(b => { if (b) b.onclick = () => busy(b, async () => { await store.crearInvitacion(a, a.email); await reload(); toast('Link de invitación listo'); render(); }); });
+    const cop = $('#cu-copiar');
+    if (cop) cop.onclick = async () => {
+      const inp = $('#cu-link');
+      try { await navigator.clipboard.writeText(inp.value); toast('Link copiado'); }
+      catch (e) { inp.select(); toast('Seleccioné el link: copialo con Copiar'); }
+    };
+    const qu = $('#cu-quitar');
+    if (qu) qu.onclick = () => {
+      if (!qu.dataset.sure) { qu.dataset.sure = '1'; qu.textContent = 'Tocá de nuevo para quitarle el acceso'; return; }
+      busy(qu, async () => { await store.quitarCuenta(a.id); await reload(); toast('Acceso quitado'); render(); });
+    };
     on('#f-datos', async () => { const n = readDatos(a); if (!n.nombre) throw new Error('El nombre no puede quedar vacío.'); await save(n); render(); });
     on('#f-obj', () => save({ ...a, objetivo: $('#o-text').value.trim() }));
     on('#f-notas', () => save({ ...a, notas: $('#n-text').value.trim() }));
@@ -360,8 +393,10 @@ function viewPerfil() {
 
 /* ---------- Rutas ---------- */
 async function route() {
-  if (!user) return viewLogin();
   const [, a, b, c, d] = location.hash.split('/');
+  if (a === 'invitacion' && b) return Al.viewInvitacion(decodeURIComponent(b));
+  if (!user) return viewLogin();
+  if (user.rol === 'alumno') { try { await Al.viewAlumnoHome(); } catch (e) { console.error(e); } window.scrollTo(0, 0); return; }
   const id = b ? decodeURIComponent(b) : '';
   try {
     if (a === 'alumnos' && b === 'nuevo') await viewNuevo();
@@ -393,6 +428,7 @@ async function route() {
     goCalendario: rutinaId => { Cal.preseleccionarRutina(rutinaId); location.hash = '#/calendario'; },
     companeros, getUser: () => user });
   Cal.initCalendario({ store, view, $, esc, head, toast, busy, setNav, demoNotice, uid });
+  Al.initAlumno({ store, view, nav, $, esc, head, toast, busy, demoNotice, hoyISO, getUser: () => user });
   window.addEventListener('hashchange', route);
   store.onAuth(u => { user = u; route(); });
 })();
