@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 03-12-2026 (rutinas en formato planilla)
+> Última actualización: 14-12-2026 (rutinas en formato planilla)
 
 ## 1. Qué es
 
@@ -167,6 +167,9 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 03-12-2026 | Ejercicios "unidos al de arriba" (campo `junto`): superserie, circuito o EMOM. Comparten el casillero de Series, que acepta texto (ej.: "EMOM 2'X6"). |
 | 03-12-2026 | Al asignar una rutina de varias semanas, la semana 1 va en el día elegido y las siguientes cada 7 días; cada asignación guarda la copia con los números de su semana. Los programas usan la semana del programa. |
 | 03-12-2026 | Tocando el número del ejercicio se abre una hoja con subir/bajar, unir, pausa, RPE, RIR, tempo, cada lado, plantilla, comentario, video y quitar. "Series distintas" deja de estar en el editor: se escriben en el casillero (ej.: "10-8-6"). |
+| 14-12-2026 | El Calendario pasa a ser un panel por alumno (vista Semana o Mes): cada día muestra sus sesiones con los ejercicios, series×reps y una marca de color por bloque. Desde cada día: "+ Nueva" (sesión armada ahí, en planilla de 1 semana), "Biblioteca" (asignar una rutina), y en cada sesión Editar, Copiar a otra fecha y Quitar. |
+| 14-12-2026 | Editar una sesión del calendario cambia solo esa sesión del alumno, no la rutina de la biblioteca. Opcional: "Guardarla también como rutina en mi biblioteca". |
+| 14-12-2026 | Colores de los bloques por orden: naranja, verde, azul, dorado, violeta y plateado. En la compu el calendario usa todo el ancho (hasta 1440 px); en el celular es una lista de días. |
 
 ## 11. Estado de la app
 
@@ -185,6 +188,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Biblioteca completa: ejercicios, plantillas, bloques, rutinas con detalle y gráfico, programas, cuestionarios y hábitos (`js/biblioteca.js`) | Hecha. Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 | Cuestionarios y hábitos: que el alumno los complete y reciba avisos | Pendiente (depende del lado del alumno) |
 | Asignar rutinas por día (calendario, con repetición semanal) | Hecha |
+| Panel de calendario por alumno: semana/mes, sesiones por día, crear, editar, copiar y quitar (14-12-2026) | Hecha |
 | Rutinas de hoy en Inicio | Hecha |
 | Lado del alumno: rutina del día, reporte y wellness | Pendiente |
 

@@ -769,6 +769,81 @@ async function editarRutina(id) {
   render();
 }
 
+/* ---------- Sesión de un día (desde el calendario del alumno) ----------
+   Se arma en el mismo formato planilla, con una sola semana. Se guarda como asignación
+   del alumno en esa fecha (la rutina va copiada adentro). */
+const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS_L = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const fechaLargaB = iso => { const d = parseISO(iso); return `${DIAS_L[d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]}`; };
+
+export async function viewSesion(alumnoId, fechaIso, asigId) {
+  C.setNav('calendario'); C.view.className = 'view';
+  const volverHref = `#/calendario/${encodeURIComponent(alumnoId)}`, volver = back(volverHref, 'Calendario');
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaIso || '')) { C.view.innerHTML = volver + `<div class="empty"><p>Fecha no válida.</p></div>`; return; }
+  const [alumno, asigs, apoyo, todas] = await Promise.all([C.store.getAlumno(alumnoId), C.store.listAsignaciones(alumnoId), cargarApoyo(), C.store.listRutinas()]);
+  if (!alumno) { C.view.innerHTML = volver + `<div class="empty"><p>No se encontró ese alumno.</p></div>`; return; }
+  const nueva = asigId === 'nueva', asig = nueva ? null : asigs.find(x => x.id === asigId);
+  if (!nueva && !asig) { C.view.innerHTML = volver + `<div class="empty"><p>No se encontró esa sesión.</p></div>`; return; }
+  const nb = nombre => ({ id: C.uid(), nombre, ejercicios: [nuevoEj()] });
+  const r = nueva ? { nombre: '', bloques: [nb('Entrada en calor'), nb('Desarrollo')] } : limpio(asig.rutina || { nombre: '', bloques: [] });
+  r.bloques = r.bloques || [];
+  const conocidos = new Set(apoyo.ejLib.map(x => x.nombre.toLowerCase()));
+  todas.forEach(t => (t.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { if (e.nombre && !conocidos.has(e.nombre.toLowerCase())) { conocidos.add(e.nombre.toLowerCase()); apoyo.ejLib.push({ id: '', nombre: e.nombre }); } })));
+  let repetir = 1, aBiblioteca = false;
+  const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div><div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
+  const estado = { ...apoyo, bloques: r.bloques, unico: false, semanas: 1, hoja: null, onCambio: () => { const e = C.$('#s-res'); if (e) e.innerHTML = resumenHtml(); } };
+
+  function render(foco) {
+    C.view.innerHTML = volver + C.head(fechaLargaB(fechaIso), alumno.nombre) + `
+      <form class="form" id="f-ses" novalidate>
+        <section class="panel">
+          <div class="field"><label for="s-nombre">Nombre de la sesión</label><input id="s-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
+          ${nueva ? `<div class="field"><label for="s-rep">Repetir</label><select id="s-rep">${[1, 2, 3, 4, 6, 8].map(k => `<option value="${k}" ${k === repetir ? 'selected' : ''}>${k === 1 ? 'Solo este día' : `El mismo día durante ${k} semanas`}</option>`).join('')}</select></div>` : ''}
+          <label class="check"><input type="checkbox" id="s-lib" ${aBiblioteca ? 'checked' : ''}><span>Guardarla también como rutina en mi biblioteca</span></label>
+        </section>
+        <div class="stats three" id="s-res" aria-live="polite">${resumenHtml()}</div>
+        ${editorBloques(estado)}
+        <p class="error" id="s-err" hidden></p>
+        <button class="btn primary block" type="submit">${nueva ? 'Guardar sesión' : 'Guardar cambios'}</button>
+        ${nueva ? '' : `<p class="hint">Los cambios son solo para esta sesión de ${C.esc(alumno.nombre)}; la rutina de la biblioteca no cambia.</p><button class="btn ghost block" type="button" id="s-del">Quitar sesión</button>`}
+      </form>`;
+    const f = C.$('#f-ses');
+    C.$('#s-nombre').oninput = ev => { r.nombre = ev.target.value; };
+    C.$('#s-lib').onchange = ev => { aBiblioteca = ev.target.checked; };
+    const rep = C.$('#s-rep'); if (rep) rep.onchange = ev => { repetir = Number(ev.target.value); };
+    conectarEditor(f, estado, render);
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      const err = C.$('#s-err'), fail = t => { err.textContent = t; err.hidden = false; };
+      const bloques = r.bloques.map(b => ({ ...b, nombre: (b.nombre || '').trim() || 'Bloque', ejercicios: cerrarEjs(b.ejercicios, 1, false) })).filter(b => b.ejercicios.length);
+      if (!bloques.length) return fail('Cargá al menos un ejercicio con nombre.');
+      const nombre = r.nombre.trim() || 'Sesión', copia = limpio({ nombre, bloques });
+      C.busy(f.querySelector('[type=submit]'), async () => {
+        let rutinaId = asig?.rutinaId || '';
+        if (aBiblioteca) {
+          const g = await C.store.saveRutina(limpio({ nombre, descripcion: '', carpeta: '', tags: [], semanas: 1, bloques }));
+          rutinaId = g.id;
+        }
+        if (nueva) {
+          const ya = new Set(asigs.map(x => x.fecha + '|' + (x.rutina?.nombre || '')));
+          const fechas = Array.from({ length: repetir }, (_, k) => addDays(fechaIso, 7 * k)).filter((d, k) => !k || !ya.has(d + '|' + nombre));
+          await C.store.addAsignaciones(alumnoId, fechas.map(fecha => ({ fecha, rutinaId, rutina: copia, estado: 'pendiente' })));
+          C.toast(fechas.length > 1 ? `Sesión cargada en ${fechas.length} días` : 'Sesión guardada');
+        } else {
+          await C.store.updateAsignacion(alumnoId, { ...asig, rutinaId, rutina: copia });
+          C.toast('Sesión guardada');
+        }
+        location.hash = volverHref;
+      });
+    };
+    const del = C.$('#s-del');
+    if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para quitar la sesión', async () => { await C.store.deleteAsignacion(alumnoId, asig.id); C.toast('Sesión quitada'); location.hash = volverHref; });
+    if (foco) { const el = C.$(foco); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
+  }
+  render();
+}
+
 /* ---------- Programa ---------- */
 const DIAS_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 export async function viewPrograma(id) {

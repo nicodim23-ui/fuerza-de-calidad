@@ -328,3 +328,70 @@ button.ejn:active, button.ejn:focus-visible { background: var(--surface-2); }
 #r-res .stat { padding: 8px 10px; display: flex; align-items: baseline; gap: 6px; }
 #r-res .stat b { font-size: 1.4rem; display: inline; }
 #r-res .stat span { font-size: .8rem; }
+
+/* Panel de calendario: una tarjeta por día con sus sesiones.
+   Celular: lista de días. Compu (900 px o más): grilla de 7 columnas. */
+.view.wide { max-width: 1440px; }
+.caltool { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.calal { flex: 1 1 220px; }
+.calnav { display: flex; align-items: center; gap: 6px; flex: 1 1 300px; }
+.calnav h2 { flex: 1; text-align: center; min-width: 0; }
+.calnav .btn.ghost { font-size: 1.3rem; min-width: 44px; min-height: 44px; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: none; }
+.seg button { appearance: none; background: transparent; border: 0; color: var(--muted); font: 600 .92rem var(--body); padding: 10px 16px; min-height: 44px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.legend .sep { margin-left: auto; color: var(--muted); }
+.dows { display: none; }
+.panelcal { display: flex; flex-direction: column; gap: 10px; }
+.dia { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dia.hoy { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.dia.fuera { opacity: .45; }
+.dia.libre { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.dia.libre .diaacc { margin-left: auto; }
+.dia.libre .libretxt { display: none; }
+.dia.libre .dn { color: var(--muted); }
+.diatop { display: flex; align-items: baseline; gap: 8px; }
+.dn { font: 700 1.45rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.dia.hoy .dn { color: var(--gold); }
+.dw { color: var(--muted); font-weight: 600; font-size: .9rem; }
+.libretxt { color: var(--dim); font-size: .9rem; }
+.ses { border: 1px solid var(--line); border-radius: 10px; background: #191B21; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sestop { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.est { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); flex: none; }
+.est.ok { background: var(--ok); }
+.est.bad { background: var(--bad); }
+.sesnom { font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mini { color: var(--dim); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.ejs { text-decoration: none; color: inherit; display: block; border-radius: 6px; }
+.ejs:hover .en { color: var(--accent); }
+.ejs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ejs li { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; padding: 5px 0 5px 9px; border-left: 3px solid var(--bc, var(--line)); border-bottom: 1px solid var(--surface); font-size: .9rem; }
+.ejs li:last-child { border-bottom: 0; }
+.ejs li.junto { margin-left: 8px; }
+.ejs .en { min-width: 0; overflow-wrap: anywhere; }
+.ejs .ep { color: var(--muted); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sesacc, .diaacc { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn.mini { min-height: 36px; padding: 4px 10px; font-size: .82rem; border-radius: 8px; }
+@media (min-width: 900px) {
+  .dows { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; color: var(--dim); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: center; }
+  .panelcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .dia { padding: 8px; gap: 6px; min-height: 150px; }
+  .panelcal.semana .dia { min-height: 360px; }
+  .dia.libre { flex-direction: column; align-items: stretch; }
+  .dia.libre .libretxt { flex: 1; display: grid; place-items: center; }
+  .dia.libre .dn { color: var(--text); }
+  .dia.fuera .dn, .dia.pasado.libre .dn { color: var(--dim); }
+  .sesacc { flex-wrap: nowrap; gap: 4px; opacity: .6; }
+  .ses:hover .sesacc, .ses:focus-within .sesacc { opacity: 1; }
+  .sesacc .btn.mini { padding: 2px 6px; flex: 1; }
+  .dia.libre .diaacc { margin-left: 0; }
+  .dw { display: none; }
+  .dn { font-size: 1.2rem; }
+  .ses { padding: 6px; gap: 4px; }
+  .sesnom { font-size: .85rem; }
+  .ejs li { font-size: .76rem; padding: 3px 0 3px 7px; gap: 6px; }
+  .ejs .ep { font-size: .7rem; }
+  .btn.mini { min-height: 28px; padding: 2px 8px; font-size: .74rem; }
+  .diaacc { opacity: .55; }
+  .dia:hover .diaacc, .dia:focus-within .diaacc { opacity: 1; }
+}

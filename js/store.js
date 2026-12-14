@@ -72,6 +72,10 @@ function localStore() {
       const nuevas = items.map(x => ({ ...x, id: uid(), entrenador: 'prueba' }));
       list.push(...nuevas); save(); return nuevas;
     },
+    async updateAsignacion(alumnoId, x) {
+      load(); const list = mem.asignaciones[alumnoId] || [], i = list.findIndex(y => y.id === x.id);
+      if (i >= 0) list[i] = { ...list[i], ...x }; save(); return x;
+    },
     async deleteAsignacion(alumnoId, id) {
       load(); mem.asignaciones[alumnoId] = (mem.asignaciones[alumnoId] || []).filter(x => x.id !== id); save();
     },
@@ -255,6 +259,11 @@ async function firebaseStore() {
       });
       await batch.commit();
       return nuevas;
+    }),
+    updateAsignacion: wrap(async (alumnoId, x) => {
+      const { id, ...data } = x;
+      await F.setDoc(F.doc(db, 'alumnos', alumnoId, 'asignaciones', id), data, { merge: true });
+      return x;
     }),
     deleteAsignacion: wrap((alumnoId, id) => F.deleteDoc(F.doc(db, 'alumnos', alumnoId, 'asignaciones', id))),
     // Biblioteca: cada entrenador ve y edita solo lo suyo (campo "entrenador").
