@@ -93,7 +93,7 @@ function localStore() {
 }
 
 // Colecciones de la biblioteca de cada entrenador (además de "rutinas").
-export const LIB = ['ejercicios', 'plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos'];
+export const LIB = ['ejercicios', 'plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos', 'grupos'];
 
 function seedLib(col) {
   if (col === 'bloques') return [{ id: 'bej1', ejemplo: true, nombre: 'Activación tren inferior', carpeta: 'Activación', tags: [], entrenador: 'prueba', usos: 0,

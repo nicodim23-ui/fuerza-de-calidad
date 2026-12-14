@@ -76,7 +76,7 @@ const parseISO = iso => { const [y, m, d] = iso.split('-').map(Number); return n
 const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
 const lunesDe = iso => { const d = parseISO(iso); return addDays(iso, -((d.getDay() + 6) % 7)); };
 function ytId(url) { const m = String(url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
-function thumb(e) {
+export function thumb(e) {
   const id = ytId(e.video);
   return id ? `<img class="thumb" src="https://img.youtube.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy">`
     : `<span class="thumb ph" aria-hidden="true">${C.esc((e.nombre || '?')[0].toUpperCase())}</span>`;
@@ -617,7 +617,7 @@ function conectarEditor(f, estado, render) {
   f.addEventListener('keydown', ev => { if (ev.key === 'Escape' && estado.hoja) { estado.hoja = null; redibujar(); } });
 }
 
-async function cargarApoyo() {
+export async function cargarApoyo() {
   const [propios, plantillas, bloquesLib] = await Promise.all([C.store.listLib('ejercicios'), C.store.listLib('plantillas'), C.store.listLib('bloques')]);
   const nombresPropios = new Set(propios.map(x => x.nombre.toLowerCase()));
   return { ejLib: [...propios, ...BASE.filter(b => !nombresPropios.has(b.nombre.toLowerCase()))], plantillas, bloquesLib };
@@ -667,11 +667,11 @@ export async function viewBloque(id) {
 }
 
 /* ---------- Rutina: detalle ---------- */
-function categoriaDe(e, ejLib) {
+export function categoriaDe(e, ejLib) {
   const lib = ejLib.find(x => x.id === e.ejercicioId) || ejLib.find(x => x.nombre.toLowerCase() === (e.nombre || '').toLowerCase());
   return lib?.categorias?.[0] || 'Sin categoría';
 }
-function torta(conteo) {
+export function torta(conteo) {
   const total = Object.values(conteo).reduce((a, b) => a + b, 0) || 1;
   let acc = 0;
   const partes = Object.entries(conteo).sort((a, b) => b[1] - a[1]);

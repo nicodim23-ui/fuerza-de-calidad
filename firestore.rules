@@ -51,16 +51,16 @@ service cloud.firestore {
                     && resource.data.entrenador == request.auth.uid;
     }
 
-    // Resto de la biblioteca (plantillas de series, bloques, programas,
-    // cuestionarios y combos de hábitos): cada entrenador ve y edita solo lo suyo.
+    // Resto de la biblioteca (plantillas de series, bloques, programas, cuestionarios,
+    // combos de hábitos y grupos o equipos de alumnos): cada entrenador ve y edita solo lo suyo.
     match /{coleccion}/{id} {
-      allow create: if coleccion in ['plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
+      allow create: if coleccion in ['plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos', 'grupos']
                     && request.auth != null
                     && request.resource.data.entrenador == request.auth.uid;
-      allow read, delete: if coleccion in ['plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
+      allow read, delete: if coleccion in ['plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos', 'grupos']
                     && request.auth != null
                     && resource.data.entrenador == request.auth.uid;
-      allow update: if coleccion in ['plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos']
+      allow update: if coleccion in ['plantillas', 'bloques', 'programas', 'cuestionarios', 'habitos', 'grupos']
                     && request.auth != null
                     && resource.data.entrenador == request.auth.uid
                     && request.resource.data.entrenador == request.auth.uid;

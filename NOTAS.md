@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 14-12-2026 (rutinas en formato planilla)
+> Última actualización: 14-12-2026 (calendario con vista Día, grupos y equipos)
 
 ## 1. Qué es
 
@@ -90,7 +90,6 @@ Solo tres partes. Todo lo demás queda para después.
 
 - Programas por semanas y mesociclos.
 - Estadísticas y gráficos avanzados, exportar.
-- Grupos y equipos.
 - Chat entre entrenador y alumno.
 - Cuestionarios a medida y hábitos.
 - Generación de rutinas con IA.
@@ -170,6 +169,10 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | El Calendario pasa a ser un panel por alumno (vista Semana o Mes): cada día muestra sus sesiones con los ejercicios, series×reps y una marca de color por bloque. Desde cada día: "+ Nueva" (sesión armada ahí, en planilla de 1 semana), "Biblioteca" (asignar una rutina), y en cada sesión Editar, Copiar a otra fecha y Quitar. |
 | 14-12-2026 | Editar una sesión del calendario cambia solo esa sesión del alumno, no la rutina de la biblioteca. Opcional: "Guardarla también como rutina en mi biblioteca". |
 | 14-12-2026 | Colores de los bloques por orden: naranja, verde, azul, dorado, violeta y plateado. En la compu el calendario usa todo el ancho (hasta 1440 px); en el celular es una lista de días. |
+| 14-12-2026 | El calendario suma la vista Día: a la izquierda las sesiones con sus bloques plegables (ejercicios que se suben y bajan, bloques que se suman, mueven y quitan); al medio el historial del ejercicio elegido en ese alumno o grupo; a la derecha el resumen: series, reps y volumen (kg × reps) contra el mismo día de la semana anterior, carga planificada de la semana (minutos × RPE) contra la semana pasada, distribución por categoría y series por bloque. Los cambios del día se guardan solos. |
+| 14-12-2026 | Editor de ejercicio por serie (S1, S2…): reps, KG, RPE, RIR y tempo en cada serie, más pausa, cada lado, escala de dolor, comentario y video. Un casillero vacío repite el de la serie anterior. Si las series son distintas se guarda la lista `filas`; si son iguales, queda en `series`, `reps`, `carga`, etc. como siempre. |
+| 14-12-2026 | Filtro por estado en el calendario (pendiente, hecha, no hecha) y botones de deshacer y rehacer (también Ctrl/Cmd + Z). El historial de deshacer dura mientras la pantalla está abierta. En la vista Día se puede marcar el estado de cada sesión. |
+| 14-12-2026 | Grupos y equipos (colección `grupos`, con `tipo` grupo o equipo y la lista `alumnos`): cada entrenador tiene los suyos. Una sesión asignada a un grupo se copia a cada integrante con los campos `grupo` y `lote`; el lote une esas copias para verlas, editarlas o quitarlas juntas. Quien se suma después no recibe las sesiones anteriores. |
 
 ## 11. Estado de la app
 
@@ -189,13 +192,15 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Cuestionarios y hábitos: que el alumno los complete y reciba avisos | Pendiente (depende del lado del alumno) |
 | Asignar rutinas por día (calendario, con repetición semanal) | Hecha |
 | Panel de calendario por alumno: semana/mes, sesiones por día, crear, editar, copiar y quitar (14-12-2026) | Hecha |
+| Calendario: vista Día con historial y resumen, editor por serie, filtro por estado, deshacer/rehacer, grupos y equipos (`js/calendario.js`) | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola para que funcionen los grupos |
 | Rutinas de hoy en Inicio | Hecha |
 | Lado del alumno: rutina del día, reporte y wellness | Pendiente |
 
 **Archivos**
 - `index.html`: la página de la app.
 - `css/app.css`: colores y estilos.
-- `js/app.js`: las pantallas (ingreso, inicio, alumnos, calendario, perfil).
+- `js/app.js`: las pantallas (ingreso, inicio, alumnos, perfil) y las rutas.
+- `js/calendario.js`: el calendario de alumnos, grupos y equipos (día, semana y mes).
 - `js/biblioteca.js`: todas las pantallas de la biblioteca.
 - `js/store.js`: guardado de datos (modo de prueba o Firebase).
 - `js/firebase-config.js`: configuración de Firebase.

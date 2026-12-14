@@ -1,0 +1,628 @@
+// Calendario: panel de rutinas por alumno, grupo o equipo, con vistas Día, Semana y Mes.
+// Las sesiones son asignaciones guardadas dentro de cada alumno (alumnos/{id}/asignaciones).
+// En un grupo o equipo cada integrante recibe su copia, con los campos "grupo" y "lote":
+// el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
+import * as Bib from './biblioteca.js';
+
+let C;
+let rutinaPre = null;
+export const preseleccionarRutina = id => { rutinaPre = id; };
+
+/* ---------- Utilidades ---------- */
+// Colores de los bloques (por orden dentro de la sesión): salen de la paleta del logo y se suman tres para distinguir.
+const BLOQUE_COLORES = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#BABCBD'];
+const colorB = i => BLOQUE_COLORES[i % BLOQUE_COLORES.length];
+const DOW = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const toISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseISO = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
+const hoyISO = () => toISO(new Date());
+const lunesDe = iso => addDays(iso, -((parseISO(iso).getDay() + 6) % 7));
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const fechaLarga = iso => { const d = parseISO(iso); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
+const fechaCorta = iso => { const d = parseISO(iso); return `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()}/${d.getMonth() + 1}`; };
+const limpio = o => JSON.parse(JSON.stringify(o ?? null));
+const enc = encodeURIComponent;
+const ESTADOS = { pendiente: ['Pendiente', 'gold'], hecha: ['Hecha', 'ok'], 'no hecha': ['No hecha', 'bad'] };
+const MODOS = { alumnos: 'Alumnos', grupos: 'Grupos', equipos: 'Equipos' };
+const TIPO = { grupos: 'grupo', equipos: 'equipo' };
+const tipoDe = g => g.tipo || 'grupo';
+const REPETIR = [1, 2, 3, 4, 6, 8];
+
+// Lo que se elige se recuerda mientras la app está abierta.
+const S = { ref: null, vista: null, filtro: new Set(Object.keys(ESTADOS)), sel: 0, cerrados: new Set() };
+
+export function initCalendario(ctx) {
+  C = ctx;
+  // Ctrl/Cmd + Z deshace y Ctrl/Cmd + Shift + Z rehace, solo en el calendario y fuera de los casilleros.
+  document.addEventListener('keydown', ev => {
+    if (!atajo || !location.hash.startsWith('#/calendario') || !(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== 'z') return;
+    if (ev.target.closest?.('input, textarea, select')) return;
+    ev.preventDefault(); atajo(ev.shiftKey ? 'redo' : 'undo');
+  });
+}
+let atajo = null;
+
+/* ---------- Prescripción y números de una sesión ---------- */
+const CAMPOS = [['reps', 'Reps', 'text'], ['carga', 'KG', 'decimal'], ['rpe', 'RPE', 'decimal'], ['rir', 'RIR', 'numeric'], ['tempo', 'Tempo', 'text']];
+const nSeries = v => { const n = Number(v); if (n) return n; const m = String(v || '').match(/x\s*(\d+)/i); return m ? Number(m[1]) : 0; };
+
+// Una fila por serie con reps, KG, RPE, RIR y tempo. Si las reps o la carga vienen como "10-8-6", se separan.
+function filasDe(e, minimo = 1) {
+  if (e.filas?.length) return e.filas.map(f => Object.fromEntries(CAMPOS.map(([k]) => [k, String(f[k] ?? (k === 'reps' || k === 'carga' ? '' : e[k] ?? ''))])));
+  const n = nSeries(e.series) || minimo;
+  const partes = k => {
+    const v = String(e[k] ?? '');
+    if (k !== 'tempo' && n > 1) { const p = v.split('-').map(x => x.trim()); if (p.length === n) return p; }
+    return Array(n).fill(v);
+  };
+  const cols = Object.fromEntries(CAMPOS.map(([k]) => [k, partes(k)]));
+  return Array.from({ length: n }, (_, i) => Object.fromEntries(CAMPOS.map(([k]) => [k, cols[k][i]])));
+}
+// Guarda las filas en el ejercicio: si todas las series son iguales queda como siempre (series, reps, carga…);
+// si cambian, además se guarda la lista "filas", que también entienden el resumen y la planilla.
+// Un casillero vacío repite el de la serie anterior.
+function guardarFilas(e, f, seriesTxt) {
+  f = f.map(x => ({ ...x }));
+  f.forEach((x, i) => { if (i) for (const [k] of CAMPOS) if (String(x[k] ?? '').trim() === '') x[k] = f[i - 1][k]; });
+  const val = k => f.map(x => String(x[k] ?? '').trim());
+  const uni = k => { const v = val(k); return v.every(x => x === v[0]) ? v[0] : null; };
+  const distintas = CAMPOS.some(([k]) => uni(k) === null);
+  e.series = seriesTxt ?? f.length;
+  for (const [k] of CAMPOS) e[k] = uni(k) ?? (k === 'tempo' ? val(k)[0] : val(k).join('-'));
+  if (distintas) e.filas = f.map(x => Object.fromEntries(CAMPOS.map(([k]) => [k, String(x[k] ?? '').trim()]))); else delete e.filas;
+  delete e.sem;
+  return e;
+}
+const presc = e => {
+  if (e.filas?.length) { const r = e.filas.map(f => f.reps); return `${e.filas.length}×${new Set(r).size === 1 ? r[0] : r.join('-')}`; }
+  const s = e.series ?? '', r = e.reps ?? '';
+  let t = (s !== '' && !isNaN(Number(s))) ? `${s}×${r}` : [s, r].filter(x => x !== '').join(' ');
+  if (e.carga) t += ` · ${e.carga}`;
+  return t;
+};
+// "2 x 12 kg" cuenta 24; "16 kg" cuenta 16. Las repeticiones por tiempo ("30 s") no suman volumen.
+const kilos = v => { const t = String(v ?? '').replace(',', '.'), m = t.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)/i); if (m) return m[1] * m[2]; const n = parseFloat(t); return isNaN(n) ? 0 : n; };
+const repsNum = v => /\d\s*(s|seg|min|")/i.test(String(v ?? '')) ? 0 : (parseFloat(String(v ?? '').replace(',', '.')) || 0);
+
+// Series, reps, minutos, volumen (kg × reps), RPE promedio y carga planificada (minutos × RPE).
+function metricas(r) {
+  const base = Bib.resumenRutina(r || {}); let vol = 0; const rpes = [], porBloque = [];
+  (r?.bloques || []).forEach((b, bi) => {
+    let sb = 0;
+    for (const e of b.ejercicios || []) {
+      const f = filasDe(e), lados = e.porLado ? 2 : 1; sb += f.length;
+      for (const x of f) { vol += repsNum(x.reps) * kilos(x.carga) * lados; if (Number(x.rpe)) rpes.push(Number(x.rpe)); }
+    }
+    porBloque[bi] = sb;
+  });
+  const rpe = rpes.length ? rpes.reduce((a, b) => a + b, 0) / rpes.length : 0;
+  return { series: base.series, reps: base.reps, minutos: base.minutos, vol: Math.round(vol), rpe, carga: Math.round(base.minutos * rpe), porBloque };
+}
+function sumar(ms) {
+  const t = { series: 0, reps: 0, minutos: 0, vol: 0, carga: 0, porBloque: [] };
+  ms.forEach(m => { ['series', 'reps', 'minutos', 'vol', 'carga'].forEach(k => { t[k] += m[k]; }); m.porBloque.forEach((v, i) => { t.porBloque[i] = (t.porBloque[i] || 0) + v; }); });
+  return t;
+}
+
+/* ---------- Destinos: un alumno, un grupo o un equipo ---------- */
+const destAlumno = a => ({ tipo: 'alumno', id: a.id, nombre: a.nombre, miembros: [a.id] });
+const destGrupo = g => ({ tipo: tipoDe(g), id: g.id, nombre: g.nombre, miembros: g.alumnos || [], grupo: g });
+const hashDe = d => d.tipo === 'alumno' ? `#/calendario/${enc(d.id)}` : `#/calendario/grupo/${enc(d.id)}`;
+
+// Si una sesión quitada se vuelve a poner (deshacer), queda con otro id: se anota el cambio.
+const REMAP = new Map();
+const real = id => { while (REMAP.has(id)) id = REMAP.get(id); return id; };
+const sinMeta = x => { const { id, creado, entrenador, ...resto } = x; return limpio(resto); };
+
+async function cargarSesiones(d) {
+  if (d.tipo === 'alumno') {
+    return (await C.store.listAsignaciones(d.id)).map(x => ({ key: x.id, fecha: x.fecha, rutina: x.rutina || {}, rutinaId: x.rutinaId || '', estado: x.estado || 'pendiente', refs: [{ a: d.id, x }] }));
+  }
+  const listas = await Promise.all(d.miembros.map(a => C.store.listAsignaciones(a).then(l => l.map(x => ({ a, x }))).catch(() => [])));
+  const lotes = new Map();
+  listas.flat().filter(({ x }) => x.grupo === d.id).forEach(r => {
+    const k = r.x.lote || r.x.id;
+    if (!lotes.has(k)) lotes.set(k, { key: k, fecha: r.x.fecha, rutina: r.x.rutina || {}, rutinaId: r.x.rutinaId || '', refs: [] });
+    lotes.get(k).refs.push(r);
+  });
+  return [...lotes.values()].map(s => {
+    const es = s.refs.map(r => r.x.estado || 'pendiente');
+    s.hechas = es.filter(e => e === 'hecha').length;
+    s.estado = es.every(e => e === 'hecha') ? 'hecha' : es.includes('pendiente') ? 'pendiente' : 'no hecha';
+    return s;
+  }).sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+/* ---------- Cambios con deshacer y rehacer ---------- */
+const H = { key: '', undo: [], redo: [] };
+const historial = d => { const k = d.tipo + ':' + d.id; if (H.key !== k) Object.assign(H, { key: k, undo: [], redo: [] }); };
+function registrar(desc, undo, redo) { H.undo.push({ desc, undo, redo }); if (H.undo.length > 40) H.undo.shift(); H.redo = []; }
+
+async function agregar(d, items) {
+  const refs = [];
+  if (d.tipo === 'alumno') { (await C.store.addAsignaciones(d.id, items.map(limpio))).forEach(x => refs.push({ a: d.id, id: x.id })); return refs; }
+  const conLote = items.map(x => ({ ...x, grupo: d.id, lote: C.uid() }));
+  for (const a of d.miembros) (await C.store.addAsignaciones(a, conLote.map(limpio))).forEach(x => refs.push({ a, id: x.id }));
+  return refs;
+}
+const borrar = async refs => { for (const r of refs) await C.store.deleteAsignacion(r.a, real(r.id)); };
+async function reponer(snap) {
+  for (const s of snap) { const [n] = await C.store.addAsignaciones(s.a, [limpio(s.data)]); REMAP.set(real(s.id), n.id); }
+}
+
+async function accAgregar(d, items, desc) {
+  const refs = await agregar(d, items);
+  registrar(desc, () => borrar(refs), async () => {
+    const nuevos = await agregar(d, items);
+    refs.forEach((r, i) => { if (nuevos[i]) REMAP.set(real(r.id), nuevos[i].id); });
+  });
+  return refs.length;
+}
+async function accQuitar(s) {
+  const snap = s.refs.map(r => ({ a: r.a, id: r.x.id, data: sinMeta(r.x) }));
+  await borrar(snap);
+  registrar('Quitar sesión', () => reponer(snap), () => borrar(snap));
+}
+async function accActualizar(s, cambios, desc) {
+  const defecto = { estado: 'pendiente', rutina: {}, rutinaId: '' };
+  const antes = s.refs.map(r => ({ a: r.a, id: r.x.id, datos: limpio(Object.fromEntries(Object.keys(cambios).map(k => [k, r.x[k] ?? defecto[k] ?? '']))) }));
+  const aplicar = async lista => { for (const v of lista) await C.store.updateAsignacion(v.a, { id: real(v.id), ...limpio(v.datos) }); };
+  const despues = antes.map(v => ({ ...v, datos: cambios }));
+  await aplicar(despues);
+  registrar(desc, () => aplicar(antes), () => aplicar(despues));
+}
+
+/* ---------- Pantalla ---------- */
+export async function viewCalendario(p1 = '', p2 = '') {
+  C.setNav('calendario'); C.view.className = 'view wide';
+  C.view.innerHTML = C.head('Calendario') + `<p class="hint">Cargando…</p>`;
+  const [alumnos, rutinas, grupos, apoyo] = await Promise.all([
+    C.store.listAlumnos(), C.store.listRutinas(), C.store.listLib('grupos').catch(() => []), Bib.cargarApoyo().catch(() => ({ ejLib: [] }))]);
+  let M = MODOS[p1] ? p1 : p1 === 'grupo' ? null : 'alumnos', d = null;
+  if (p1 === 'grupo') { const g = grupos.find(x => x.id === p2); M = g && tipoDe(g) === 'equipo' ? 'equipos' : 'grupos'; if (g) d = destGrupo(g); }
+  if (M === 'alumnos') { const a = alumnos.find(x => x.id === p1) || alumnos[0]; if (a) d = destAlumno(a); }
+  else if (!d) { const g = grupos.find(x => tipoDe(x) === TIPO[M]); if (g) d = destGrupo(g); }
+  const misGrupos = grupos.filter(g => tipoDe(g) === TIPO[M]);
+  if (!S.ref) S.ref = hoyISO();
+  if (!S.vista) S.vista = matchMedia('(min-width: 900px)').matches ? 'mes' : 'semana';
+  let ses = d ? await cargarSesiones(d) : [];
+  if (d) historial(d);
+  const preRut = rutinas.find(r => r.id === rutinaPre) || null; rutinaPre = null;
+  let hoja = null;
+  const A = d?.tipo === 'alumno' ? enc(d.id) : '';
+  const nombresEj = [...new Set(apoyo.ejLib.map(x => x.nombre))].sort((a, b) => a.localeCompare(b, 'es'));
+  const esGrupo = d && d.tipo !== 'alumno';
+  const palabra = M === 'equipos' ? 'equipo' : 'grupo';
+
+  const recargar = async () => { ses = await cargarSesiones(d); };
+  const ir = hash => { if (location.hash === hash) viewCalendario(...hash.split('/').slice(2).map(decodeURIComponent)); else location.hash = hash; };
+
+  function rango() {
+    if (S.vista === 'dia') return { ini: S.ref, fin: S.ref, mes: -1, titulo: `${cap(fechaLarga(S.ref))} ${parseISO(S.ref).getFullYear()}` };
+    if (S.vista === 'semana') {
+      const ini = lunesDe(S.ref), fin = addDays(ini, 6), a = parseISO(ini), b = parseISO(fin);
+      const titulo = a.getMonth() === b.getMonth() ? `${a.getDate()} al ${b.getDate()} de ${MESES[b.getMonth()]}` : `${a.getDate()} de ${MESES[a.getMonth()].slice(0, 3)}. al ${b.getDate()} de ${MESES[b.getMonth()].slice(0, 3)}.`;
+      return { ini, fin, mes: -1, titulo };
+    }
+    const x = parseISO(S.ref), y = x.getFullYear(), m = x.getMonth();
+    return { ini: lunesDe(toISO(new Date(y, m, 1))), fin: addDays(lunesDe(toISO(new Date(y, m + 1, 0))), 6), mes: m, titulo: `${cap(MESES[m])} ${y}` };
+  }
+  const mover = dir => {
+    const x = parseISO(S.ref);
+    S.ref = S.vista === 'dia' ? addDays(S.ref, dir) : S.vista === 'semana' ? addDays(S.ref, 7 * dir) : toISO(new Date(x.getFullYear(), x.getMonth() + dir, 1));
+  };
+  const visibles = lista => lista.filter(s => S.filtro.has(s.estado));
+  const hechasTxt = s => esGrupo ? `${s.hechas}/${s.refs.length} hechas` : '';
+
+  /* ----- Barra de arriba ----- */
+  function barraHtml() {
+    const tabs = `<nav class="modos" aria-label="Ver el calendario de">${Object.entries(MODOS).map(([k, t]) => `<a href="#/calendario/${k === 'alumnos' ? '' : k}"${k === M ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+    if (!d) return tabs;
+    const { ini, fin, titulo } = rango();
+    const opciones = M === 'alumnos' ? alumnos.map(a => [a.id, a.nombre]) : misGrupos.map(g => [g.id, `${g.nombre} (${(g.alumnos || []).length})`]);
+    const enRango = ses.filter(s => s.fecha >= ini && s.fecha <= fin);
+    const prevTxt = { dia: 'Día anterior', semana: 'Semana anterior', mes: 'Mes anterior' }[S.vista], nextTxt = { dia: 'Día siguiente', semana: 'Semana siguiente', mes: 'Mes siguiente' }[S.vista];
+    const u = H.undo[H.undo.length - 1], r = H.redo[H.redo.length - 1];
+    return tabs + `
+      <div class="caltool">
+        <div class="field calal"><label for="c-dest">${M === 'alumnos' ? 'Alumno' : cap(palabra)}</label><select id="c-dest">${opciones.map(([v, t]) => `<option value="${C.esc(v)}" ${v === d.id ? 'selected' : ''}>${C.esc(t)}</option>`).join('')}</select></div>
+        ${esGrupo ? `<div class="rowbtns"><button class="btn small" type="button" data-grupo="editar">Integrantes</button><button class="btn small ghost" type="button" data-grupo="nuevo">+ ${cap(palabra)}</button></div>` : ''}
+        <div class="calnav"><button class="btn small ghost" type="button" id="c-prev" aria-label="${prevTxt}">‹</button>
+          <h2>${C.esc(titulo)}</h2><button class="btn small ghost" type="button" id="c-next" aria-label="${nextTxt}">›</button>
+          <button class="btn small" type="button" id="c-hoy">Hoy</button></div>
+        <div class="deshacer"><button class="btn small ghost" type="button" data-hist="undo" ${u ? '' : 'disabled'} title="${u ? `Deshacer: ${C.esc(u.desc)}` : 'Nada para deshacer'}" aria-label="${u ? `Deshacer: ${C.esc(u.desc)}` : 'Deshacer'}">↶</button>
+          <button class="btn small ghost" type="button" data-hist="redo" ${r ? '' : 'disabled'} title="${r ? `Rehacer: ${C.esc(r.desc)}` : 'Nada para rehacer'}" aria-label="${r ? `Rehacer: ${C.esc(r.desc)}` : 'Rehacer'}">↷</button></div>
+        <div class="seg" role="group" aria-label="Vista">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']].map(([v, t]) => `<button type="button" data-vista="${v}" aria-pressed="${S.vista === v}">${t}</button>`).join('')}</div>
+      </div>
+      <fieldset class="filtros"><legend>Mostrar</legend>
+        ${Object.entries(ESTADOS).map(([k, [t, c]]) => `<label class="chip"><input type="checkbox" data-filtro="${k}" ${S.filtro.has(k) ? 'checked' : ''}><span><i class="${c}"></i>${t} <b>${enRango.filter(s => s.estado === k).length}</b></span></label>`).join('')}
+      </fieldset>
+      ${preRut ? `<p class="notice">Para asignar <strong>${C.esc(preRut.nombre)}</strong>, tocá <b>Biblioteca</b> en el día en que arranca.</p>` : ''}`;
+  }
+
+  /* ----- Semana y mes ----- */
+  function sesionHtml(s) {
+    const r = s.rutina || {}, m = metricas(r), [est, ec] = ESTADOS[s.estado] || ESTADOS.pendiente;
+    const ejs = (r.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map(e => `<li style="--bc:${colorB(bi)}"${e.junto ? ' class="junto"' : ''} title="${C.esc(b.nombre || `Bloque ${bi + 1}`)}">
+      <span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(presc(e))}</span></li>`)).join('');
+    return `<article class="ses">
+      <div class="sestop"><i class="est ${ec}" title="${est}"></i><b class="sesnom">${C.esc(r.nombre || 'Sesión')}</b>
+        <span class="mini">${m.series} series · ${m.minutos}'${hechasTxt(s) ? ` · ${hechasTxt(s)}` : ''}</span></div>
+      <button class="ejs" type="button" data-dia="${s.fecha}" aria-label="Abrir ${C.esc(r.nombre || 'sesión')} en la vista Día"><ul>${ejs || '<li><span class="en">Sin ejercicios</span></li>'}</ul></button>
+      <div class="sesacc"><button class="btn mini" type="button" data-dia="${s.fecha}">Editar</button>
+        <button class="btn mini" type="button" data-copiar="${C.esc(s.key)}">Copiar</button>
+        <button class="btn mini ghost" type="button" data-quitar="${C.esc(s.key)}">Quitar</button></div>
+    </article>`;
+  }
+  const accionesDia = iso => `<div class="diaacc">${esGrupo ? `<button class="btn mini" type="button" data-nueva="${iso}">+ Nueva</button>` : `<a class="btn mini" href="#/sesion/${A}/${iso}/nueva">+ Nueva</a>`}<button class="btn mini" type="button" data-bib="${iso}">Biblioteca</button></div>`;
+
+  function gridHtml() {
+    const { ini, fin, mes } = rango(), hoy = hoyISO();
+    const porDia = {}; visibles(ses).forEach(s => { (porDia[s.fecha] = porDia[s.fecha] || []).push(s); });
+    let maxB = 0, celdas = '';
+    for (let iso = ini; iso <= fin; iso = addDays(iso, 1)) {
+      const x = parseISO(iso), lista = porDia[iso] || [], fuera = mes >= 0 && x.getMonth() !== mes;
+      if (!fuera) lista.forEach(s => { maxB = Math.max(maxB, (s.rutina?.bloques || []).length); });
+      const cls = ['dia', iso === hoy && 'hoy', iso < hoy && 'pasado', fuera && 'fuera', !lista.length && 'libre'].filter(Boolean).join(' ');
+      celdas += `<section class="${cls}" aria-label="${C.esc(cap(fechaLarga(iso)))}">
+        <div class="diatop"><button type="button" class="dn" data-dia="${iso}" aria-label="Ver el ${C.esc(fechaLarga(iso))}">${x.getDate()}</button><span class="dw">${DOW[(x.getDay() + 6) % 7]}${fuera ? ` · ${MESES[x.getMonth()]}` : ''}</span></div>
+        ${lista.map(sesionHtml).join('')}
+        ${lista.length ? '' : '<p class="libretxt">Libre</p>'}
+        ${accionesDia(iso)}
+      </section>`;
+    }
+    return `<div class="dows" aria-hidden="true">${DOW.map(x => `<span>${x}</span>`).join('')}</div>
+      <div class="panelcal ${S.vista}">${celdas}</div>
+      ${maxB ? `<p class="legend bloques">${Array.from({ length: Math.min(maxB, BLOQUE_COLORES.length) }, (_, i) => `<span><i style="background:${colorB(i)}"></i>Bloque ${i + 1}</span>`).join('')}</p>` : ''}`;
+  }
+
+  /* ----- Día ----- */
+  const delDia = () => visibles(ses.filter(s => s.fecha === S.ref));
+  const ejsDelDia = () => delDia().flatMap(s => (s.rutina?.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map((e, ei) => ({ s, bi, ei, e }))));
+
+  function sesionEditorHtml(s) {
+    const r = s.rutina || {}, bloques = r.bloques || [], k = C.esc(s.key), lista = ejsDelDia();
+    const selActual = lista[Math.min(S.sel, lista.length - 1)];
+    return `<section class="panel dses">
+      <div class="dstop"><i class="est ${(ESTADOS[s.estado] || ESTADOS.pendiente)[1]}" aria-hidden="true"></i>
+        <input class="dsnom" data-snom="${k}" value="${C.esc(r.nombre || '')}" placeholder="Nombre de la sesión" aria-label="Nombre de la sesión" autocomplete="off">
+        ${esGrupo ? `<span class="mini">${hechasTxt(s)}</span>` : `<select data-sest="${k}" aria-label="Estado de la sesión">${Object.entries(ESTADOS).map(([v, [t]]) => `<option value="${v}" ${s.estado === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`}</div>
+      ${bloques.map((b, bi) => {
+        const ejs = b.ejercicios || [], id = `${k}|${bi}`;
+        return `<details class="dbloque" style="--bc:${colorB(bi)}" data-tog="${id}" ${S.cerrados.has(s.key + '|' + bi) ? '' : 'open'}>
+          <summary><b>Bloque ${bi + 1}</b><span class="bnom">${C.esc(b.nombre || '')}</span><span class="mini">${ejs.length} ej.</span></summary>
+          <ol class="dejs">${ejs.map((e, ei) => `<li class="dej${selActual && selActual.s === s && selActual.bi === bi && selActual.ei === ei ? ' sel' : ''}${e.junto ? ' junto' : ''}">
+              <button type="button" class="dejbtn" data-ej="${id}|${ei}">${Bib.thumb(e)}<span class="grow"><span class="en">${C.esc(e.nombre || 'Sin nombre')}</span>
+                <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span></span></button>
+              <span class="dejmov"><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|-1" aria-label="Subir ${C.esc(e.nombre)}" ${ei ? '' : 'disabled'}>↑</button><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|1" aria-label="Bajar ${C.esc(e.nombre)}" ${ei < ejs.length - 1 ? '' : 'disabled'}>↓</button></span>
+            </li>`).join('') || '<li class="hint">Sin ejercicios todavía.</li>'}</ol>
+          <div class="bacc">
+            <button class="btn mini" type="button" data-addej="${id}">+ Ejercicio</button>
+            <input class="bnominp" data-bnom="${id}" value="${C.esc(b.nombre || '')}" placeholder="Nombre del bloque" aria-label="Nombre del bloque ${bi + 1}" autocomplete="off">
+            <button class="btn mini ghost" type="button" data-movb="${id}|-1" aria-label="Subir bloque ${bi + 1}" ${bi ? '' : 'disabled'}>↑</button>
+            <button class="btn mini ghost" type="button" data-movb="${id}|1" aria-label="Bajar bloque ${bi + 1}" ${bi < bloques.length - 1 ? '' : 'disabled'}>↓</button>
+            <button class="btn mini ghost" type="button" data-delb="${id}">Quitar bloque</button>
+          </div>
+        </details>`;
+      }).join('')}
+      <div class="rowbtns">
+        <button class="btn small" type="button" data-addb="${k}">+ Bloque</button>
+        ${esGrupo ? '' : `<a class="btn small" href="#/sesion/${A}/${s.fecha}/${enc(s.key)}">Editar en planilla</a>`}
+        <button class="btn small" type="button" data-copiar="${k}">Copiar</button>
+        <button class="btn small ghost" type="button" data-quitar="${k}">Quitar sesión</button>
+      </div>
+    </section>`;
+  }
+
+  function historialHtml() {
+    const lista = ejsDelDia();
+    if (!lista.length) return `<h3>Historial del ejercicio</h3><p class="hint">Cuando el día tenga ejercicios, acá vas a ver cómo los hizo antes.</p>`;
+    S.sel = Math.max(0, Math.min(S.sel, lista.length - 1));
+    const cur = lista[S.sel], nom = (cur.e.nombre || '').toLowerCase();
+    const veces = ses.flatMap(s => (s.rutina?.bloques || []).flatMap(b => (b.ejercicios || []).filter(e => (e.nombre || '').toLowerCase() === nom).map(e => ({ s, e }))))
+      .sort((a, b) => b.s.fecha.localeCompare(a.s.fecha)).slice(0, 14);
+    return `<div class="histop"><h3>Historial del ejercicio</h3>
+        <div class="histnav"><button class="btn mini ghost" type="button" data-hsel="-1" aria-label="Ejercicio anterior" ${S.sel ? '' : 'disabled'}>‹</button>
+        <span class="mini">${S.sel + 1}/${lista.length}</span>
+        <button class="btn mini ghost" type="button" data-hsel="1" aria-label="Ejercicio siguiente" ${S.sel < lista.length - 1 ? '' : 'disabled'}>›</button></div></div>
+      <button type="button" class="dejbtn cur" data-ej="${C.esc(cur.s.key)}|${cur.bi}|${cur.ei}">${Bib.thumb(cur.e)}<span class="grow"><span class="en">${C.esc(cur.e.nombre || 'Sin nombre')}</span><span class="ep">Bloque ${cur.bi + 1} · ${C.esc(presc(cur.e))}</span></span></button>
+      <ol class="hist">${veces.map(({ s, e }) => { const [t, c] = ESTADOS[s.estado] || ESTADOS.pendiente; return `<li class="${s.fecha === S.ref ? 'hoy' : ''}">
+        <button type="button" class="hfecha" data-dia="${s.fecha}">${C.esc(fechaCorta(s.fecha))}</button>
+        <span class="grow">${C.esc([presc(e), e.rpe && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span><span class="pill ${c}">${t}</span></li>`; }).join('')}</ol>
+      ${veces.length > 1 ? '' : '<p class="hint">Es la primera vez que aparece en el calendario.</p>'}`;
+  }
+
+  function resumenHtml() {
+    const hoyM = sumar(delDia().map(s => metricas(s.rutina)));
+    const antes = sumar(visibles(ses.filter(s => s.fecha === addDays(S.ref, -7))).map(s => metricas(s.rutina)));
+    const delta = (a, b) => !b ? (a ? '<span class="dl">nuevo</span>' : '') : `<span class="dl ${a >= b ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a - b) / b * 100))}%</span>`;
+    const ini = lunesDe(S.ref), sem = (a, b) => sumar(visibles(ses.filter(s => s.fecha >= a && s.fecha <= b)).map(s => metricas(s.rutina))).carga;
+    const cs = sem(ini, addDays(ini, 6)), cp = sem(addDays(ini, -7), addDays(ini, -1)), tope = Math.max(cs, cp, 1);
+    const conteo = {};
+    delDia().forEach(s => (s.rutina?.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { const k = Bib.categoriaDe(e, apoyo.ejLib); conteo[k] = (conteo[k] || 0) + filasDe(e).length; })));
+    const maxB = Math.max(1, ...hoyM.porBloque.map(v => v || 0));
+    return `<h3>Resumen del día</h3>
+      <div class="stats three dstats">
+        <div class="stat"><b>${hoyM.series}</b><span>Series</span>${delta(hoyM.series, antes.series)}</div>
+        <div class="stat"><b>${hoyM.reps}</b><span>Reps</span>${delta(hoyM.reps, antes.reps)}</div>
+        <div class="stat"><b>${hoyM.vol.toLocaleString('es-AR')}</b><span>Volumen kg</span>${delta(hoyM.vol, antes.vol)}</div>
+      </div>
+      <p class="hint">Comparado con el ${C.esc(fechaLarga(addDays(S.ref, -7)))}. Volumen: kilos × repeticiones.</p>
+      <div class="dcarga"><div class="dcargatop"><span class="lbl">Carga planificada de la semana</span><b>${cs.toLocaleString('es-AR')}</b>${delta(cs, cp)}</div>
+        <div class="barra" role="img" aria-label="Esta semana ${cs}, semana pasada ${cp}"><i style="width:${cs / tope * 100}%"></i>${cp ? `<span class="marca" style="left:${cp / tope * 100}%" title="Semana pasada: ${cp}"></span>` : ''}</div>
+        <p class="hint">${cs || cp ? `Minutos estimados × RPE planificado. Semana pasada: ${cp.toLocaleString('es-AR')}.` : 'Cargá el RPE de los ejercicios para calcularla (minutos × RPE).'}</p></div>
+      <h3>Distribución por categoría</h3>
+      ${Object.keys(conteo).length ? Bib.torta(conteo) : '<p class="hint">Sin ejercicios este día.</p>'}
+      <h3>Series por bloque</h3>
+      ${hoyM.porBloque.length ? `<ul class="vbloques">${hoyM.porBloque.map((v, i) => `<li><span>B${i + 1}</span><span class="barra"><i style="width:${(v || 0) / maxB * 100}%;background:${colorB(i)}"></i></span><b>${v || 0}</b></li>`).join('')}</ul>` : '<p class="hint">Sin bloques este día.</p>'}`;
+  }
+
+  function diaHtml() {
+    const lista = delDia(), ocultas = ses.filter(s => s.fecha === S.ref).length - lista.length;
+    return `<div class="diapanel">
+      <div class="dcol dsesiones">
+        ${lista.map(sesionEditorHtml).join('') || `<div class="panel"><p class="hint">${ocultas ? 'Las sesiones de este día están ocultas por el filtro.' : 'Día libre: no hay sesiones.'}</p></div>`}
+        ${ocultas && lista.length ? `<p class="hint">${ocultas} ${ocultas === 1 ? 'sesión oculta' : 'sesiones ocultas'} por el filtro.</p>` : ''}
+        <div class="rowbtns"><button class="btn small primary" type="button" data-nueva="${S.ref}">+ Sesión vacía</button>
+          <button class="btn small" type="button" data-bib="${S.ref}">Desde la biblioteca</button>
+          ${esGrupo ? '' : `<a class="btn small" href="#/sesion/${A}/${S.ref}/nueva">Armar en planilla</a>`}</div>
+      </div>
+      <div class="dcol panel dhist">${historialHtml()}</div>
+      <div class="dcol panel dres">${resumenHtml()}</div>
+    </div>`;
+  }
+
+  /* ----- Hojas (ventanas de abajo) ----- */
+  function hojaHtml() {
+    if (!hoja) return '';
+    const sel = (id, opts, val) => `<select id="${id}">${opts.map(([v, t]) => `<option value="${C.esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${C.esc(t)}</option>`).join('')}</select>`;
+    const reps = REPETIR.map(k => [k, k === 1 ? 'Solo ese día' : `El mismo día durante ${k} semanas`]);
+    const para = esGrupo ? `${palabra} ${d.nombre} (${d.miembros.length} ${d.miembros.length === 1 ? 'integrante' : 'integrantes'})` : d?.nombre;
+    let cuerpo = '', ancha = false;
+    if (hoja.tipo === 'bib') {
+      const rs = rutinas.find(r => r.id === hoja.rutinaId) || rutinas[0];
+      cuerpo = `<div class="hojatop"><h2 id="h-t">Rutina de la biblioteca</h2><button type="button" class="btn small" data-cerrar>Cerrar</button></div>
+        <p class="hint">${C.esc(cap(fechaLarga(hoja.fecha)))} · ${C.esc(para)}</p>
+        ${!rutinas.length ? `<p class="hint">Todavía no tenés rutinas en la biblioteca.</p><button class="btn primary block" type="button" data-nueva="${hoja.fecha}">Armar una sesión vacía</button>` : `
+        <div class="field"><label for="h-rut">Rutina</label>${sel('h-rut', rutinas.map(r => [r.id, r.nombre + ((r.semanas || 1) > 1 ? ` (${r.semanas} semanas)` : '')]), rs.id)}</div>
+        ${(rs.semanas || 1) > 1 ? `<p class="hint">Tiene ${rs.semanas} semanas: la semana 1 va este día y las siguientes, el mismo día de cada semana.</p>`
+          : `<div class="field"><label for="h-rep">Repetir</label>${sel('h-rep', reps, hoja.rep || 1)}</div>`}
+        <button class="btn primary block" type="button" id="h-ok">Asignar</button>`}`;
+    } else if (hoja.tipo === 'copiar') {
+      const s = ses.find(y => y.key === hoja.key);
+      cuerpo = `<div class="hojatop"><h2 id="h-t">Copiar sesión</h2><button type="button" class="btn small" data-cerrar>Cerrar</button></div>
+        <p class="hint">${C.esc(s?.rutina?.nombre || 'Sesión')} · ${C.esc(cap(fechaLarga(s.fecha)))}</p>
+        <div class="field"><label for="h-fecha">Copiar al día</label><input id="h-fecha" type="date" value="${hoja.destino || addDays(s.fecha, 7)}"></div>
+        <div class="field"><label for="h-rep">Repetir</label>${sel('h-rep', reps, hoja.rep || 1)}</div>
+        <button class="btn primary block" type="button" id="h-ok">Copiar</button>`;
+    } else if (hoja.tipo === 'ej') {
+      ancha = true;
+      const s = ses.find(y => y.key === hoja.key), bloques = s?.rutina?.bloques || [], t = hoja.t, f = hoja.f;
+      cuerpo = `<div class="hojatop"><h2 id="h-t">${hoja.ei < 0 ? 'Nuevo ejercicio' : 'Editar ejercicio'}</h2><button type="button" class="btn small" data-cerrar>Cerrar</button></div>
+        <div class="grid2">
+          <div class="field"><label for="e-nom">Ejercicio</label><input id="e-nom" value="${C.esc(t.nombre)}" list="cal-ejs" placeholder="Ej: Sentadilla goblet" autocomplete="off"></div>
+          <div class="field"><label for="e-blq">Bloque</label>${sel('e-blq', bloques.map((b, i) => [i, `Bloque ${i + 1}${b.nombre ? ` · ${b.nombre}` : ''}`]), hoja.bDest)}</div>
+          <div class="field"><label for="e-desc">Pausa (seg)</label><input id="e-desc" type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(t.descanso ?? '')}"></div>
+        </div>
+        <div class="chips"><label class="chip"><input type="checkbox" id="e-lado" ${t.porLado ? 'checked' : ''}><span>Cada lado</span></label>
+          <label class="chip"><input type="checkbox" id="e-dolor" ${t.dolor ? 'checked' : ''}><span>Escala de dolor</span></label></div>
+        <div class="serwrap"><table class="sertab"><caption class="sr">Series del ejercicio</caption>
+          <thead><tr><th scope="col"><span class="sr">Dato</span></th>${f.map((_, i) => `<th scope="col">S${i + 1}</th>`).join('')}
+            <th><button type="button" class="btn mini" data-serie="mas" aria-label="Sumar una serie">+</button></th></tr></thead>
+          <tbody>${CAMPOS.map(([k, tt, modo]) => `<tr><th scope="row">${tt}</th>${f.map((x, i) => `<td><input data-f="${k}" data-i="${i}" value="${C.esc(x[k])}" inputmode="${modo}" autocomplete="off" aria-label="${tt}, serie ${i + 1}"></td>`).join('')}<td></td></tr>`).join('')}
+            <tr class="qser"><th scope="row"><span class="sr">Quitar</span></th>${f.map((_, i) => `<td><button type="button" class="btn mini ghost" data-qserie="${i}" aria-label="Quitar la serie ${i + 1}" ${f.length < 2 ? 'disabled' : ''}>×</button></td>`).join('')}<td></td></tr></tbody>
+        </table></div>
+        <div class="rowbtns"><button class="btn small ghost" type="button" data-igualar>Copiar la serie 1 a todas</button></div>
+        <p class="hint">Un casillero vacío repite el de la serie anterior. KG acepta texto como "2 x 12 kg" y las reps pueden ser tiempo: "30 s" o "1 min".</p>
+        <div class="field"><label for="e-com">Comentario para el alumno</label><input id="e-com" value="${C.esc(t.comentario)}" autocomplete="off"></div>
+        <div class="field"><label for="e-vid">Link de video</label><input id="e-vid" type="url" inputmode="url" value="${C.esc(t.video)}" placeholder="https://"></div>
+        <p class="error" id="e-err" hidden></p>
+        <button class="btn primary block" type="button" id="e-ok">Guardar</button>
+        ${hoja.ei < 0 ? '' : `<button class="btn ghost block" type="button" id="e-del">Quitar ejercicio</button>`}
+        <datalist id="cal-ejs">${nombresEj.map(x => `<option value="${C.esc(x)}">`).join('')}</datalist>`;
+    } else if (hoja.tipo === 'grupo') {
+      const g = hoja.g;
+      cuerpo = `<div class="hojatop"><h2 id="h-t">${g.id ? `Editar ${palabra}` : `Nuevo ${palabra}`}</h2><button type="button" class="btn small" data-cerrar>Cerrar</button></div>
+        <div class="field"><label for="g-nom">Nombre</label><input id="g-nom" value="${C.esc(g.nombre)}" placeholder="${M === 'equipos' ? 'Ej: Primera femenino' : 'Ej: Grupo mañana'}" autocomplete="off"></div>
+        <fieldset class="share"><legend>Integrantes</legend>
+          ${alumnos.length ? `<div class="chips">${alumnos.map(a => `<label class="chip"><input type="checkbox" name="g-al" value="${C.esc(a.id)}" ${(g.alumnos || []).includes(a.id) ? 'checked' : ''}><span>${C.esc(a.nombre)}</span></label>`).join('')}</div>` : '<p class="hint">Primero cargá alumnos.</p>'}
+        </fieldset>
+        <p class="hint">Cada sesión que asignes al ${palabra} le llega a cada integrante, y la ves también en su calendario. Quien sumes después no recibe las sesiones que ya estaban.</p>
+        <p class="error" id="g-err" hidden></p>
+        <button class="btn primary block" type="button" id="g-ok">Guardar</button>
+        ${g.id ? `<button class="btn ghost block" type="button" id="g-del">Borrar ${palabra}</button><p class="hint">Si lo borrás, las sesiones que ya tienen los alumnos no se borran.</p>` : ''}`;
+    }
+    return `<div class="velo" data-cerrar></div><div class="hoja${ancha ? ' ancha' : ''}" role="dialog" aria-modal="true" aria-labelledby="h-t">${cuerpo}</div>`;
+  }
+
+  function vacioHtml() {
+    if (M === 'alumnos') return `<div class="empty"><p>Primero cargá un alumno para armarle rutinas.</p></div><a class="btn primary block" href="#/alumnos/nuevo">Agregar alumno</a>`;
+    return `<div class="empty"><p>Todavía no armaste ${M === 'equipos' ? 'equipos' : 'grupos'}. ${M === 'equipos' ? 'Un equipo' : 'Un grupo'} junta alumnos para asignarles la misma sesión de una vez.</p></div>
+      <button class="btn primary block" type="button" data-grupo="nuevo">Crear ${palabra}</button>`;
+  }
+
+  /* ----- Dibujar ----- */
+  function render(arriba = false) {
+    const sy = scrollY;
+    const cuerpo = !d ? vacioHtml() : S.vista === 'dia' ? diaHtml() : gridHtml();
+    C.view.innerHTML = C.head('Calendario', d ? d.nombre : 'Rutinas por día') + C.demoNotice() + `<div class="calroot">${barraHtml()}${cuerpo}${hojaHtml()}</div>`;
+    conectar();
+    scrollTo(0, arriba ? 0 : sy);
+    if (hoja) { const h = C.$('.hoja'); h?.querySelector('input, select, button:not([data-cerrar])')?.focus({ preventScroll: true }); }
+  }
+  // Ejecuta un cambio, vuelve a leer las sesiones y redibuja.
+  async function hacer(btn, fn, msg) {
+    const correr = async () => { await fn(); if (d) await recargar(); if (msg) C.toast(msg); render(); };
+    if (btn) await C.busy(btn, correr); else { try { await correr(); } catch (e) { C.toast(e.message || 'Algo falló. Probá de nuevo.'); } }
+  }
+  async function moverHist(cual, btn) {
+    const pila = cual === 'undo' ? H.undo : H.redo, otra = cual === 'undo' ? H.redo : H.undo;
+    const x = pila.pop(); if (!x) return;
+    await hacer(btn, async () => {
+      try { await x[cual](); otra.push(x); } catch (e) { pila.push(x); throw e; }
+    }, `${cual === 'undo' ? 'Deshecho' : 'Rehecho'}: ${x.desc}`);
+  }
+  atajo = cual => moverHist(cual);
+
+  const sesion = key => ses.find(s => s.key === key);
+  async function editarRutina(key, desc, fn, btn) {
+    const s = sesion(key); if (!s) return;
+    const r = limpio(s.rutina || {}); r.bloques = r.bloques || [];
+    fn(r);
+    await hacer(btn, () => accActualizar(s, { rutina: r }, desc));
+  }
+  const sesionVacia = () => ({ fecha: '', rutinaId: '', estado: 'pendiente', rutina: { nombre: '', bloques: [{ id: C.uid(), nombre: '', ejercicios: [] }] } });
+  const segundoToque = (btn, txt) => { if (btn.dataset.sure) return true; btn.dataset.sure = '1'; btn.textContent = txt; return false; };
+  // Lee lo escrito en la hoja del ejercicio antes de redibujarla.
+  function leerHojaEj() {
+    const t = hoja.t, v = s => C.$(s)?.value ?? '';
+    t.nombre = v('#e-nom'); t.descanso = v('#e-desc') === '' ? '' : Number(v('#e-desc')); t.comentario = v('#e-com'); t.video = v('#e-vid');
+    t.porLado = !!C.$('#e-lado')?.checked; t.dolor = !!C.$('#e-dolor')?.checked; hoja.bDest = Number(v('#e-blq') || 0);
+    C.view.querySelectorAll('[data-f]').forEach(i => { hoja.f[Number(i.dataset.i)][i.dataset.f] = i.value; });
+  }
+  function abrirEj(key, bi, ei) {
+    const s = sesion(key), e = ei >= 0 ? s?.rutina?.bloques?.[bi]?.ejercicios?.[ei] : null;
+    if (ei >= 0 && !e) return;
+    const t = e ? limpio(e) : { id: C.uid(), nombre: '', series: 3, reps: '', carga: '', descanso: 60, video: '' };
+    const f = filasDe(t, 3);
+    hoja = { tipo: 'ej', key, bi, ei, bDest: bi, t, f, n0: f.length, seriesTxt: e && e.series !== '' && isNaN(Number(e.series)) ? e.series : null };
+    const idx = ejsDelDia().findIndex(x => x.s.key === key && x.bi === bi && x.ei === ei); if (idx >= 0) S.sel = idx;
+    render();
+  }
+
+  /* ----- Eventos ----- */
+  function conectar() {
+    const root = C.$('.calroot'); if (!root) return;
+    const dest = C.$('#c-dest');
+    if (dest) dest.onchange = () => { const g = grupos.find(x => x.id === dest.value); ir(g ? hashDe(destGrupo(g)) : `#/calendario/${enc(dest.value)}`); };
+    root.addEventListener('toggle', ev => {
+      const t = ev.target.closest?.('[data-tog]'); if (!t) return;
+      const [k, bi] = t.dataset.tog.split('|'), id = k + '|' + bi;
+      t.open ? S.cerrados.delete(id) : S.cerrados.add(id);
+    }, true);
+    root.onkeydown = ev => { if (ev.key === 'Escape' && hoja) { hoja = null; render(); } };
+
+    root.onclick = async ev => {
+      const b = ev.target.closest('button, [data-cerrar]'); if (!b || b.disabled) return;
+      const ds = b.dataset;
+      if ('cerrar' in ds) { hoja = null; return render(); }
+      if (b.id === 'c-prev' || b.id === 'c-next') { mover(b.id === 'c-prev' ? -1 : 1); return render(); }
+      if (b.id === 'c-hoy') { S.ref = hoyISO(); return render(); }
+      if (ds.vista) { S.vista = ds.vista; return render(true); }
+      if (ds.hist) return moverHist(ds.hist, b);
+      if (ds.dia) { S.ref = ds.dia; S.vista = 'dia'; S.sel = 0; return render(true); }
+      if (ds.hsel) { S.sel += Number(ds.hsel); return render(); }
+      if (ds.bib) { hoja = { tipo: 'bib', fecha: ds.bib, rutinaId: preRut?.id }; return render(); }
+      if (ds.copiar) { hoja = { tipo: 'copiar', key: ds.copiar }; return render(); }
+      if (ds.grupo) {
+        if (ds.grupo === 'nuevo' && !alumnos.length) return C.toast('Primero cargá alumnos.');
+        hoja = { tipo: 'grupo', g: ds.grupo === 'editar' && d?.grupo ? limpio(d.grupo) : { nombre: '', tipo: TIPO[M], alumnos: [] } };
+        return render();
+      }
+      if (ds.quitar) {
+        if (!segundoToque(b, '¿Quitar?')) return;
+        const s = sesion(ds.quitar); if (s) return hacer(b, () => accQuitar(s), esGrupo ? `Sesión quitada a ${s.refs.length} alumnos` : 'Sesión quitada');
+      }
+      if (ds.nueva) {
+        const x = sesionVacia(); x.fecha = ds.nueva; hoja = null; S.ref = ds.nueva; S.vista = 'dia';
+        return hacer(b, () => accAgregar(d, [x], 'Nueva sesión'), 'Sesión creada: sumale ejercicios');
+      }
+      if (ds.ej) { const [k, bi, ei] = ds.ej.split('|'); return abrirEj(k, Number(bi), Number(ei)); }
+      if (ds.addej) { const [k, bi] = ds.addej.split('|'); return abrirEj(k, Number(bi), -1); }
+      if (ds.mov) {
+        const [k, bi, ei, dir] = ds.mov.split('|').map((v, i) => i ? Number(v) : v);
+        return editarRutina(k, 'Mover ejercicio', r => {
+          const l = r.bloques[bi].ejercicios, j = ei + dir; [l[ei], l[j]] = [l[j], l[ei]];
+          l.forEach((e, i) => { if (!i) delete e.junto; });
+        }, b);
+      }
+      if (ds.movb) {
+        const [k, bi, dir] = ds.movb.split('|').map((v, i) => i ? Number(v) : v);
+        return editarRutina(k, 'Mover bloque', r => { const l = r.bloques, j = bi + dir; [l[bi], l[j]] = [l[j], l[bi]]; }, b);
+      }
+      if (ds.delb) {
+        if (!segundoToque(b, '¿Quitar el bloque?')) return;
+        const [k, bi] = ds.delb.split('|');
+        return editarRutina(k, 'Quitar bloque', r => { r.bloques.splice(Number(bi), 1); }, b);
+      }
+      if (ds.addb) return editarRutina(ds.addb, 'Sumar bloque', r => { r.bloques.push({ id: C.uid(), nombre: '', ejercicios: [] }); }, b);
+      if (ds.serie || 'qserie' in ds || 'igualar' in ds) {
+        leerHojaEj(); const f = hoja.f;
+        if (ds.serie) f.push({ ...f[f.length - 1] });
+        else if ('qserie' in ds) f.splice(Number(ds.qserie), 1);
+        else f.forEach((x, i) => { if (i) Object.assign(x, f[0]); });
+        return render();
+      }
+      if (b.id === 'e-ok') {
+        leerHojaEj();
+        const t = hoja.t, err = C.$('#e-err');
+        if (!t.nombre.trim()) { err.textContent = 'Poné el nombre del ejercicio.'; err.hidden = false; return; }
+        const lib = apoyo.ejLib.find(x => x.nombre.toLowerCase() === t.nombre.trim().toLowerCase());
+        const e = guardarFilas({ ...t, nombre: t.nombre.trim() }, hoja.f, hoja.f.length === hoja.n0 ? hoja.seriesTxt : null);
+        if (lib) { if (lib.id) e.ejercicioId = lib.id; if (!e.video && lib.video) e.video = lib.video; }
+        const { key, bi, ei, bDest } = hoja;
+        hoja = null;
+        return editarRutina(key, ei < 0 ? 'Sumar ejercicio' : 'Editar ejercicio', r => {
+          const destino = r.bloques[bDest] || r.bloques[bi];
+          if (ei >= 0 && bDest === bi) { destino.ejercicios[ei] = e; return; }
+          if (ei >= 0) r.bloques[bi].ejercicios.splice(ei, 1);
+          delete e.junto; destino.ejercicios = destino.ejercicios || []; destino.ejercicios.push(e);
+        }, b);
+      }
+      if (b.id === 'e-del') {
+        if (!segundoToque(b, 'Tocá de nuevo para quitarlo')) return;
+        const { key, bi, ei } = hoja; hoja = null;
+        return editarRutina(key, 'Quitar ejercicio', r => { const l = r.bloques[bi].ejercicios; l.splice(ei, 1); if (l[0]) delete l[0].junto; }, b);
+      }
+      if (b.id === 'g-ok') {
+        const g = hoja.g, err = C.$('#g-err');
+        g.nombre = C.$('#g-nom').value.trim();
+        g.alumnos = [...C.view.querySelectorAll('input[name="g-al"]:checked')].map(i => i.value);
+        if (!g.nombre) { err.textContent = `Poné el nombre del ${palabra}.`; err.hidden = false; return; }
+        if (!g.alumnos.length) { err.textContent = 'Elegí al menos un integrante.'; err.hidden = false; return; }
+        return C.busy(b, async () => {
+          const guardado = await C.store.saveLib('grupos', limpio({ ...g, tipo: TIPO[M] }));
+          C.toast(`${cap(palabra)} guardado`); hoja = null; ir(`#/calendario/grupo/${enc(guardado.id || g.id)}`);
+        });
+      }
+      if (b.id === 'g-del') {
+        if (!segundoToque(b, 'Tocá de nuevo para borrar')) return;
+        return C.busy(b, async () => { await C.store.deleteLib('grupos', hoja.g.id); C.toast(`${cap(palabra)} borrado`); hoja = null; ir(`#/calendario/${M}`); });
+      }
+      if (b.id === 'h-ok') {
+        const rep = Number(C.$('#h-rep')?.value || 1);
+        let items = [], desc = '';
+        if (hoja.tipo === 'bib') {
+          const rut = rutinas.find(r => r.id === (C.$('#h-rut')?.value || hoja.rutinaId)); if (!rut) return C.toast('Elegí una rutina.');
+          const multi = (rut.semanas || 1) > 1, n = multi ? rut.semanas : rep;
+          items = Array.from({ length: n }, (_, k) => ({ fecha: addDays(hoja.fecha, 7 * k), rutinaId: rut.id, rutina: Bib.rutinaDeSemana(rut, multi ? k : 0), estado: 'pendiente' }));
+          desc = `Asignar ${rut.nombre}`;
+          C.store.saveRutina({ ...rut, usos: (rut.usos || 0) + 1 }).then(() => { rut.usos = (rut.usos || 0) + 1; }).catch(() => {});
+        } else {
+          const s = sesion(hoja.key), destino = C.$('#h-fecha').value;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(destino)) return C.toast('Elegí el día.');
+          items = Array.from({ length: rep }, (_, k) => ({ fecha: addDays(destino, 7 * k), rutinaId: s.rutinaId || '', rutina: limpio(s.rutina || {}), estado: 'pendiente' }));
+          desc = 'Copiar sesión';
+        }
+        hoja = null;
+        return hacer(b, () => accAgregar(d, items, desc), items.length === 1 ? 'Listo, quedó en el calendario' : `Listo, quedó en ${items.length} días`);
+      }
+    };
+
+    root.onchange = ev => {
+      const t = ev.target, ds = t.dataset;
+      if (ds.filtro) { t.checked ? S.filtro.add(ds.filtro) : S.filtro.delete(ds.filtro); return render(); }
+      if (ds.sest) { const s = sesion(ds.sest); if (s) hacer(null, () => accActualizar(s, { estado: t.value }, 'Cambiar estado'), `Marcada como ${ESTADOS[t.value][0].toLowerCase()}`); return; }
+      if (ds.snom) return editarRutina(ds.snom, 'Cambiar nombre', r => { r.nombre = t.value.trim(); });
+      if (ds.bnom) { const [k, bi] = ds.bnom.split('|'); return editarRutina(k, 'Cambiar nombre del bloque', r => { r.bloques[Number(bi)].nombre = t.value.trim(); }); }
+      if (t.id === 'h-rut') { hoja.rutinaId = t.value; return render(); }
+      if (t.id === 'h-rep') hoja.rep = Number(t.value);
+      if (t.id === 'h-fecha') hoja.destino = t.value;
+    };
+  }
+
+  render();
+}
