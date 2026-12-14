@@ -496,3 +496,11 @@ button.dn:hover { color: var(--accent); }
   .dhist { grid-column: 2; grid-row: 1; }
   .dsesiones { grid-row: 1 / span 2; }
 }
+/* Miniatura con video: se toca para verlo */
+.dthumb { appearance: none; background: none; border: 0; padding: 0; position: relative; cursor: pointer; flex: none; border-radius: 8px; }
+.dthumb .thumb { width: 40px; height: 40px; display: block; }
+.dthumb .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: .8rem; background: rgba(0, 0, 0, .35); border-radius: 8px; }
+.dthumb:hover .play, .dthumb:focus-visible .play { background: rgba(230, 105, 35, .75); }
+.dej > .thumb { width: 40px; height: 40px; margin-left: 6px; }
+.dej > .dthumb { margin-left: 6px; }
+.dhist .dej { gap: 8px; }

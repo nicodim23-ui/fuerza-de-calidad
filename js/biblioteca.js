@@ -82,10 +82,12 @@ export function thumb(e) {
     : `<span class="thumb ph" aria-hidden="true">${C.esc((e.nombre || '?')[0].toUpperCase())}</span>`;
 }
 // Reproductor de YouTube dentro de la app; si no es de YouTube, un botón para abrirlo.
-function videoHtml(url, titulo) {
+// Se usa youtube.com (no el modo sin cookies) y nunca autoplay: así las reproducciones que
+// arranca la persona pueden contar como vistas en el canal.
+export function videoHtml(url, titulo) {
   const id = ytId(url);
   if (!id) return url ? `<a class="btn small" href="${C.esc(url)}" target="_blank" rel="noopener">▶ Abrir video</a>` : '';
-  return `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" title="${C.esc(titulo || 'Video del ejercicio')}" loading="lazy"
+  return `<div class="video"><iframe src="https://www.youtube.com/embed/${id}?rel=0&playsinline=1" title="${C.esc(titulo || 'Video del ejercicio')}" loading="lazy"
     allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
     <a class="sub" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">Si no se ve, abrilo en YouTube</a>`;
 }

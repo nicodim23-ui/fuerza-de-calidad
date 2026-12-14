@@ -173,6 +173,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Editor de ejercicio por serie (S1, S2…): reps, KG, RPE, RIR y tempo en cada serie, más pausa, cada lado, escala de dolor, comentario y video. Un casillero vacío repite el de la serie anterior. Si las series son distintas se guarda la lista `filas`; si son iguales, queda en `series`, `reps`, `carga`, etc. como siempre. |
 | 14-12-2026 | Filtro por estado en el calendario (pendiente, hecha, no hecha) y botones de deshacer y rehacer (también Ctrl/Cmd + Z). El historial de deshacer dura mientras la pantalla está abierta. En la vista Día se puede marcar el estado de cada sesión. |
 | 14-12-2026 | Grupos y equipos (colección `grupos`, con `tipo` grupo o equipo y la lista `alumnos`): cada entrenador tiene los suyos. Una sesión asignada a un grupo se copia a cada integrante con los campos `grupo` y `lote`; el lote une esas copias para verlas, editarlas o quitarlas juntas. Quien se suma después no recibe las sesiones anteriores. |
+| 14-12-2026 | En la vista Día, tocar la miniatura de un ejercicio abre su video (si la sesión no tiene link, usa el del ejercicio de la biblioteca con el mismo nombre). En el editor de ejercicio se ve el video mientras se elige. |
+| 14-12-2026 | El reproductor usa youtube.com (ya no el modo sin cookies) y nunca arranca solo: así las reproducciones que inicia la persona pueden sumar vistas en el canal. Lo decide YouTube; abrirlo en YouTube con "Si no se ve, abrilo en YouTube" también cuenta. Cuando se haga el lado del alumno, usar el mismo reproductor. |
 
 ## 11. Estado de la app
 
