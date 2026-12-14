@@ -637,3 +637,56 @@ button.dn:hover { color: var(--accent); }
   .hoja { top: 7vh; bottom: auto; max-height: 86vh; border-radius: 16px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
   body:has(.nav:not([hidden])) .head > img { display: none; }
 }
+
+/* ---------- Alumno: inicio, wellness y modo entrenamiento ---------- */
+.astop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.aejs summary { color: var(--muted); font-size: .92rem; }
+.aejs[open] summary { margin-bottom: 10px; }
+.awell { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; border-color: var(--gold); }
+.awell p { flex: 1 1 220px; }
+.awell.ok { border-color: var(--ok); }
+.awell.ok b { color: var(--ok); }
+.linkbtn { appearance: none; background: none; border: 0; color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer; padding: 8px 0; align-self: center; }
+.wq { border: 0; margin: 0; gap: 10px; }
+.wq legend { font-weight: 600; font-size: 1.02rem; padding: 0; margin-bottom: 10px; float: left; width: 100%; }
+.escala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; clear: both; }
+.escala.diez { grid-template-columns: repeat(5, 1fr); }
+.esc { position: relative; }
+.esc input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.esc span { display: grid; place-items: center; min-height: 48px; border-radius: 10px; border: 1px solid var(--line); font: 700 1.3rem var(--display); color: var(--muted); background: #191B21; }
+.esc input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.esc input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.extremos { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); font-size: .8rem; }
+.enbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 10px; background: var(--bg); padding: 10px 0; }
+.enbar .barra { flex: 1; }
+.enbar b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.enbloque { display: flex; flex-direction: column; gap: 10px; }
+.enbloque > h2.sec { color: var(--bc); }
+.enej { border-left: 4px solid var(--bc); gap: 10px; padding: 12px; }
+.enhead { display: flex; gap: 12px; align-items: flex-start; }
+.enhead .thumb, .enhead .dthumb .thumb { width: 56px; height: 56px; display: block; }
+.enhead h3 { font-size: 1.15rem; }
+.enhead .ep { color: var(--muted); font-size: .88rem; }
+.entab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.entab th { font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); text-align: left; padding: 4px; }
+.entab td { padding: 4px; border-top: 1px solid var(--line); }
+.entab td:first-child { width: 36px; color: var(--muted); font-weight: 600; text-align: center; }
+.entab .ind { color: var(--muted); font-size: .85rem; }
+.entab input { width: 100%; min-width: 56px; min-height: 44px; padding: 6px 8px; text-align: center; font-size: 16px; }
+.entab input::placeholder { color: #5f646c; }
+.okbtn { appearance: none; width: 48px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #191B21; color: var(--dim); font-size: 1.2rem; cursor: pointer; }
+.okbtn[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #0E2A1D; }
+.entab tr.ok td { background: color-mix(in srgb, var(--ok) 8%, transparent); }
+.pausa { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 25; display: flex; align-items: center; gap: 12px;
+  background: var(--surface-2); border: 1px solid var(--gold); border-radius: 999px; padding: 8px 10px 8px 18px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+.pausa span { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.pausa b { font: 700 1.6rem/1 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; min-width: 60px; }
+/* Entrenador: lo que cargó el alumno */
+.hizo { display: block; color: var(--ok); font-size: .78rem; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.rep-al { color: var(--ok); font-size: .88rem; font-weight: 600; }
+.wbox { display: flex; flex-direction: column; gap: 8px; }
+.wtot b { font: 700 1.6rem var(--display); }
+.wlista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
+.wlista li { display: flex; justify-content: space-between; gap: 10px; }
+.wlista li b { color: var(--text); font-variant-numeric: tabular-nums; }
+.wlista li.malo b, .wlista li.malo span { color: var(--bad); }

@@ -85,7 +85,8 @@ Solo tres partes. Todo lo demás queda para después.
 - `habitos`: combos de hábitos con meta, frecuencia y recordatorios.
 - `asignaciones`: alumno, rutina, fecha, entrenador que la asignó, estado (pendiente / hecha / no hecha).
 - `reportes`: alumno, fecha, duración, esfuerzo, carga, comentario.
-- `wellness`: alumno, fecha, cansancio, energía, estrés, dolor muscular, sueño.
+- `wellness`: dentro de cada alumno (`alumnos/{id}/wellness/{fecha}`): sueño, energía, cansancio, dolor muscular, estrés (1 a 5), comentario y puntaje.
+- En cada asignación, lo que carga el alumno: `inicio`, `registro`, `reporte`, `fin` y `estado`. Las reglas no le dejan cambiar nada más.
 
 ## 6. Qué queda afuera de la v1
 
@@ -188,6 +189,9 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Primera pantalla del alumno ("Mis rutinas"): la sesión de hoy con sus bloques y ejercicios (tocar la miniatura abre el video) y los próximos 7 días. Sin barra de secciones. El reporte y el wellness siguen pendientes. |
 | 14-12-2026 | Los archivos se cargan con un número de versión (`?v=`) para que los navegadores no muestren una versión vieja guardada. Antes de cada subida se corre `./version.sh`. Abajo de todo, en chiquito, se ve qué actualización está cargada ("Actualización del 14/12/2026 a las 20:27"). |
 | 14-12-2026 | En la compu (900 px o más) la app usa toda la pantalla: la barra de secciones pasa a la izquierda con el logo, el contenido llega hasta 1320 px (calendario, ejercicios y planilla hasta 1680 px), las listas se ven en columnas y las ventanas emergentes aparecen centradas. En el celular queda igual. |
+| 14-12-2026 | Lado del alumno: en "Mis rutinas" ve hoy, esta semana y la que viene. "Comenzar rutina" abre el modo entrenamiento: cada ejercicio con sus series (lo indicado y casilleros de kg y reps); tocando ✓ la serie queda hecha (si no escribió nada, toma lo indicado) y arranca la pausa. Se guarda solo en `registro` de la asignación (por id del ejercicio: kg, reps, ok). Al terminar carga duración, esfuerzo 1 a 10 y comentario (`reporte`: duracion, rpe, carga = duración × esfuerzo, comentario) y la sesión pasa a "hecha". Puede entrenar cualquier sesión de la semana y avisar "No pude entrenar". |
+| 14-12-2026 | Wellness: los días que tiene rutina, antes de comenzar, el alumno responde 5 preguntas del 1 al 5 (sueño, energía, cansancio, dolor muscular, estrés) y un comentario opcional. Se guarda en `alumnos/{id}/wellness/{fecha}` con un puntaje de bienestar de 5 a 25 (más alto es mejor). |
+| 14-12-2026 | El entrenador ve en la vista Día del calendario el reporte de cada sesión, lo que hizo en cada ejercicio ("Hizo: 20 kg×10 · …", también en el historial), el wellness del día (los valores malos en rojo) y la carga real de la semana junto a la planificada. |
 
 ## 11. Estado de la app
 
@@ -211,7 +215,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Calendario: vista Día con historial y resumen, editor por serie, filtro por estado, deshacer/rehacer, grupos y equipos (`js/calendario.js`) | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola para que funcionen los grupos |
 | Rutinas de hoy en Inicio | Hecha |
 | Lado del alumno: ver sus rutinas (hoy y próximos 7 días) | Hecha (14-12-2026) |
-| Lado del alumno: reporte y wellness | Pendiente |
+| Lado del alumno: modo entrenamiento con kg y reps por serie, reporte y wellness | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 
 **Archivos**
 - `index.html`: la página de la app.

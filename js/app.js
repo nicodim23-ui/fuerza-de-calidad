@@ -1,7 +1,7 @@
-import { createStore, uid } from './store.js?v=20261214-2035';
-import * as Bib from './biblioteca.js?v=20261214-2035';
-import * as Cal from './calendario.js?v=20261214-2035';
-import * as Al from './alumno.js?v=20261214-2035';
+import { createStore, uid } from './store.js?v=20261214-2052';
+import * as Bib from './biblioteca.js?v=20261214-2052';
+import * as Cal from './calendario.js?v=20261214-2052';
+import * as Al from './alumno.js?v=20261214-2052';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -436,7 +436,7 @@ async function route() {
   const [, a, b, c, d] = location.hash.split('/');
   if (a === 'invitacion' && b) return Al.viewInvitacion(decodeURIComponent(b));
   if (!user) return viewLogin();
-  if (user.rol === 'alumno') { try { await Al.viewAlumnoHome(); } catch (e) { console.error(e); } window.scrollTo(0, 0); return; }
+  if (user.rol === 'alumno') { try { await Al.routeAlumno(a, b ? decodeURIComponent(b) : ''); } catch (e) { console.error(e); } window.scrollTo(0, 0); return; }
   const id = b ? decodeURIComponent(b) : '';
   try {
     if (a === 'alumnos' && b === 'nuevo') await viewNuevo();

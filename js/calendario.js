@@ -2,7 +2,8 @@
 // Las sesiones son asignaciones guardadas dentro de cada alumno (alumnos/{id}/asignaciones).
 // En un grupo o equipo cada integrante recibe su copia, con los campos "grupo" y "lote":
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
-import * as Bib from './biblioteca.js?v=20261214-2035';
+import { WELLNESS, puntajeWellness } from './alumno.js?v=20261214-2052';
+import * as Bib from './biblioteca.js?v=20261214-2052';
 
 let C;
 let rutinaPre = null;
@@ -119,7 +120,7 @@ const sinMeta = x => { const { id, creado, entrenador, ...resto } = x; return li
 
 async function cargarSesiones(d) {
   if (d.tipo === 'alumno') {
-    return (await C.store.listAsignaciones(d.id)).map(x => ({ key: x.id, fecha: x.fecha, rutina: x.rutina || {}, rutinaId: x.rutinaId || '', estado: x.estado || 'pendiente', refs: [{ a: d.id, x }] }));
+    return (await C.store.listAsignaciones(d.id)).map(x => ({ key: x.id, fecha: x.fecha, rutina: x.rutina || {}, rutinaId: x.rutinaId || '', estado: x.estado || 'pendiente', registro: x.registro || null, reporte: x.reporte || null, refs: [{ a: d.id, x }] }));
   }
   const listas = await Promise.all(d.miembros.map(a => C.store.listAsignaciones(a).then(l => l.map(x => ({ a, x }))).catch(() => [])));
   const lotes = new Map();
@@ -189,6 +190,8 @@ export async function viewCalendario(p1 = '', p2 = '') {
   if (!S.ref) S.ref = hoyISO();
   if (!S.vista) S.vista = matchMedia('(min-width: 900px)').matches ? 'mes' : 'semana';
   let ses = d ? await cargarSesiones(d) : [];
+  // Wellness del alumno (solo en el calendario de un alumno).
+  let well = d?.tipo === 'alumno' ? await C.store.listWellness(d.id).catch(() => []) : [];
   if (d) historial(d);
   const preRut = rutinas.find(r => r.id === rutinaPre) || null; rutinaPre = null;
   let hoja = null;
@@ -324,6 +327,17 @@ export async function viewCalendario(p1 = '', p2 = '') {
       : '<p class="hint">No hay otros días con sesiones esta semana.</p>'}`;
   }
 
+  // Lo que el alumno cargó en un ejercicio: "40×10 · 45×8 · …".
+  const hizo = (s, e, bi, ei) => {
+    const l = (s.registro || {})[e.id || `${bi}-${ei}`] || [];
+    const t = l.map(v => v?.ok || v?.kg || v?.reps ? `${v.kg ? `${v.kg} kg` : ''}${v.kg && v.reps ? '×' : ''}${v.reps ? (v.kg ? v.reps : `${v.reps} reps`) : ''}${v.ok ? '' : ' (sin marcar)'}` : '').filter(Boolean);
+    return t.length ? `<span class="hizo">Hizo: ${C.esc(t.join(' · '))}</span>` : '';
+  };
+  const reporteHtml = s => {
+    const r = s.reporte; if (!r || esGrupo) return '';
+    return `<p class="rep-al">${s.estado === 'hecha' ? '✓ Hecha' : s.estado === 'no hecha' ? '✗ No la hizo' : 'En curso'}${r.duracion ? ` · ${r.duracion} min` : ''}${r.rpe ? ` · esfuerzo ${r.rpe}/10 · carga ${r.carga}` : ''}${r.comentario ? ` · “${C.esc(r.comentario)}”` : ''}</p>`;
+  };
+
   function sesionEditorHtml(s) {
     const r = s.rutina || {}, bloques = r.bloques || [], k = C.esc(s.key), lista = ejsDelDia(), reps = repetidos();
     const selActual = lista[Math.min(S.sel, lista.length - 1)];
@@ -331,13 +345,14 @@ export async function viewCalendario(p1 = '', p2 = '') {
       <div class="dstop"><i class="est ${(ESTADOS[s.estado] || ESTADOS.pendiente)[1]}" aria-hidden="true"></i>
         <input class="dsnom" data-snom="${k}" value="${C.esc(r.nombre || '')}" placeholder="Nombre de la sesión" aria-label="Nombre de la sesión" autocomplete="off">
         ${esGrupo ? `<span class="mini">${hechasTxt(s)}</span>` : `<select data-sest="${k}" aria-label="Estado de la sesión">${Object.entries(ESTADOS).map(([v, [t]]) => `<option value="${v}" ${s.estado === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`}</div>
+      ${reporteHtml(s)}
       ${bloques.map((b, bi) => {
         const ejs = b.ejercicios || [], id = `${k}|${bi}`;
         return `<details class="dbloque" style="--bc:${colorB(bi)}" data-tog="${id}" ${S.cerrados.has(s.key + '|' + bi) ? '' : 'open'}>
           <summary><b>Bloque ${bi + 1}</b><span class="bnom">${C.esc(b.nombre || '')}</span><span class="mini">${ejs.length} ej.</span></summary>
           <ol class="dejs">${ejs.map((e, ei) => `<li class="dej${selActual && selActual.s === s && selActual.bi === bi && selActual.ei === ei ? ' sel' : ''}${e.junto ? ' junto' : ''}">
               ${miniatura(e, `${id}|${ei}`)}<button type="button" class="dejbtn" data-ej="${id}|${ei}"><span class="grow"><span class="en">${C.esc(e.nombre || 'Sin nombre')}</span>
-                <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span>${reps.get(nombreN(e)) ? `<span class="repe">↻ También el ${C.esc(reps.get(nombreN(e)).map(diaCorto).join(' y el '))}</span>` : ''}</span></button>
+                <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span>${hizo(s, e, bi, ei)}${reps.get(nombreN(e)) ? `<span class="repe">↻ También el ${C.esc(reps.get(nombreN(e)).map(diaCorto).join(' y el '))}</span>` : ''}</span></button>
               <span class="dejmov"><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|-1" aria-label="Subir ${C.esc(e.nombre)}" ${ei ? '' : 'disabled'}>↑</button><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|1" aria-label="Bajar ${C.esc(e.nombre)}" ${ei < ejs.length - 1 ? '' : 'disabled'}>↓</button></span>
             </li>`).join('') || '<li class="hint">Sin ejercicios todavía.</li>'}</ol>
           <div class="bacc">
@@ -365,6 +380,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
     const cur = lista[S.sel], nom = (cur.e.nombre || '').toLowerCase();
     const veces = ses.flatMap(s => (s.rutina?.bloques || []).flatMap(b => (b.ejercicios || []).filter(e => (e.nombre || '').toLowerCase() === nom).map(e => ({ s, e }))))
       .sort((a, b) => b.s.fecha.localeCompare(a.s.fecha)).slice(0, 14);
+    const idx = (s, e) => { for (const [bi, b] of (s.rutina?.bloques || []).entries()) { const ei = (b.ejercicios || []).indexOf(e); if (ei >= 0) return [bi, ei]; } return [0, 0]; };
     return `<div class="histop"><h3>Historial del ejercicio</h3>
         <div class="histnav"><button class="btn mini ghost" type="button" data-hsel="-1" aria-label="Ejercicio anterior" ${S.sel ? '' : 'disabled'}>‹</button>
         <span class="mini">${S.sel + 1}/${lista.length}</span>
@@ -372,7 +388,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       <div class="dej">${miniatura(cur.e, `${C.esc(cur.s.key)}|${cur.bi}|${cur.ei}`)}<button type="button" class="dejbtn cur" data-ej="${C.esc(cur.s.key)}|${cur.bi}|${cur.ei}"><span class="grow"><span class="en">${C.esc(cur.e.nombre || 'Sin nombre')}</span><span class="ep">Bloque ${cur.bi + 1} · ${C.esc(presc(cur.e))}</span></span></button></div>
       <ol class="hist">${veces.map(({ s, e }) => { const [t, c] = ESTADOS[s.estado] || ESTADOS.pendiente; return `<li class="${s.fecha === S.ref ? 'hoy' : ''}">
         <button type="button" class="hfecha" data-dia="${s.fecha}">${C.esc(fechaCorta(s.fecha))}</button>
-        <span class="grow">${C.esc([presc(e), e.rpe && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span><span class="pill ${c}">${t}</span></li>`; }).join('')}</ol>
+        <span class="grow">${C.esc([presc(e), e.rpe && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}${hizo(s, e, ...idx(s, e))}</span><span class="pill ${c}">${t}</span></li>`; }).join('')}</ol>
       ${veces.length > 1 ? '' : '<p class="hint">Es la primera vez que aparece en el calendario.</p>'}`;
   }
 
@@ -385,7 +401,11 @@ export async function viewCalendario(p1 = '', p2 = '') {
     const conteo = {};
     delDia().forEach(s => (s.rutina?.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { const k = Bib.categoriaDe(e, apoyo.ejLib); conteo[k] = (conteo[k] || 0) + filasDe(e).length; })));
     const maxB = Math.max(1, ...hoyM.porBloque.map(v => v || 0));
-    return `<h3>Resumen del día</h3>
+    const w = well.find(x => x.fecha === S.ref);
+    const wellHtml = d.tipo !== 'alumno' ? '' : `<h3>Wellness del día</h3>${w ? `<div class="wbox"><p class="wtot"><b>${puntajeWellness(w)}</b>/25 bienestar</p>
+        <ul class="wlista">${WELLNESS.map(p => { const v = Number(w[p.k]) || 0, malo = v && (p.malo === 5 ? v >= 4 : v <= 2); return `<li class="${malo ? 'malo' : ''}"><span>${C.esc(p.q.replace(/^¿|\?$/g, ''))}</span><b>${v || '—'}</b></li>`; }).join('')}</ul>
+        ${w.comentario ? `<p class="acom">“${C.esc(w.comentario)}”</p>` : ''}</div>` : `<p class="hint">${delDia().length ? 'Todavía no completó el wellness de este día.' : 'Sin wellness este día.'}</p>`}`;
+    return wellHtml + `<h3>Resumen del día</h3>
       <div class="stats three dstats">
         <div class="stat"><b>${hoyM.series}</b><span>Series</span>${delta(hoyM.series, antes.series)}</div>
         <div class="stat"><b>${hoyM.reps}</b><span>Reps</span>${delta(hoyM.reps, antes.reps)}</div>
@@ -394,7 +414,10 @@ export async function viewCalendario(p1 = '', p2 = '') {
       <p class="hint">Comparado con el ${C.esc(fechaLarga(addDays(S.ref, -7)))}. Volumen: kilos × repeticiones.</p>
       <div class="dcarga"><div class="dcargatop"><span class="lbl">Carga planificada de la semana</span><b>${cs.toLocaleString('es-AR')}</b>${delta(cs, cp)}</div>
         <div class="barra" role="img" aria-label="Esta semana ${cs}, semana pasada ${cp}"><i style="width:${cs / tope * 100}%"></i>${cp ? `<span class="marca" style="left:${cp / tope * 100}%" title="Semana pasada: ${cp}"></span>` : ''}</div>
-        <p class="hint">${cs || cp ? `Minutos estimados × RPE planificado. Semana pasada: ${cp.toLocaleString('es-AR')}.` : 'Cargá el RPE de los ejercicios para calcularla (minutos × RPE).'}</p></div>
+        <p class="hint">${cs || cp ? `Minutos estimados × RPE planificado. Semana pasada: ${cp.toLocaleString('es-AR')}.` : 'Cargá el RPE de los ejercicios para calcularla (minutos × RPE).'}</p>
+        ${d.tipo === 'alumno' ? (() => { const real = ses.filter(s => s.fecha >= ini && s.fecha <= addDays(ini, 6) && s.reporte?.carga), tot = real.reduce((t, s) => t + Number(s.reporte.carga || 0), 0);
+          return `<div class="dcargatop"><span class="lbl">Carga real de la semana</span><b>${tot.toLocaleString('es-AR')}</b></div>
+            <p class="hint">${real.length ? `Lo que reportó el alumno al terminar (minutos × esfuerzo) en ${real.length} ${real.length === 1 ? 'sesión' : 'sesiones'}.` : 'Todavía no reportó sesiones esta semana.'}</p>`; })() : ''}</div>
       <h3>Distribución por agrupación</h3>
       ${Object.keys(conteo).length ? Bib.torta(conteo) : '<p class="hint">Sin ejercicios este día.</p>'}
       <h3>Series por bloque</h3>

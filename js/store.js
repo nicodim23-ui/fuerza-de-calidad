@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig } from './firebase-config.js?v=20261214-2035';
+import { firebaseConfig } from './firebase-config.js?v=20261214-2052';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -17,6 +17,7 @@ function localStore() {
     if (!mem.asignaciones) mem.asignaciones = {};
     if (!mem.lib) mem.lib = {};
     if (!mem.invitaciones) mem.invitaciones = {};
+    if (!mem.wellness) mem.wellness = {};
     for (const c of LIB) if (!mem.lib[c]) mem.lib[c] = seedLib(c);
     return mem;
   };
@@ -45,6 +46,9 @@ function localStore() {
       const x = mem.alumnos.find(y => y.id === i.alumnoId); if (x) { x.alumnoUid = u.uid; x.cuentaEmail = u.email; }
       mem.user = u; save(); listener(u); return u;
     },
+    // Wellness diario del alumno: uno por fecha.
+    async listWellness(alumnoId) { return Object.values(load().wellness[alumnoId] || {}).sort((a, b) => a.fecha.localeCompare(b.fecha)); },
+    async saveWellness(alumnoId, w) { load(); (mem.wellness[alumnoId] = mem.wellness[alumnoId] || {})[w.fecha] = { ...w }; save(); return w; },
     async quitarCuenta(id) { const x = load().alumnos.find(y => y.id === id); if (x) { delete x.alumnoUid; delete x.cuentaEmail; } save(); },
     async listAlumnos() { return [...load().alumnos].sort(byName); },
     async getAlumno(id) { return load().alumnos.find(a => a.id === id) || null; },
@@ -361,6 +365,15 @@ async function firebaseStore() {
         throw e.code === 'propio' ? e : new Error(msg(e));
       }
     },
+    // Wellness diario del alumno (alumnos/{id}/wellness/{fecha}): lo completa el alumno y lo ven sus entrenadores.
+    listWellness: wrap(async alumnoId => {
+      const s = await F.getDocs(F.collection(db, 'alumnos', alumnoId, 'wellness'));
+      return s.docs.map(d => ({ fecha: d.id, ...d.data() })).sort(byFecha);
+    }),
+    saveWellness: wrap(async (alumnoId, w) => {
+      await F.setDoc(F.doc(db, 'alumnos', alumnoId, 'wellness', w.fecha), { ...w, guardado: F.serverTimestamp() }, { merge: true });
+      return w;
+    }),
     quitarCuenta: wrap(id => F.updateDoc(F.doc(db, 'alumnos', id), { alumnoUid: F.deleteField(), cuentaEmail: F.deleteField() }))
   };
 }
