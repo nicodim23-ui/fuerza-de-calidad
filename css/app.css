@@ -610,3 +610,6 @@ button.dn:hover { color: var(--accent); }
 .aprox summary .sub { color: var(--dim); font-size: .88rem; font-weight: 400; }
 .aprox .asesion { border: 0; padding: 0; background: none; margin-top: 10px; }
 #cu-link { font-size: .9rem; color: var(--muted); }
+
+/* Actualización cargada, en chiquito abajo de todo */
+.ver { margin: -104px auto 0; padding: 0 16px calc(80px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: .7rem; color: var(--dim); position: relative; pointer-events: none; }

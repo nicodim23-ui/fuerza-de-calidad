@@ -1,7 +1,7 @@
-import { createStore, uid } from './store.js?v=20261214-2022';
-import * as Bib from './biblioteca.js?v=20261214-2022';
-import * as Cal from './calendario.js?v=20261214-2022';
-import * as Al from './alumno.js?v=20261214-2022';
+import { createStore, uid } from './store.js?v=20261214-2027';
+import * as Bib from './biblioteca.js?v=20261214-2027';
+import * as Cal from './calendario.js?v=20261214-2027';
+import * as Al from './alumno.js?v=20261214-2027';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -420,6 +420,12 @@ async function route() {
   }
   window.scrollTo(0, 0);
 }
+
+// Muestra abajo de todo qué actualización está cargada (sale del número de versión, ej. 20261214-2030).
+(() => {
+  const v = new URL(import.meta.url).searchParams.get('v') || '', m = v.match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/);
+  const el = $('#ver'); if (el) el.textContent = m ? `Actualización del ${m[3]}/${m[2]}/${m[1]} a las ${m[4]}:${m[5]}` : (v ? `Versión ${v}` : '');
+})();
 
 (async function start() {
   try { store = await createStore(); }
