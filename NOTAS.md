@@ -186,6 +186,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Una cuenta de entrenador no puede aceptar una invitación: el alumno tiene que usar otro mail. Las cuentas de alumno no entran al directorio de mails, así nadie las suma como entrenador. |
 | 14-12-2026 | Primera pantalla del alumno ("Mis rutinas"): la sesión de hoy con sus bloques y ejercicios (tocar la miniatura abre el video) y los próximos 7 días. Sin barra de secciones. El reporte y el wellness siguen pendientes. |
 | 14-12-2026 | Los archivos se cargan con un número de versión (`?v=`) para que los navegadores no muestren una versión vieja guardada. Antes de cada subida se corre `./version.sh`. Abajo de todo, en chiquito, se ve qué actualización está cargada ("Actualización del 14/12/2026 a las 20:27"). |
+| 14-12-2026 | En la compu (900 px o más) la app usa toda la pantalla: la barra de secciones pasa a la izquierda con el logo, el contenido llega hasta 1320 px (calendario, ejercicios y planilla hasta 1680 px), las listas se ven en columnas y las ventanas emergentes aparecen centradas. En el celular queda igual. |
 
 ## 11. Estado de la app
 

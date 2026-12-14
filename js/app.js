@@ -1,7 +1,7 @@
-import { createStore, uid } from './store.js?v=20261214-2027';
-import * as Bib from './biblioteca.js?v=20261214-2027';
-import * as Cal from './calendario.js?v=20261214-2027';
-import * as Al from './alumno.js?v=20261214-2027';
+import { createStore, uid } from './store.js?v=20261214-2029';
+import * as Bib from './biblioteca.js?v=20261214-2029';
+import * as Cal from './calendario.js?v=20261214-2029';
+import * as Al from './alumno.js?v=20261214-2029';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');

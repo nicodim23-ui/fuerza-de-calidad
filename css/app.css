@@ -613,3 +613,27 @@ button.dn:hover { color: var(--accent); }
 
 /* Actualización cargada, en chiquito abajo de todo */
 .ver { margin: -104px auto 0; padding: 0 16px calc(80px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: .7rem; color: var(--dim); position: relative; pointer-events: none; }
+
+/* ---------- Compu: pantalla completa, con la barra de secciones al costado ---------- */
+.navlogo { display: none; }
+@media (min-width: 900px) {
+  body:has(.nav:not([hidden])) .app { padding-left: 232px; }
+  .nav { top: 0; bottom: 0; right: auto; width: 232px; flex-direction: column; justify-content: flex-start; gap: 4px;
+    padding: 20px 14px; border-top: 0; border-right: 1px solid var(--line); }
+  .navlogo { display: flex; align-items: center; gap: 10px; padding: 0 6px 20px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .navlogo img { width: 52px; height: 52px; }
+  .navlogo span { font: 700 1.15rem/1.05 var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--text); }
+  .navlogo b { color: var(--accent); }
+  .nav a { flex: none; max-width: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 11px 14px; font-size: .98rem; border-radius: 10px; }
+  .nav a:hover { color: var(--text); background: var(--surface); }
+  .nav a[aria-current="page"] { background: var(--surface-2); }
+  .view { max-width: 1320px; padding: 32px 40px 56px; }
+  .view.wide { max-width: 1680px; }
+  .view.login { max-width: 520px; }
+  .ver { margin-top: -48px; padding-bottom: 16px; }
+  .toast { bottom: 28px; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .hoja { top: 7vh; bottom: auto; max-height: 86vh; border-radius: 16px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+  body:has(.nav:not([hidden])) .head > img { display: none; }
+}
