@@ -10,17 +10,19 @@ export const CATEGORIAS = ['Fuerza', 'Velocidad', 'Movilidad', 'Estabilidad', 'R
 // Agrupaciones de los ejercicios (reemplazan a las categorías Fuerza, Velocidad, etc.).
 // Se guardan en el campo "categorias" de cada ejercicio, que puede tener más de una.
 export const AGRUPACIONES = ['Rodilla dominante dos pies', 'Rodilla dominante un pie', 'Cadera dominante dos pies', 'Cadera dominante un pie',
-  'Tracción de miembros superiores', 'Empuje de miembros superiores', 'Zona media', 'Potencia', 'Balísticos', 'Lanzamientos'];
+  'Tracción de miembros superiores', 'Empuje de miembros superiores', 'Zona media', 'Potencia', 'Balísticos', 'Lanzamientos',
+  'Movilidad de tobillo', 'Movilidad de cadera', 'Movilidad de tórax', 'Movilidad general'];
 const SIN_GRUPO = 'Sin agrupación';
 const COLOR_CAT = { 'Rodilla dominante dos pies': '#E66923', 'Rodilla dominante un pie': '#F2A06A', 'Cadera dominante dos pies': '#4FB286',
   'Cadera dominante un pie': '#93D3B4', 'Tracción de miembros superiores': '#5B9BD5', 'Empuje de miembros superiores': '#A77BD6',
-  'Zona media': '#DBA74F', Potencia: '#E0605A', 'Balísticos': '#C77DBA', Lanzamientos: '#6FC3D0', [SIN_GRUPO]: '#6F7174' };
+  'Zona media': '#DBA74F', Potencia: '#E0605A', 'Balísticos': '#C77DBA', Lanzamientos: '#6FC3D0',
+  'Movilidad de tobillo': '#D4B483', 'Movilidad de cadera': '#9FB8E8', 'Movilidad de tórax': '#E89FC0', 'Movilidad general': '#A8ADB4', [SIN_GRUPO]: '#6F7174' };
 // Ejercicios cargados antes, con las categorías viejas: la agrupación se deduce del tipo.
 const DESDE_TIPO = { 'Dominante de rodilla': 'Rodilla dominante dos pies', 'Unilateral': 'Rodilla dominante un pie', 'Dominante de cadera': 'Cadera dominante dos pies',
   'Empuje horizontal': 'Empuje de miembros superiores', 'Empuje vertical': 'Empuje de miembros superiores', 'Tracción horizontal': 'Tracción de miembros superiores',
   'Tracción vertical': 'Tracción de miembros superiores', 'Zona media: anti-extensión': 'Zona media', 'Zona media: anti-rotación': 'Zona media',
   'Zona media: anti-flexión lateral': 'Zona media', 'Zona media: flexión': 'Zona media', 'Acarreos': 'Zona media',
-  'Pliometría y saltos': 'Potencia', 'Potencia y olímpicos': 'Potencia' };
+  'Pliometría y saltos': 'Potencia', 'Potencia y olímpicos': 'Potencia', 'Movilidad articular': 'Movilidad general', 'Elongación': 'Movilidad general' };
 export function gruposDe(e) {
   const g = (e?.categorias || []).filter(c => AGRUPACIONES.includes(c));
   if (g.length) return g;
@@ -68,9 +70,14 @@ const BASE = [
   ['Lanzamiento de balón desde sentadilla', 'Lanzamientos', 'Potencia y olímpicos', 'Balón medicinal'],
   ['Pique de 10 m', '', 'Carrera y cambios de dirección', 'Conos'], ['Cambio de dirección 5-10-5', '', 'Carrera y cambios de dirección', 'Conos'],
   ['Escalera: pies rápidos', '', 'Carrera y cambios de dirección', 'Escalera de coordinación'],
-  ['Movilidad de cadera 90/90', '', 'Movilidad articular', 'Peso corporal'], ['Movilidad torácica en cuadrupedia', '', 'Movilidad articular', 'Peso corporal'],
-  ['Movilidad de tobillo a la pared', '', 'Movilidad articular', 'Peso corporal'], ['Estiramiento de isquiotibiales', '', 'Elongación', 'Peso corporal'],
-  ['Estiramiento de flexores de cadera', '', 'Elongación', 'Peso corporal'], ['Trote suave', '', 'Cardio', 'Peso corporal'],
+  ['Movilidad de tobillo a la pared', 'Movilidad de tobillo', 'Movilidad articular', 'Peso corporal'], ['Movilidad de tobillo con banda', 'Movilidad de tobillo', 'Movilidad articular', 'Bandas'],
+  ['Círculos de tobillo', 'Movilidad de tobillo', 'Movilidad articular', 'Peso corporal'],
+  ['Movilidad de cadera 90/90', 'Movilidad de cadera', 'Movilidad articular', 'Peso corporal'], ['Estiramiento de flexores de cadera', 'Movilidad de cadera', 'Elongación', 'Peso corporal'],
+  ['Rana (aductores)', 'Movilidad de cadera', 'Movilidad articular', 'Peso corporal'],
+  ['Movilidad torácica en cuadrupedia', 'Movilidad de tórax', 'Movilidad articular', 'Peso corporal'], ['Libro abierto (rotación torácica en el suelo)', 'Movilidad de tórax', 'Movilidad articular', 'Peso corporal'],
+  ['Extensión torácica sobre rollo', 'Movilidad de tórax', 'Movilidad articular', 'Rodillo'],
+  ['Estocada con rotación y codo al piso', 'Movilidad general', 'Movilidad articular', 'Peso corporal'], ['Gato-camello', 'Movilidad general', 'Movilidad articular', 'Peso corporal'],
+  ['Estiramiento de isquiotibiales', 'Movilidad general', 'Elongación', 'Peso corporal'], ['Trote suave', '', 'Cardio', 'Peso corporal'],
   ['Bicicleta fija', '', 'Cardio', 'Peso corporal'], ['Soga', '', 'Cardio', 'Peso corporal'],
   ['Burpees', '', 'Cardio', 'Peso corporal']
 ].map(([nombre, cat, tipo, eq]) => ({ id: 'base-' + slug(nombre), base: true, nombre, categorias: cat ? [cat] : [], tipo, equipos: [eq], tags: [], video: '', visible: true }));
