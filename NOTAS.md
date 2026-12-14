@@ -41,8 +41,7 @@ Solo tres partes. Todo lo demás queda para después.
 - Notas del entrenador.
 
 ### 3.2 Biblioteca y rutinas por bloques
-- Ejercicios: nombre, categoría (fuerza, velocidad, movilidad, estabilidad, resistencia),
-  equipamiento, link de video.
+- Ejercicios: nombre, agrupación (ver decisiones del 14-12-2026), tipo, equipamiento, link de video.
 - Bloques: grupo de ejercicios con series, repeticiones, descanso y carga
   (ej.: activación, movilidad, bloque principal).
 - Rutinas: combinación de bloques en una sesión.
@@ -175,6 +174,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Grupos y equipos (colección `grupos`, con `tipo` grupo o equipo y la lista `alumnos`): cada entrenador tiene los suyos. Una sesión asignada a un grupo se copia a cada integrante con los campos `grupo` y `lote`; el lote une esas copias para verlas, editarlas o quitarlas juntas. Quien se suma después no recibe las sesiones anteriores. |
 | 14-12-2026 | En la vista Día, tocar la miniatura de un ejercicio abre su video (si la sesión no tiene link, usa el del ejercicio de la biblioteca con el mismo nombre). En el editor de ejercicio se ve el video mientras se elige. |
 | 14-12-2026 | El reproductor usa youtube.com (ya no el modo sin cookies) y nunca arranca solo: así las reproducciones que inicia la persona pueden sumar vistas en el canal. Lo decide YouTube; abrirlo en YouTube con "Si no se ve, abrilo en YouTube" también cuenta. Cuando se haga el lado del alumno, usar el mismo reproductor. |
+| 14-12-2026 | Las categorías de los ejercicios (Fuerza, Velocidad, Movilidad, Estabilidad, Resistencia) se reemplazan por 10 agrupaciones: Rodilla dominante dos pies, Rodilla dominante un pie, Cadera dominante dos pies, Cadera dominante un pie, Tracción de miembros superiores, Empuje de miembros superiores, Zona media, Potencia, Balísticos y Lanzamientos. Se guardan en el mismo campo `categorias` (puede tener más de una). Los ejercicios cargados antes con categorías viejas toman la agrupación según su tipo hasta que se editen. Movilidad, carrera y cardio quedan "Sin agrupación". Las plantillas y los programas siguen con las categorías de antes. |
+| 14-12-2026 | La pestaña Ejercicios es una tabla (miniatura, nombre, agrupación, tipo, etiquetas, equipamiento, visible) con una fila de agrupaciones con su cantidad, buscador, filtro por tipo o equipamiento y 25 por página. En el celular es una lista. Tocar la miniatura abre el video. La base de la app pasa a 60 ejercicios, con ejemplos de cadera a un pie, potencia, balísticos y lanzamientos. La torta del resumen usa las agrupaciones. |
 
 ## 11. Estado de la app
 

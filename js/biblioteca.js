@@ -7,7 +7,26 @@ export function initBiblioteca(ctx) { C = ctx; }
 
 /* ---------- Listas fijas ---------- */
 export const CATEGORIAS = ['Fuerza', 'Velocidad', 'Movilidad', 'Estabilidad', 'Resistencia'];
-const COLOR_CAT = { Fuerza: '#E66923', Velocidad: '#DBA74F', Movilidad: '#4FB286', Estabilidad: '#6FA8DC', Resistencia: '#C77DBA', 'Sin categoría': '#6F7174' };
+// Agrupaciones de los ejercicios (reemplazan a las categorías Fuerza, Velocidad, etc.).
+// Se guardan en el campo "categorias" de cada ejercicio, que puede tener más de una.
+export const AGRUPACIONES = ['Rodilla dominante dos pies', 'Rodilla dominante un pie', 'Cadera dominante dos pies', 'Cadera dominante un pie',
+  'Tracción de miembros superiores', 'Empuje de miembros superiores', 'Zona media', 'Potencia', 'Balísticos', 'Lanzamientos'];
+const SIN_GRUPO = 'Sin agrupación';
+const COLOR_CAT = { 'Rodilla dominante dos pies': '#E66923', 'Rodilla dominante un pie': '#F2A06A', 'Cadera dominante dos pies': '#4FB286',
+  'Cadera dominante un pie': '#93D3B4', 'Tracción de miembros superiores': '#5B9BD5', 'Empuje de miembros superiores': '#A77BD6',
+  'Zona media': '#DBA74F', Potencia: '#E0605A', 'Balísticos': '#C77DBA', Lanzamientos: '#6FC3D0', [SIN_GRUPO]: '#6F7174' };
+// Ejercicios cargados antes, con las categorías viejas: la agrupación se deduce del tipo.
+const DESDE_TIPO = { 'Dominante de rodilla': 'Rodilla dominante dos pies', 'Unilateral': 'Rodilla dominante un pie', 'Dominante de cadera': 'Cadera dominante dos pies',
+  'Empuje horizontal': 'Empuje de miembros superiores', 'Empuje vertical': 'Empuje de miembros superiores', 'Tracción horizontal': 'Tracción de miembros superiores',
+  'Tracción vertical': 'Tracción de miembros superiores', 'Zona media: anti-extensión': 'Zona media', 'Zona media: anti-rotación': 'Zona media',
+  'Zona media: anti-flexión lateral': 'Zona media', 'Zona media: flexión': 'Zona media', 'Acarreos': 'Zona media',
+  'Pliometría y saltos': 'Potencia', 'Potencia y olímpicos': 'Potencia' };
+export function gruposDe(e) {
+  const g = (e?.categorias || []).filter(c => AGRUPACIONES.includes(c));
+  if (g.length) return g;
+  const t = DESDE_TIPO[e?.tipo]; return t ? [t] : [];
+}
+export const colorGrupo = g => COLOR_CAT[g] || COLOR_CAT[SIN_GRUPO];
 const TIPOS = ['Dominante de rodilla', 'Dominante de cadera', 'Empuje horizontal', 'Empuje vertical', 'Tracción horizontal',
   'Tracción vertical', 'Unilateral', 'Zona media: anti-extensión', 'Zona media: anti-rotación', 'Zona media: anti-flexión lateral',
   'Zona media: flexión', 'Pliometría y saltos', 'Carrera y cambios de dirección', 'Acarreos', 'Potencia y olímpicos',
@@ -22,29 +41,39 @@ const BLOQUES_SUGERIDOS = ['Entrada en calor', 'Activación', 'Movilidad', 'Bloq
 
 // Ejercicios base: vienen con la app, se pueden usar directo o copiar a "Míos" para editarlos.
 const BASE = [
-  ['Sentadilla goblet', 'Fuerza', 'Dominante de rodilla', 'Kettlebell'], ['Sentadilla con barra', 'Fuerza', 'Dominante de rodilla', 'Barra y discos'],
-  ['Sentadilla búlgara', 'Fuerza', 'Unilateral', 'Mancuernas'], ['Estocada atrás', 'Fuerza', 'Unilateral', 'Peso corporal'],
-  ['Subida al cajón', 'Fuerza', 'Unilateral', 'Cajón de salto'], ['Peso muerto rumano', 'Fuerza', 'Dominante de cadera', 'Barra y discos'],
-  ['Peso muerto con trap bar', 'Fuerza', 'Dominante de cadera', 'Trap bar'], ['Hip thrust', 'Fuerza', 'Dominante de cadera', 'Barra y discos'],
-  ['Puente de glúteos', 'Fuerza', 'Dominante de cadera', 'Peso corporal'], ['Swing con kettlebell', 'Velocidad', 'Potencia y olímpicos', 'Kettlebell'],
-  ['Press de banca', 'Fuerza', 'Empuje horizontal', 'Barra y discos'], ['Flexiones de brazos', 'Fuerza', 'Empuje horizontal', 'Peso corporal'],
-  ['Press militar con mancuernas', 'Fuerza', 'Empuje vertical', 'Mancuernas'], ['Press landmine', 'Fuerza', 'Empuje vertical', 'Barra y discos'],
-  ['Remo con mancuerna', 'Fuerza', 'Tracción horizontal', 'Mancuernas'], ['Remo invertido en suspensión', 'Fuerza', 'Tracción horizontal', 'Banda de suspensión'],
-  ['Dominadas', 'Fuerza', 'Tracción vertical', 'Barra de dominadas'], ['Jalón al pecho en polea', 'Fuerza', 'Tracción vertical', 'Máquina de poleas'],
-  ['Plancha frontal', 'Estabilidad', 'Zona media: anti-extensión', 'Peso corporal'], ['Rueda abdominal', 'Estabilidad', 'Zona media: anti-extensión', 'Rodillo'],
-  ['Press Pallof', 'Estabilidad', 'Zona media: anti-rotación', 'Bandas'], ['Plancha lateral', 'Estabilidad', 'Zona media: anti-flexión lateral', 'Peso corporal'],
-  ['Dead bug', 'Estabilidad', 'Zona media: anti-extensión', 'Peso corporal'], ['Bird dog', 'Estabilidad', 'Zona media: anti-rotación', 'Peso corporal'],
-  ['Caminata del granjero', 'Estabilidad', 'Acarreos', 'Kettlebell'], ['Crunch en fitball', 'Fuerza', 'Zona media: flexión', 'Fitball'],
-  ['Salto al cajón', 'Velocidad', 'Pliometría y saltos', 'Cajón de salto'], ['Saltos con contramovimiento', 'Velocidad', 'Pliometría y saltos', 'Peso corporal'],
-  ['Lanzamiento de balón al pecho', 'Velocidad', 'Potencia y olímpicos', 'Balón medicinal'], ['Cargada de potencia', 'Velocidad', 'Potencia y olímpicos', 'Barra y discos'],
-  ['Pique de 10 m', 'Velocidad', 'Carrera y cambios de dirección', 'Conos'], ['Cambio de dirección 5-10-5', 'Velocidad', 'Carrera y cambios de dirección', 'Conos'],
-  ['Escalera: pies rápidos', 'Velocidad', 'Carrera y cambios de dirección', 'Escalera de coordinación'],
-  ['Movilidad de cadera 90/90', 'Movilidad', 'Movilidad articular', 'Peso corporal'], ['Movilidad torácica en cuadrupedia', 'Movilidad', 'Movilidad articular', 'Peso corporal'],
-  ['Movilidad de tobillo a la pared', 'Movilidad', 'Movilidad articular', 'Peso corporal'], ['Estiramiento de isquiotibiales', 'Movilidad', 'Elongación', 'Peso corporal'],
-  ['Estiramiento de flexores de cadera', 'Movilidad', 'Elongación', 'Peso corporal'], ['Trote suave', 'Resistencia', 'Cardio', 'Peso corporal'],
-  ['Bicicleta fija', 'Resistencia', 'Cardio', 'Peso corporal'], ['Soga', 'Resistencia', 'Cardio', 'Peso corporal'],
-  ['Burpees', 'Resistencia', 'Cardio', 'Peso corporal']
-].map(([nombre, cat, tipo, eq]) => ({ id: 'base-' + slug(nombre), base: true, nombre, categorias: [cat], tipo, equipos: [eq], tags: [], video: '', visible: true }));
+  ['Sentadilla goblet', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Kettlebell'], ['Sentadilla con barra', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Barra y discos'],
+  ['Sentadilla frontal', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Barra y discos'],
+  ['Sentadilla búlgara', 'Rodilla dominante un pie', 'Unilateral', 'Mancuernas'], ['Estocada atrás', 'Rodilla dominante un pie', 'Unilateral', 'Peso corporal'],
+  ['Subida al cajón', 'Rodilla dominante un pie', 'Unilateral', 'Cajón de salto'], ['Sentadilla a una pierna al cajón', 'Rodilla dominante un pie', 'Unilateral', 'Cajón de salto'],
+  ['Peso muerto rumano', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos'], ['Peso muerto con trap bar', 'Cadera dominante dos pies', 'Dominante de cadera', 'Trap bar'],
+  ['Hip thrust', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos'], ['Puente de glúteos', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal'],
+  ['Peso muerto rumano a una pierna', 'Cadera dominante un pie', 'Unilateral', 'Mancuernas'], ['Hip thrust a una pierna', 'Cadera dominante un pie', 'Unilateral', 'Banco plano'],
+  ['Puente de glúteos a una pierna', 'Cadera dominante un pie', 'Unilateral', 'Peso corporal'], ['Curl nórdico', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal'],
+  ['Press de banca', 'Empuje de miembros superiores', 'Empuje horizontal', 'Barra y discos'], ['Flexiones de brazos', 'Empuje de miembros superiores', 'Empuje horizontal', 'Peso corporal'],
+  ['Press militar con mancuernas', 'Empuje de miembros superiores', 'Empuje vertical', 'Mancuernas'], ['Press landmine', 'Empuje de miembros superiores', 'Empuje vertical', 'Barra y discos'],
+  ['Remo con mancuerna', 'Tracción de miembros superiores', 'Tracción horizontal', 'Mancuernas'], ['Remo invertido en suspensión', 'Tracción de miembros superiores', 'Tracción horizontal', 'Banda de suspensión'],
+  ['Dominadas', 'Tracción de miembros superiores', 'Tracción vertical', 'Barra de dominadas'], ['Jalón al pecho en polea', 'Tracción de miembros superiores', 'Tracción vertical', 'Máquina de poleas'],
+  ['Plancha frontal', 'Zona media', 'Zona media: anti-extensión', 'Peso corporal'], ['Rueda abdominal', 'Zona media', 'Zona media: anti-extensión', 'Rodillo'],
+  ['Press Pallof', 'Zona media', 'Zona media: anti-rotación', 'Bandas'], ['Plancha lateral', 'Zona media', 'Zona media: anti-flexión lateral', 'Peso corporal'],
+  ['Dead bug', 'Zona media', 'Zona media: anti-extensión', 'Peso corporal'], ['Bird dog', 'Zona media', 'Zona media: anti-rotación', 'Peso corporal'],
+  ['Caminata del granjero', 'Zona media', 'Acarreos', 'Kettlebell'], ['Crunch en fitball', 'Zona media', 'Zona media: flexión', 'Fitball'],
+  ['Cargada de potencia', 'Potencia', 'Potencia y olímpicos', 'Barra y discos'], ['Arranque de potencia con mancuerna', 'Potencia', 'Potencia y olímpicos', 'Mancuernas'],
+  ['Salto al cajón', 'Potencia', 'Pliometría y saltos', 'Cajón de salto'], ['Saltos con contramovimiento', 'Potencia', 'Pliometría y saltos', 'Peso corporal'],
+  ['Drop jump', 'Potencia', 'Pliometría y saltos', 'Cajón de salto'], ['Salto horizontal a un pie', 'Potencia', 'Pliometría y saltos', 'Peso corporal'],
+  ['Sentadilla con salto', 'Balísticos', 'Potencia y olímpicos', 'Mancuernas'], ['Salto con trap bar', 'Balísticos', 'Potencia y olímpicos', 'Trap bar'],
+  ['Swing con kettlebell', 'Balísticos', 'Potencia y olímpicos', 'Kettlebell'], ['Push press', 'Balísticos', 'Potencia y olímpicos', 'Barra y discos'],
+  ['Press de banca balístico', 'Balísticos', 'Potencia y olímpicos', 'Barra y discos'], ['Flexiones con despegue', 'Balísticos', 'Pliometría y saltos', 'Peso corporal'],
+  ['Lanzamiento de balón al pecho', 'Lanzamientos', 'Potencia y olímpicos', 'Balón medicinal'], ['Lanzamiento de balón hacia atrás por encima de la cabeza', 'Lanzamientos', 'Potencia y olímpicos', 'Balón medicinal'],
+  ['Lanzamiento rotacional contra la pared', 'Lanzamientos', 'Potencia y olímpicos', 'Balón medicinal'], ['Slam con balón medicinal', 'Lanzamientos', 'Potencia y olímpicos', 'Balón medicinal'],
+  ['Lanzamiento de balón desde sentadilla', 'Lanzamientos', 'Potencia y olímpicos', 'Balón medicinal'],
+  ['Pique de 10 m', '', 'Carrera y cambios de dirección', 'Conos'], ['Cambio de dirección 5-10-5', '', 'Carrera y cambios de dirección', 'Conos'],
+  ['Escalera: pies rápidos', '', 'Carrera y cambios de dirección', 'Escalera de coordinación'],
+  ['Movilidad de cadera 90/90', '', 'Movilidad articular', 'Peso corporal'], ['Movilidad torácica en cuadrupedia', '', 'Movilidad articular', 'Peso corporal'],
+  ['Movilidad de tobillo a la pared', '', 'Movilidad articular', 'Peso corporal'], ['Estiramiento de isquiotibiales', '', 'Elongación', 'Peso corporal'],
+  ['Estiramiento de flexores de cadera', '', 'Elongación', 'Peso corporal'], ['Trote suave', '', 'Cardio', 'Peso corporal'],
+  ['Bicicleta fija', '', 'Cardio', 'Peso corporal'], ['Soga', '', 'Cardio', 'Peso corporal'],
+  ['Burpees', '', 'Cardio', 'Peso corporal']
+].map(([nombre, cat, tipo, eq]) => ({ id: 'base-' + slug(nombre), base: true, nombre, categorias: cat ? [cat] : [], tipo, equipos: [eq], tags: [], video: '', visible: true }));
 
 // Catálogo de hábitos para armar combos.
 const CATALOGO_HABITOS = {
@@ -160,13 +189,14 @@ const TABS = [
   ['ejercicios', 'Ejercicios'], ['plantillas', 'Plantillas'], ['bloques', 'Bloques'], ['rutinas', 'Rutinas'],
   ['programas', 'Programas'], ['cuestionarios', 'Cuestionarios'], ['habitos', 'Hábitos']
 ];
-let libTab = 'rutinas', ejFuente = 'mios', ejCat = '', ejTipo = '', ejEquipo = '', carpetaSel = {};
+let libTab = 'rutinas', ejFuente = 'mios', ejCat = '', ejTipo = '', ejEquipo = '', ejQ = '', ejPag = 0, ejDatos = null, carpetaSel = {};
+const POR_PAGINA = 25;
 
 const listar = col => col === 'rutinas' ? C.store.listRutinas() : C.store.listLib(col);
 
 export async function viewBiblioteca(t) {
   if (t && TABS.some(([k]) => k === t)) libTab = t;
-  C.setNav('biblioteca'); C.view.className = 'view';
+  C.setNav('biblioteca'); C.view.className = libTab === 'ejercicios' ? 'view wide' : 'view';
   const tabsHtml = `<div class="tabs" role="tablist">${TABS.map(([k, l]) => `<a role="tab" class="tab" href="#/biblioteca/${k}" aria-selected="${k === libTab}">${l}</a>`).join('')}</div>`;
   C.view.innerHTML = C.head('Biblioteca') + tabsHtml + `<p class="hint">Cargando…</p>`;
   const items = await listar(libTab);
@@ -182,41 +212,88 @@ function wireLista() {
     const t = q.value.trim().toLowerCase();
     C.view.querySelectorAll('#lib-list li').forEach(li => { li.hidden = !li.dataset.q.includes(t); });
   };
-  C.view.querySelectorAll('[data-fuente]').forEach(b => b.onclick = () => { ejFuente = b.dataset.fuente; viewBiblioteca(); });
-  C.view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ejCat = b.dataset.cat; viewBiblioteca(); });
+  C.view.querySelectorAll('[data-fuente]').forEach(b => b.onclick = () => { ejFuente = b.dataset.fuente; ejPag = 0; ejCat = ''; viewBiblioteca(); });
+  C.view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ejCat = b.dataset.cat; ejPag = 0; viewBiblioteca(); });
+  const eq = C.$('#ej-q'), res = C.$('#ej-res');
+  if (eq) eq.oninput = () => { ejQ = eq.value; ejPag = 0; res.innerHTML = resultadosEj(); };
+  if (res) res.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.pag) { ejPag = Number(b.dataset.pag); res.innerHTML = resultadosEj(); C.$('#ej-res').scrollIntoView({ block: 'start' }); }
+    if (b.dataset.vid) { const e = ejDatos.fuente.find(x => x.id === b.dataset.vid); if (e) verVideo(e); }
+  };
   C.view.querySelectorAll('[data-carpeta]').forEach(b => b.onclick = () => { carpetaSel[libTab] = b.dataset.carpeta; viewBiblioteca(); });
-  const ft = C.$('#f-tipo'); if (ft) ft.onchange = () => { ejTipo = ft.value; viewBiblioteca(); };
-  const fe = C.$('#f-equipo'); if (fe) fe.onchange = () => { ejEquipo = fe.value; viewBiblioteca(); };
+  const ft = C.$('#f-tipo'); if (ft) ft.onchange = () => { ejTipo = ft.value; ejPag = 0; viewBiblioteca(); };
+  const fe = C.$('#f-equipo'); if (fe) fe.onchange = () => { ejEquipo = fe.value; ejPag = 0; viewBiblioteca(); };
 }
 
+// Ejercicios: tabla como planilla (en el celular, lista). Arriba, una fila con las agrupaciones.
 function tabEjercicios(propios, companeros = []) {
-  const yo = C.getUser();
-  const lista = (ejFuente === 'base' ? BASE : propios)
-    .filter(e => !ejCat || (e.categorias || []).includes(ejCat))
-    .filter(e => !ejTipo || e.tipo === ejTipo)
-    .filter(e => !ejEquipo || (e.equipos || []).includes(ejEquipo));
+  const fuente = ejFuente === 'base' ? BASE : propios;
+  ejDatos = { fuente, nPropios: propios.length };
   const filtros = (ejTipo ? 1 : 0) + (ejEquipo ? 1 : 0);
-  const rows = lista.map(e => `<li data-q="${C.esc([e.nombre, ...(e.tags || []), e.tipo].join(' ').toLowerCase())}"><a class="row" href="#/ejercicio/${C.esc(e.id)}">
-      ${thumb(e)}
-      <span class="grow"><span class="name">${C.esc(e.nombre)}</span> ${e.visible === false ? '<span class="pill">Oculto</span>' : ''} ${e.entrenador && e.entrenador !== yo.uid ? `<span class="pill gold">De ${C.esc((e.autor || 'otro profe').split(' ')[0])}</span>` : ''}<br>
-      <span class="sub">${C.esc([(e.categorias || []).join(', '), e.tipo, (e.equipos || []).join(', ')].filter(Boolean).join(' · ') || 'Sin datos')}</span></span>
-      <span class="chev" aria-hidden="true">›</span></a></li>`).join('');
+  const cuenta = g => g === SIN_GRUPO ? fuente.filter(e => !gruposDe(e).length).length : fuente.filter(e => gruposDe(e).includes(g)).length;
+  const grupos = [['', 'Todos', fuente.length], ...AGRUPACIONES.map(g => [g, g, cuenta(g)]), [SIN_GRUPO, SIN_GRUPO, cuenta(SIN_GRUPO)]].filter(([v, , n]) => !v || v === ejCat || n || AGRUPACIONES.includes(v));
   return `
-    <div class="seg" role="group" aria-label="Qué ejercicios ver">
-      <button type="button" data-fuente="mios" aria-pressed="${ejFuente === 'mios'}">Míos (${propios.length})</button>
-      <button type="button" data-fuente="base" aria-pressed="${ejFuente === 'base'}">Base de la app (${BASE.length})</button>
+    <div class="ejtop">
+      <div class="seg" role="group" aria-label="Qué ejercicios ver">
+        <button type="button" data-fuente="mios" aria-pressed="${ejFuente === 'mios'}">Míos (${propios.length})</button>
+        <button type="button" data-fuente="base" aria-pressed="${ejFuente === 'base'}">Base de la app (${BASE.length})</button>
+      </div>
+      <div class="field ejbuscar"><label for="ej-q" class="sr">Buscar</label><input id="ej-q" type="search" value="${C.esc(ejQ)}" placeholder="Buscar por nombre, tipo o etiqueta" autocomplete="off"></div>
+      <a class="btn primary" href="#/ejercicio/nuevo">+ Crear ejercicio</a>
     </div>
-    ${ejFuente === 'mios' ? `<p class="hint">${companeros.length ? `Compartidos con ${C.esc(companeros.map(k => k.nombre).join(', '))}: ven y editan tus ejercicios, y vos los suyos.` : 'Tus ejercicios se comparten solos con los entrenadores con los que compartís algún alumno.'}</p>` : ''}
-    <div class="field"><label for="lib-q">Buscar</label><input id="lib-q" type="search" placeholder="Nombre, tipo o etiqueta"></div>
-    <div class="tabs small">${['', ...CATEGORIAS].map(c => `<button type="button" data-cat="${c}" aria-selected="${c === ejCat}">${c || 'Todas'}</button>`).join('')}</div>
-    <details class="filtros" ${filtros ? 'open' : ''}><summary>Filtrar${filtros ? ` (${filtros})` : ''}</summary>
+    <div class="agrup" role="group" aria-label="Agrupación">${grupos.map(([v, l, n]) => `<button type="button" data-cat="${C.esc(v)}" aria-pressed="${v === ejCat}">${v ? `<i style="background:${colorGrupo(v)}"></i>` : ''}${C.esc(l)} <b>${n}</b></button>`).join('')}</div>
+    <details class="filtros" ${filtros ? 'open' : ''}><summary>Filtrar por tipo o equipamiento${filtros ? ` (${filtros})` : ''}</summary>
       <div class="grid2">
         <div class="field"><label for="f-tipo">Tipo</label><select id="f-tipo"><option value="">Todos</option>${TIPOS.map(t => `<option ${t === ejTipo ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
         <div class="field"><label for="f-equipo">Equipamiento</label><select id="f-equipo"><option value="">Todos</option>${EQUIPOS.map(t => `<option ${t === ejEquipo ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       </div></details>
-    ${lista.length ? `<ul class="list" id="lib-list">${rows}</ul>`
-      : `<div class="empty"><p>${ejFuente === 'mios' && !propios.length ? 'Todavía no cargaste ejercicios propios. Podés crear uno o copiar los de la base.' : 'No hay ejercicios con esos filtros.'}</p></div>`}
-    <a class="btn primary block" href="#/ejercicio/nuevo">Crear ejercicio</a>`;
+    ${ejFuente === 'mios' ? `<p class="hint">${companeros.length ? `Compartidos con ${C.esc(companeros.map(k => k.nombre).join(', '))}: ven y editan tus ejercicios, y vos los suyos.` : 'Tus ejercicios se comparten solos con los entrenadores con los que compartís algún alumno.'}</p>` : ''}
+    <div id="ej-res">${resultadosEj()}</div>`;
+}
+function resultadosEj() {
+  const nPropios = ejDatos.nPropios, yo = C.getUser(), q = ejQ.trim().toLowerCase();
+  const lista = ejDatos.fuente
+    .filter(e => !ejCat || (ejCat === SIN_GRUPO ? !gruposDe(e).length : gruposDe(e).includes(ejCat)))
+    .filter(e => !ejTipo || e.tipo === ejTipo)
+    .filter(e => !ejEquipo || (e.equipos || []).includes(ejEquipo))
+    .filter(e => !q || [e.nombre, e.tipo, ...(e.tags || []), ...gruposDe(e)].join(' ').toLowerCase().includes(q));
+  if (!lista.length) return `<div class="empty"><p>${ejFuente === 'mios' && !nPropios ? 'Todavía no cargaste ejercicios propios. Podés crear uno o copiar los de la base.' : 'No hay ejercicios con esos filtros.'}</p></div>`;
+  const pags = Math.ceil(lista.length / POR_PAGINA); ejPag = Math.max(0, Math.min(ejPag, pags - 1));
+  const desde = ejPag * POR_PAGINA, vis = lista.slice(desde, desde + POR_PAGINA);
+  const raya = '<span class="dim">—</span>';
+  const filas = vis.map(e => {
+    const gs = gruposDe(e), href = `#/ejercicio/${C.esc(e.id)}`;
+    return `<tr>
+      <td class="cmin">${e.video ? `<button type="button" class="dthumb" data-vid="${C.esc(e.id)}" aria-label="Ver video de ${C.esc(e.nombre)}">${thumb(e)}<span class="play" aria-hidden="true">▶</span></button>` : thumb(e)}</td>
+      <td class="cnom"><a href="${href}">${C.esc(e.nombre)}</a>${e.entrenador && e.entrenador !== yo.uid ? ` <span class="pill gold">De ${C.esc((e.autor || 'otro profe').split(' ')[0])}</span>` : ''}
+        <span class="sub">${C.esc([gs.join(', '), e.tipo].filter(Boolean).join(' · ') || SIN_GRUPO)}</span></td>
+      <td class="cgr">${gs.map(g => `<span class="gpill" style="--gc:${colorGrupo(g)}">${C.esc(g)}</span>`).join('') || raya}</td>
+      <td class="cx">${C.esc(e.tipo) || raya}</td>
+      <td class="cx">${(e.tags || []).length ? C.esc(e.tags.join(', ')) : raya}</td>
+      <td class="cx">${(e.equipos || []).length ? C.esc(e.equipos.join(', ')) : raya}</td>
+      <td class="cx">${e.visible === false ? '<span class="pill">Oculto</span>' : '<span class="vis">Visible</span>'}</td>
+    </tr>`;
+  }).join('');
+  const nums = [...new Set([0, ejPag - 1, ejPag, ejPag + 1, pags - 1])].filter(i => i >= 0 && i < pags).sort((a, b) => a - b);
+  const pag = pags < 2 ? '' : `<nav class="paginas" aria-label="Páginas">
+    <button type="button" class="btn mini ghost" data-pag="${ejPag - 1}" ${ejPag ? '' : 'disabled'} aria-label="Página anterior">‹</button>
+    ${nums.map((i, k) => `${k && i - nums[k - 1] > 1 ? '<span class="dim">…</span>' : ''}<button type="button" class="btn mini${i === ejPag ? ' actual' : ' ghost'}" data-pag="${i}" ${i === ejPag ? 'aria-current="page"' : ''}>${i + 1}</button>`).join('')}
+    <button type="button" class="btn mini ghost" data-pag="${ejPag + 1}" ${ejPag < pags - 1 ? '' : 'disabled'} aria-label="Página siguiente">›</button></nav>`;
+  return `<div class="ejwrap"><table class="ejtabla">
+      <thead><tr><th class="cmin"><span class="sr">Video</span></th><th>Nombre</th><th class="cgr">Agrupación</th><th class="cx">Tipo</th><th class="cx">Etiquetas</th><th class="cx">Equipamiento</th><th class="cx">Visible</th></tr></thead>
+      <tbody>${filas}</tbody></table></div>
+    <div class="ejpie"><p class="hint">${desde + 1}–${desde + vis.length} de ${lista.length}</p>${pag}</div>`;
+}
+function verVideo(e) {
+  C.view.querySelector('.hoja')?.remove(); C.view.querySelector('.velo')?.remove();
+  C.view.insertAdjacentHTML('beforeend', `<div class="velo" data-cerrar-vid></div><div class="hoja" role="dialog" aria-modal="true" aria-labelledby="vid-t">
+    <div class="hojatop"><h2 id="vid-t">${C.esc(e.nombre)}</h2><button type="button" class="btn small" data-cerrar-vid>Cerrar</button></div>
+    ${videoHtml(e.video, e.nombre)}<a class="btn block" href="#/ejercicio/${C.esc(e.id)}">Abrir el ejercicio</a></div>`);
+  const cerrar = () => { C.view.querySelector('.hoja')?.remove(); C.view.querySelector('.velo')?.remove(); };
+  C.view.querySelectorAll('[data-cerrar-vid]').forEach(b => b.onclick = cerrar);
+  const h = C.view.querySelector('.hoja'); h.onkeydown = ev => { if (ev.key === 'Escape') cerrar(); };
+  h.querySelector('button').focus();
 }
 
 const CONF = {
@@ -274,7 +351,7 @@ export async function viewEjercicio(id) {
   if (base) {
     C.view.innerHTML = volver + C.head(e.nombre, 'Ejercicio de la base') + `
       <section class="panel">
-        <p><b>Categoría:</b> ${C.esc(e.categorias.join(', '))}</p><p><b>Tipo:</b> ${C.esc(e.tipo)}</p><p><b>Equipamiento:</b> ${C.esc(e.equipos.join(', '))}</p>
+        <p><b>Agrupación:</b> ${C.esc(gruposDe(e).join(', ') || SIN_GRUPO)}</p><p><b>Tipo:</b> ${C.esc(e.tipo)}</p><p><b>Equipamiento:</b> ${C.esc(e.equipos.join(', '))}</p>
         <p class="hint">Los ejercicios de la base se pueden usar directo en bloques y rutinas. Para cambiarles algo o sumarles un video, copialos a tus ejercicios.</p>
       </section>
       <button class="btn primary block" id="e-copiar" type="button">Copiar a mis ejercicios</button>`;
@@ -290,7 +367,7 @@ export async function viewEjercicio(id) {
     <form class="form" id="f-ej" novalidate>
       <section class="panel">
         <div class="field"><label for="e-nombre">Nombre del ejercicio</label><input id="e-nombre" value="${C.esc(e.nombre)}" placeholder="Ej: Sentadilla goblet" autocomplete="off"></div>
-        <fieldset class="share"><legend>Categoría</legend>${chips('e-cat', CATEGORIAS, e.categorias)}</fieldset>
+        <fieldset class="share"><legend>Agrupación (podés marcar más de una)</legend>${chips('e-cat', AGRUPACIONES, gruposDe(e))}</fieldset>
         <div class="field"><label for="e-tipo">Tipo</label><select id="e-tipo"><option value="">Elegir…</option>${TIPOS.map(t => `<option ${t === e.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
         <fieldset class="share"><legend>Equipamiento</legend>${chips('e-eq', EQUIPOS, e.equipos)}</fieldset>
         ${campoTags(e)}
@@ -671,7 +748,7 @@ export async function viewBloque(id) {
 /* ---------- Rutina: detalle ---------- */
 export function categoriaDe(e, ejLib) {
   const lib = ejLib.find(x => x.id === e.ejercicioId) || ejLib.find(x => x.nombre.toLowerCase() === (e.nombre || '').toLowerCase());
-  return lib?.categorias?.[0] || 'Sin categoría';
+  return gruposDe(lib)[0] || SIN_GRUPO;
 }
 export function torta(conteo) {
   const total = Object.values(conteo).reduce((a, b) => a + b, 0) || 1;
@@ -702,7 +779,7 @@ export async function viewRutina(id, modo) {
       ${notas.length ? `<ul class="ejlist">${notas.map(e => `<li><span class="name">${C.esc(e.nombre)}</span>${e.comentario ? `<span class="sub">“${C.esc(e.comentario)}”</span>` : ''}${videoDesplegable(e)}</li>`).join('')}</ul>` : ''}</section>`; }).join('')}
     <div class="stats four">
       <div class="stat"><b>${x.bloques}</b><span>bloques</span></div><div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div>
-      <div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div><div class="stat"><b class="txt">${C.esc(principal)}</b><span>categoría</span></div>
+      <div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div><div class="stat"><b class="txt">${C.esc(principal)}</b><span>agrupación principal</span></div>
     </div>
     <div class="stats three">
       <div class="stat"><b>${x.series}</b><span>series · ${prom(x.series, x.ejercicios)} por ej.</span></div>
@@ -710,7 +787,7 @@ export async function viewRutina(id, modo) {
       <div class="stat"><b>${x.rpe ?? '—'}</b><span>RPE promedio</span></div>
     </div>
     ${x.ejercicios ? `<section class="panel"><h2>Tipo de trabajo</h2>${torta(conteo)}
-      ${conteo['Sin categoría'] ? `<p class="hint">Los ejercicios sin categoría son los que no están en tu biblioteca ni en la base.</p>` : ''}</section>` : ''}
+      ${conteo[SIN_GRUPO] ? `<p class="hint">"Sin agrupación": ejercicios que no están en tu biblioteca ni en la base, o que no tienen agrupación (movilidad, carrera, cardio).</p>` : ''}</section>` : ''}
 `;
   C.$('#r-asig').onclick = () => C.goCalendario(r.id);
   C.$('#r-dup').onclick = ev => C.busy(ev.target, async () => {

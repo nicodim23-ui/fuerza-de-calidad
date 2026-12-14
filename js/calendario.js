@@ -358,7 +358,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       <div class="dcarga"><div class="dcargatop"><span class="lbl">Carga planificada de la semana</span><b>${cs.toLocaleString('es-AR')}</b>${delta(cs, cp)}</div>
         <div class="barra" role="img" aria-label="Esta semana ${cs}, semana pasada ${cp}"><i style="width:${cs / tope * 100}%"></i>${cp ? `<span class="marca" style="left:${cp / tope * 100}%" title="Semana pasada: ${cp}"></span>` : ''}</div>
         <p class="hint">${cs || cp ? `Minutos estimados × RPE planificado. Semana pasada: ${cp.toLocaleString('es-AR')}.` : 'Cargá el RPE de los ejercicios para calcularla (minutos × RPE).'}</p></div>
-      <h3>Distribución por categoría</h3>
+      <h3>Distribución por agrupación</h3>
       ${Object.keys(conteo).length ? Bib.torta(conteo) : '<p class="hint">Sin ejercicios este día.</p>'}
       <h3>Series por bloque</h3>
       ${hoyM.porBloque.length ? `<ul class="vbloques">${hoyM.porBloque.map((v, i) => `<li><span>B${i + 1}</span><span class="barra"><i style="width:${(v || 0) / maxB * 100}%;background:${colorB(i)}"></i></span><b>${v || 0}</b></li>`).join('')}</ul>` : '<p class="hint">Sin bloques este día.</p>'}`;
