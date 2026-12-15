@@ -231,7 +231,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Carpetas por equipo en la lista de Alumnos y en el Inicio | Hecha (15-12-2026) |
 | Wellness del alumno paso a paso con caritas | Hecha (15-12-2026) |
 | Mensajes entre alumno y entrenadores | Hecha (15-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
-| Notificaciones de mensajes al celular | Hecha (15-12-2026). Falta cargar `vapidKey` y el secreto `FIREBASE_SA` en GitHub; hasta entonces solo avisa con la app abierta |
+| Notificaciones de mensajes al celular | Hecha (15-12-2026). `vapidKey` cargada. Falta el secreto `FIREBASE_SA` en GitHub para que lleguen con la app cerrada |
 | Sesiones adaptadas para una integrante de un grupo o equipo | Hecha (15-12-2026) |
 
 **Archivos**

@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261215-1703';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261215-1707';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
