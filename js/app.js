@@ -1,8 +1,8 @@
-import { createStore, uid } from './store.js?v=20261214-2107';
-import * as Bib from './biblioteca.js?v=20261214-2107';
-import * as Cal from './calendario.js?v=20261214-2107';
-import * as Al from './alumno.js?v=20261214-2107';
-import * as Panel from './panel.js?v=20261214-2107';
+import { createStore, uid } from './store.js?v=20261214-2154';
+import * as Bib from './biblioteca.js?v=20261214-2154';
+import * as Cal from './calendario.js?v=20261214-2154';
+import * as Al from './alumno.js?v=20261214-2154';
+import * as Panel from './panel.js?v=20261214-2154';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -29,7 +29,7 @@ function telWhatsApp(tel) {
   return d.length === 10 ? '549' + d : '';
 }
 const linkWhatsApp = (tel, msg) => `https://wa.me/${telWhatsApp(tel)}?text=${encodeURIComponent(msg)}`;
-const msgInvitacion = (a, link) => `¡Hola ${(a.nombre || '').split(' ')[0]}! Te invité a Fuerza de Calidad para que veas tus rutinas. Creá tu cuenta desde este link: ${link}`;
+const msgInvitacion = (a, link) => `¡Hola ${(a.nombre || '').split(' ')[0]}! Te invité a Fuerza de Calidad para que veas tus rutinas. Desde este link creás tu cuenta y completás tus datos: ${link}`;
 const ESTADOS = { pendiente: ['Pendiente', 'gold'], hecha: ['Hecha', 'ok'], 'no hecha': ['No hecha', 'bad'] };
 const estadoPill = e => { const [t, c] = ESTADOS[e] || ESTADOS.pendiente; return `<span class="pill ${c}">${t}</span>`; };
 
@@ -108,7 +108,7 @@ async function viewAlumnos() {
     const activa = (a.lesiones || []).find(l => !l.alta);
     return `<li><a class="row" href="#/alumno/${esc(a.id)}">
       <span class="avatar">${esc(initials(a.nombre))}</span>
-      <span class="grow"><span class="name">${esc(a.nombre)}</span> ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''} ${activa ? `<span class="pill ${CONDICIONES[activa.condicion] || 'warn'}">Lesión</span>` : ''} ${(a.entrenadores || []).length > 1 ? '<span class="pill">Compartido</span>' : ''}<br><span class="sub">${esc(a.objetivo || 'Sin objetivo cargado')}</span></span>
+      <span class="grow"><span class="name">${esc(a.nombre)}</span> ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''} ${activa ? `<span class="pill ${CONDICIONES[activa.condicion] || 'warn'}">Lesión</span>` : ''} ${(a.entrenadores || []).length > 1 ? '<span class="pill">Compartido</span>' : ''}<br><span class="sub">${esc([a.deporte, a.objetivo].filter(Boolean).join(' · ') || 'Todavía no completó sus datos')}</span></span>
       <span class="chev" aria-hidden="true">›</span></a></li>`;
   }).join('');
   view.innerHTML = head('Alumnos') + demoNotice() + `
@@ -132,12 +132,13 @@ function datosForm(a) {
     <div class="grid2">
       <div class="field"><label for="d-tel">Teléfono</label><input id="d-tel" type="tel" inputmode="tel" value="${esc(a.telefono)}" autocomplete="off"></div>
       <div class="field"><label for="d-mail">Mail</label><input id="d-mail" type="email" inputmode="email" value="${esc(a.email)}" autocomplete="off"></div>
-    </div>`;
+    </div>
+    <div class="field"><label for="d-deporte">Deporte</label><input id="d-deporte" value="${esc(a.deporte)}" autocomplete="off" placeholder="Ej: hockey, running"></div>`;
 }
 function readDatos(a) {
   const num = id => { const v = $(id).value; return v === '' ? '' : Number(v); };
   return { ...a, nombre: $('#d-nombre').value.trim(), edad: num('#d-edad'), estatura: num('#d-estatura'), peso: num('#d-peso'),
-    telefono: $('#d-tel').value.trim(), email: $('#d-mail').value.trim() };
+    telefono: $('#d-tel').value.trim(), email: $('#d-mail').value.trim(), deporte: $('#d-deporte').value.trim() };
 }
 
 // Entrenadores con los que ya compartís algún alumno: se ofrecen al crear uno nuevo.
@@ -157,8 +158,9 @@ async function companeros() {
 async function viewNuevo() {
   setNav('alumnos'); view.className = 'view';
   view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a>` + head('Nuevo alumno') + `
-    <form class="panel form" id="f-nuevo" novalidate>${datosForm({})}
-      <div class="field"><label for="d-objetivo">Objetivo</label><textarea id="d-objetivo" placeholder="Qué quiere lograr"></textarea></div>
+    <form class="panel form" id="f-nuevo" novalidate>
+      <div class="field"><label for="d-nombre">Nombre y apellido</label><input id="d-nombre" required autocomplete="off"></div>
+      <p class="hint">Solo hace falta el nombre. Edad, estatura, peso, teléfono, mail, objetivo y deporte los completa el alumno cuando abre la invitación.</p>
       <fieldset class="share" id="n-share"><legend>Compartir con otros entrenadores</legend><p class="hint">Cargando…</p></fieldset>
       <p class="error" id="n-err" hidden></p>
       <button class="btn primary block" type="submit">Guardar alumno</button>
@@ -179,7 +181,7 @@ async function viewNuevo() {
     e.preventDefault();
     const er = $('#n-err'); er.hidden = true;
     const fail = t => { er.textContent = t; er.hidden = false; };
-    const a = { ...readDatos({}), objetivo: $('#d-objetivo').value.trim(), implementos: [], notas: '', lesiones: [] };
+    const a = { nombre: $('#d-nombre').value.trim(), objetivo: '', implementos: [], notas: '', lesiones: [] };
     if (!a.nombre) return fail('Poné el nombre del alumno.');
     const lista = [...form.querySelectorAll('#n-share input[type=checkbox]:checked')]
       .map(i => conocidos.find(k => k.uid === i.value)).filter(Boolean);
@@ -219,11 +221,11 @@ function invitarNuevo(a, link) {
   const msg = msgInvitacion(a, link), conTel = !!telWhatsApp(a.telefono);
   view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a>` + head('Alumno guardado') + `
     <div class="panel form">
-      <p>Mandale a ${primer} la invitación para que cree su cuenta y vea sus rutinas.</p>
+      <p>Mandale a ${primer} la invitación: al abrirla crea su cuenta y completa sus datos (edad, estatura, peso, teléfono, mail, objetivo y deporte).</p>
       <a class="btn primary block" href="${esc(linkWhatsApp(a.telefono, msg))}" target="_blank" rel="noopener">Enviar invitación por WhatsApp</a>
       <p class="hint">${conTel ? `Se abre el chat con ${primer} y el mensaje ya escrito: solo tocás enviar.`
         : a.telefono ? 'No pude leer bien el teléfono: WhatsApp te va a pedir que elijas a quién mandárselo.'
-        : 'No cargaste teléfono: WhatsApp te va a pedir que elijas a quién mandárselo.'}</p>
+        : 'WhatsApp te va a pedir que elijas a quién mandárselo.'}</p>
       ${a.email ? `<a class="btn block" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('Tu cuenta en Fuerza de Calidad')}&body=${encodeURIComponent(msg)}">Enviar por mail</a>` : ''}
       <div class="field"><label for="iv-link">Link de invitación</label><input id="iv-link" readonly value="${esc(link)}"></div>
       <button class="btn block" type="button" id="iv-copiar">Copiar link</button>

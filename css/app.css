@@ -764,3 +764,6 @@ button.dn:hover { color: var(--accent); }
   .playout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 26vw, 360px); align-items: start; }
   .pside { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
 }
+
+/* Datos que completa el alumno (invitación y Mis datos) */
+h3.sec { font-size: .85rem; color: var(--dim); letter-spacing: .08em; margin-top: 6px; }

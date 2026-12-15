@@ -1,6 +1,6 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261214-2107';
+import * as Bib from './biblioteca.js?v=20261214-2154';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -15,6 +15,34 @@ const fechaLarga = iso => { const d = parseISO(iso); return `${DIAS[d.getDay()]}
 const COLB = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#BABCBD'];
 
 export function linkInvitacion(token) { return `${location.origin}${location.pathname}#/invitacion/${encodeURIComponent(token)}`; }
+
+// Datos que completa el propio alumno (al aceptar la invitación o en "Mis datos").
+const faltanDatos = a => ['edad', 'estatura', 'peso', 'telefono', 'objetivo'].some(k => a?.[k] === undefined || a?.[k] === '' || a?.[k] === null);
+function datosHtml(a = {}, conMail = false) {
+  const v = k => C.esc(a[k] ?? '');
+  return `<div class="grid2">
+      <div class="field"><label for="da-edad">Edad</label><input id="da-edad" type="number" inputmode="numeric" min="5" max="100" value="${v('edad')}" required></div>
+      <div class="field"><label for="da-estatura">Estatura (cm)</label><input id="da-estatura" type="number" inputmode="numeric" min="80" max="230" value="${v('estatura')}" placeholder="Ej: 170" required></div>
+      <div class="field"><label for="da-peso">Peso (kg)</label><input id="da-peso" type="number" inputmode="decimal" step="0.1" min="20" max="250" value="${v('peso')}" required></div>
+    </div>
+    <div class="field"><label for="da-tel">Teléfono</label><input id="da-tel" type="tel" inputmode="tel" autocomplete="tel" value="${v('telefono')}" placeholder="Ej: 341 555-1234" required></div>
+    ${conMail ? `<div class="field"><label for="da-mail">Mail de contacto</label><input id="da-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${v('email')}"></div>` : ''}
+    <div class="field"><label for="da-obj">¿Qué querés lograr?</label><textarea id="da-obj" class="short" placeholder="Ej: ganar fuerza, bajar de peso, volver después de una lesión" required>${v('objetivo')}</textarea></div>
+    <div class="field"><label for="da-dep">¿Qué deporte hacés?</label><input id="da-dep" value="${v('deporte')}" placeholder="Ej: hockey, running, fútbol. Si no hacés ninguno, dejalo vacío" autocomplete="off"></div>`;
+}
+// Lee el formulario; devuelve { datos } o { error }.
+function leerDatos() {
+  const num = id => { const x = C.$(id).value.trim(); return x === '' ? '' : Number(x.replace(',', '.')); };
+  const d = { edad: num('#da-edad'), estatura: num('#da-estatura'), peso: num('#da-peso'), telefono: C.$('#da-tel').value.trim(),
+    objetivo: C.$('#da-obj').value.trim(), deporte: C.$('#da-dep').value.trim() };
+  if (C.$('#da-mail')) d.email = C.$('#da-mail').value.trim();
+  if (d.edad === '' || d.estatura === '' || d.peso === '' || !d.telefono || !d.objetivo) return { error: 'Completá edad, estatura, peso, teléfono y qué querés lograr.' };
+  if (!(d.edad >= 5 && d.edad <= 100)) return { error: 'Revisá la edad.' };
+  if (!(d.estatura >= 80 && d.estatura <= 230)) return { error: 'La estatura va en centímetros (ej: 170).' };
+  if (!(d.peso >= 20 && d.peso <= 250)) return { error: 'Revisá el peso (en kg).' };
+  if (d.telefono.replace(/\D/g, '').length < 8) return { error: 'Revisá el teléfono: poné la característica y el número.' };
+  return { datos: d };
+}
 
 const marca = `<div class="brand"><img src="img/logo.png" alt="Logo de Fuerza de Calidad"><h1>Fuerza <span>de Calidad</span></h1></div>`;
 
@@ -36,7 +64,7 @@ export async function viewInvitacion(token) {
     C.$('#i-salir').onclick = ev => C.busy(ev.target, () => C.store.signOut());
     return;
   }
-  let existente = false;
+  let existente = false, datos = {};
   function render() {
     C.view.innerHTML = marca + `<form class="panel form" id="f-inv" novalidate>
       <h2>¡Hola, ${C.esc(inv.alumnoNombre.split(' ')[0])}!</h2>
@@ -45,21 +73,27 @@ export async function viewInvitacion(token) {
       <div class="field"><label for="i-mail">Mail</label><input id="i-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${C.esc(inv.email || '')}" required></div>
       <div class="field"><label for="i-pass">${existente ? 'Contraseña' : 'Elegí una contraseña'}</label><input id="i-pass" type="password" autocomplete="${existente ? 'current-password' : 'new-password'}" minlength="6" required>
         ${existente ? '' : '<p class="hint">Al menos 6 caracteres.</p>'}</div>
+      <h3 class="sec">Tus datos</h3>
+      <p class="hint">Los ve solo tu entrenador, para armarte las rutinas.</p>
+      ${datosHtml(datos)}
       <p class="error" id="i-err" hidden></p>
       <button class="btn primary block" type="submit">${existente ? 'Ingresar y aceptar' : 'Crear mi cuenta'}</button>
       <button class="linkbtn" type="button" id="i-switch">${existente ? 'No tengo cuenta, quiero crearla' : 'Ya tengo cuenta de alumno'}</button>
       ${C.store.demo ? '<p class="hint">Modo de prueba: no se crea una cuenta de verdad; vas a ver la app como ese alumno en este dispositivo.</p>' : ''}
     </form>`;
-    C.$('#i-switch').onclick = () => { existente = !existente; render(); };
+    // Al cambiar entre "crear" e "ya tengo cuenta" no se pierde lo que escribió.
+    const guardarTipeo = () => { datos = { edad: C.$('#da-edad').value, estatura: C.$('#da-estatura').value, peso: C.$('#da-peso').value, telefono: C.$('#da-tel').value, objetivo: C.$('#da-obj').value, deporte: C.$('#da-dep').value }; };
+    C.$('#i-switch').onclick = () => { guardarTipeo(); existente = !existente; render(); };
     C.$('#f-inv').onsubmit = ev => {
       ev.preventDefault();
       const err = C.$('#i-err'), fail = t => { err.textContent = t; err.hidden = false; };
       const nombre = C.$('#i-nom')?.value.trim() || '', email = C.$('#i-mail').value.trim(), pass = C.$('#i-pass').value;
       if ((!existente && !nombre) || !email || !pass) return fail('Completá todos los campos.');
       if (!existente && pass.length < 6) return fail('La contraseña tiene que tener al menos 6 caracteres.');
+      const r = leerDatos(); if (r.error) return fail(r.error);
       err.hidden = true;
       const btn = ev.target.querySelector('[type=submit]'); btn.disabled = true;
-      C.store.aceptarInvitacion(token, { nombre, email, pass, existente })
+      C.store.aceptarInvitacion(token, { nombre, email, pass, existente, datos: { ...r.datos, email } })
         .then(() => { C.toast('¡Listo! Ya tenés tu cuenta'); location.hash = '#/'; })
         .catch(e => fail(e.message || 'Algo falló. Probá de nuevo.'))
         .finally(() => { btn.disabled = false; });
@@ -73,6 +107,7 @@ export async function viewInvitacion(token) {
 export async function routeAlumno(a, b) {
   if (a === 'wellness') return viewWellness(b || '');
   if (a === 'entrenar' && b) return viewEntrenar(b);
+  if (a === 'datos') return viewMisDatos();
   return viewAlumnoHome();
 }
 const lunesDe = iso => addDays(iso, -((parseISO(iso).getDay() + 6) % 7));
@@ -93,8 +128,9 @@ export const WELLNESS = [
 export const puntajeWellness = w => WELLNESS.reduce((t, p) => { const v = Number(w?.[p.k]) || 0; return t + (v ? (p.malo === 5 ? 6 - v : v) : 0); }, 0);
 
 async function cargar(user) {
-  const [asig, well] = await Promise.all([C.store.listAsignaciones(user.alumnoId), C.store.listWellness(user.alumnoId).catch(() => [])]);
-  return { asig, well };
+  const [asig, well, ficha] = await Promise.all([C.store.listAsignaciones(user.alumnoId), C.store.listWellness(user.alumnoId).catch(() => []),
+    C.store.getAlumno(user.alumnoId).catch(() => null)]);
+  return { asig, well, ficha };
 }
 function errorCarga(cab) {
   C.view.innerHTML = cab + `<div class="empty"><p>No pudimos traer tus rutinas. Si tu entrenador te quitó el acceso, pedile una invitación nueva.</p></div>
@@ -121,7 +157,7 @@ export async function viewAlumnoHome() {
   const cab = C.head(`Hola, ${(user.name || '').split(' ')[0]}`, 'Mis rutinas');
   C.view.innerHTML = cab + `<p class="hint">Cargando…</p>`;
   let datos; try { datos = await cargar(user); } catch (e) { console.error(e); return errorCarga(cab); }
-  const { asig, well } = datos, hoy = C.hoyISO(), lunes = lunesDe(hoy);
+  const { asig, well, ficha } = datos, hoy = C.hoyISO(), lunes = lunesDe(hoy);
   const wHoy = well.find(w => w.fecha === hoy), entrenaHoy = asig.some(x => x.fecha === hoy);
   const todas = [];
   const ejHtml = (e, bi, ref) => `<li class="aej" style="--bc:${COLB[bi % COLB.length]}">${miniatura(e, ref)}
@@ -148,6 +184,7 @@ export async function viewAlumnoHome() {
         ${l.map(sesHtml).join('')}</details>`).join('') : '<p class="hint">Sin rutinas.</p>'}`;
   };
   C.view.innerHTML = cab + C.demoNotice() + `
+    ${ficha && faltanDatos(ficha) ? `<div class="panel awell"><p><b>Completá tus datos.</b> Tu entrenador necesita tu edad, estatura, peso, teléfono y objetivo para armarte las rutinas.</p><a class="btn primary block" href="#/datos">Completar mis datos</a></div>` : ''}
     ${entrenaHoy ? (wHoy ? `<div class="panel awell ok"><p><b>Wellness de hoy ✓</b> Bienestar ${puntajeWellness(wHoy)}/25</p><a class="linkbtn" href="#/wellness">Cambiar</a></div>`
       : `<div class="panel awell"><p><b>Hoy entrenás.</b> Antes de empezar, contá cómo llegás: son 5 preguntas.</p><a class="btn primary block" href="#/wellness">Completar wellness</a></div>`) : ''}
     <h2 class="sec">Hoy · ${C.esc(cap(fechaLarga(hoy)))}</h2>
@@ -155,6 +192,7 @@ export async function viewAlumnoHome() {
     ${semana(lunes, 'Esta semana', true)}
     ${semana(addDays(lunes, 7), 'La semana que viene')}
     <p class="hint">Tocá la miniatura de un ejercicio para ver el video.</p>
+    <a class="btn block" href="#/datos">Mis datos</a>
     <button class="btn ghost block" type="button" id="al-salir">Cerrar sesión</button>`;
   salir();
   C.view.onclick = ev => {
@@ -335,5 +373,29 @@ async function viewEntrenar(asigId) {
         C.toast('¡Bien ahí! Rutina terminada'); location.hash = '#/';
       });
     };
+  };
+}
+
+/* ---------- Mis datos: el alumno completa o corrige sus datos ---------- */
+async function viewMisDatos() {
+  const user = C.getUser();
+  C.nav.hidden = true; C.view.className = 'view';
+  const volver = `<a class="back" href="#/">‹ Mis rutinas</a>`;
+  C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  let a = null; try { a = await C.store.getAlumno(user.alumnoId); } catch (e) { console.error(e); }
+  if (!a) { C.view.innerHTML = volver + `<div class="empty"><p>No pudimos traer tus datos. Probá de nuevo más tarde.</p></div>`; return; }
+  C.view.innerHTML = volver + C.head('Mis datos', a.nombre || '') + `
+    <form class="panel form" id="f-misdatos" novalidate>
+      <p class="hint">Los ve solo tu entrenador, para armarte las rutinas.</p>
+      ${datosHtml({ ...a, email: a.email || a.cuentaEmail || user.email || '' }, true)}
+      <p class="error" id="md-err" hidden></p>
+      <button class="btn primary block" type="submit">Guardar mis datos</button>
+    </form>`;
+  C.$('#f-misdatos').onsubmit = ev => {
+    ev.preventDefault();
+    const err = C.$('#md-err'), r = leerDatos();
+    if (r.error) { err.textContent = r.error; err.hidden = false; return; }
+    err.hidden = true;
+    C.busy(ev.target.querySelector('[type=submit]'), async () => { await C.store.saveDatosAlumno(user.alumnoId, r.datos); C.toast('Datos guardados'); location.hash = '#/'; });
   };
 }

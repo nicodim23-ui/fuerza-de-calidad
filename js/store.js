@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig } from './firebase-config.js?v=20261214-2107';
+import { firebaseConfig } from './firebase-config.js?v=20261214-2154';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -39,16 +39,17 @@ function localStore() {
       save(); return token;
     },
     async getInvitacion(token) { const i = load().invitaciones[token]; return i ? { token, ...i } : null; },
-    async aceptarInvitacion(token, { nombre, email }) {
+    async aceptarInvitacion(token, { nombre, email, datos }) {
       load(); const i = mem.invitaciones[token]; if (!i || i.estado !== 'enviada') throw new Error('Este link ya no es válido.');
       const u = { uid: 'alumno-' + i.alumnoId, name: nombre || i.alumnoNombre, email: email || '', rol: 'alumno', alumnoId: i.alumnoId };
       Object.assign(i, { estado: 'aceptada', aceptadaPor: u.uid });
-      const x = mem.alumnos.find(y => y.id === i.alumnoId); if (x) { x.alumnoUid = u.uid; x.cuentaEmail = u.email; }
+      const x = mem.alumnos.find(y => y.id === i.alumnoId); if (x) { Object.assign(x, datosAlumno(datos)); x.alumnoUid = u.uid; x.cuentaEmail = u.email; }
       mem.user = u; save(); listener(u); return u;
     },
     // Wellness diario del alumno: uno por fecha.
     async listWellness(alumnoId) { return Object.values(load().wellness[alumnoId] || {}).sort((a, b) => a.fecha.localeCompare(b.fecha)); },
     async saveWellness(alumnoId, w) { load(); (mem.wellness[alumnoId] = mem.wellness[alumnoId] || {})[w.fecha] = { ...w }; save(); return w; },
+    async saveDatosAlumno(id, d) { const x = load().alumnos.find(y => y.id === id); if (x) Object.assign(x, datosAlumno(d)); save(); },
     async quitarCuenta(id) { const x = load().alumnos.find(y => y.id === id); if (x) { delete x.alumnoUid; delete x.cuentaEmail; } save(); },
     async listAlumnos() { return [...load().alumnos].sort(byName); },
     async getAlumno(id) { return load().alumnos.find(a => a.id === id) || null; },
@@ -153,6 +154,10 @@ function seed() {
       entrenadores: ['prueba'] }
   ];
 }
+
+// Datos que puede cargar el propio alumno: solo estos campos (deben coincidir con firestore.rules).
+const CAMPOS_ALUMNO = ['edad', 'estatura', 'peso', 'telefono', 'email', 'objetivo', 'deporte'];
+const datosAlumno = d => Object.fromEntries(CAMPOS_ALUMNO.filter(k => d && d[k] !== undefined).map(k => [k, d[k]]));
 
 const byName = (a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es');
 const byFecha = (a, b) => (a.fecha || '').localeCompare(b.fecha || '');
@@ -342,7 +347,7 @@ async function firebaseStore() {
       return d.exists() ? { token, ...d.data() } : null;
     }),
     // Crea la cuenta (o ingresa con una que ya existe) y la une a la ficha del alumno.
-    aceptarInvitacion: async (token, { nombre, email, pass, existente }) => {
+    aceptarInvitacion: async (token, { nombre, email, pass, existente, datos }) => {
       aceptando = true;
       try {
         let u;
@@ -355,7 +360,7 @@ async function firebaseStore() {
         if (!inv.exists() || inv.data().estado !== 'enviada') throw Object.assign(new Error('Este link ya se usó o ya no es válido. Pedile uno nuevo a tu entrenador.'), { code: 'propio' });
         const alumnoId = inv.data().alumnoId;
         await F.updateDoc(F.doc(db, 'invitaciones', token), { estado: 'aceptada', aceptadaPor: u.uid, aceptada: F.serverTimestamp() });
-        await F.updateDoc(F.doc(db, 'alumnos', alumnoId), { alumnoUid: u.uid, cuentaEmail: u.email });
+        await F.updateDoc(F.doc(db, 'alumnos', alumnoId), { ...datosAlumno(datos), alumnoUid: u.uid, cuentaEmail: u.email });
         await F.setDoc(F.doc(db, 'usuarios', u.uid), { nombre: u.displayName || nombre || u.email, email: u.email, rol: 'alumno', alumnoId }, { merge: true });
         const usuario = { ...mapUser(u), name: u.displayName || nombre || u.email, rol: 'alumno', alumnoId };
         aceptando = false; authCb(usuario); return usuario;
@@ -374,6 +379,8 @@ async function firebaseStore() {
       await F.setDoc(F.doc(db, 'alumnos', alumnoId, 'wellness', w.fecha), { ...w, guardado: F.serverTimestamp() }, { merge: true });
       return w;
     }),
+    // El alumno con cuenta completa o corrige sus propios datos (las reglas solo le dejan estos campos).
+    saveDatosAlumno: wrap((id, d) => F.updateDoc(F.doc(db, 'alumnos', id), datosAlumno(d))),
     quitarCuenta: wrap(id => F.updateDoc(F.doc(db, 'alumnos', id), { alumnoUid: F.deleteField(), cuentaEmail: F.deleteField() }))
   };
 }

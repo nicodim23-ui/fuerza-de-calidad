@@ -28,13 +28,17 @@ service cloud.firestore {
       allow read: if request.auth != null
                     && (request.auth.uid in resource.data.entrenadores
                         || request.auth.uid == resource.data.get('alumnoUid', ''));
-      // Los entrenadores la editan. El alumno solo puede unir su cuenta una vez,
-      // con la invitación vigente de esa ficha ya aceptada por él.
+      // Los entrenadores la editan. El alumno puede unir su cuenta una vez, con la invitación
+      // vigente de esa ficha ya aceptada por él (y cargar sus datos en ese momento).
+      // Después, con su cuenta, solo puede cambiar sus datos: edad, estatura, peso, teléfono, mail, objetivo y deporte.
       allow update: if request.auth != null
                     && (request.auth.uid in resource.data.entrenadores
+                        || (resource.data.get('alumnoUid', '') != ''
+                            && resource.data.alumnoUid == request.auth.uid
+                            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['edad', 'estatura', 'peso', 'telefono', 'email', 'objetivo', 'deporte']))
                         || (resource.data.get('alumnoUid', '') == ''
                             && request.resource.data.alumnoUid == request.auth.uid
-                            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['alumnoUid', 'cuentaEmail'])
+                            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['alumnoUid', 'cuentaEmail', 'edad', 'estatura', 'peso', 'telefono', 'email', 'objetivo', 'deporte'])
                             && get(/databases/$(database)/documents/invitaciones/$(resource.data.invitacionToken)).data.alumnoId == id
                             && get(/databases/$(database)/documents/invitaciones/$(resource.data.invitacionToken)).data.aceptadaPor == request.auth.uid));
 

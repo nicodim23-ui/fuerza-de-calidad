@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 14-12-2026 (panel del entrenador en Inicio)
+> Última actualización: 14-12-2026 (el alumno completa sus datos al aceptar la invitación)
 
 ## 1. Qué es
 
@@ -193,6 +193,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Wellness: los días que tiene rutina, antes de comenzar, el alumno responde 5 preguntas del 1 al 5 (sueño, energía, cansancio, dolor muscular, estrés) y un comentario opcional. Se guarda en `alumnos/{id}/wellness/{fecha}` con un puntaje de bienestar de 5 a 25 (más alto es mejor). |
 | 14-12-2026 | El entrenador ve en la vista Día del calendario el reporte de cada sesión, lo que hizo en cada ejercicio ("Hizo: 20 kg×10 · …", también en el historial), el wellness del día (los valores malos en rojo) y la carga real de la semana junto a la planificada. |
 | 14-12-2026 | El Inicio del entrenador es un panel con todos sus alumnos (`js/panel.js`): arriba, cuántos están entrenando ahora, no pudieron, empezaron y no terminaron, tienen pendiente, ya hicieron o no tienen rutina hoy (tocando uno se filtra). Cada alumno es una tarjeta con su estado de hoy (series hechas mientras entrena; minutos, esfuerzo, carga y comentario si terminó; motivo si no pudo), la semana en puntos de colores, el bienestar de hoy con lo que dio mal, y avisos de lesión, sin cuenta o sesiones pasadas sin marcar. Al costado, los últimos reportes de los 7 días. Se toma "entrenando ahora" si arrancó hace menos de 3 horas. La pantalla se actualiza sola cada 2 minutos. Tocar un alumno abre su calendario. Solo lee datos: no cambia las reglas. |
+| 14-12-2026 | Al crear un alumno, el entrenador pone solo el nombre (y, si quiere, con quién lo comparte). Edad, estatura, peso, teléfono, mail, objetivo y deporte los completa el alumno en la pantalla de la invitación, al crear su cuenta (son obligatorios salvo el deporte). Después los puede corregir desde "Mis datos"; si le falta alguno, en su inicio le aparece "Completá tus datos". El entrenador los sigue pudiendo editar en la ficha. Se suma el campo `deporte` a la ficha. Las reglas dejan que el alumno con cuenta cambie solo esos campos de su ficha. |
 
 ## 11. Estado de la app
 
@@ -206,6 +207,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Elegir con quién compartir al crear un alumno | Hecha |
 | Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |
 | Invitación al alumno por link (ficha → Cuenta) | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
+| El alumno completa sus datos al aceptar la invitación y en "Mis datos" | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 | Invitación por WhatsApp al crear un alumno | Hecha (14-12-2026). Al guardar un alumno nuevo se crea el link y aparece "Enviar invitación por WhatsApp", que abre el chat con su número |
 | Biblioteca: rutinas por bloques con resumen (series, reps y tiempo) | Hecha |
 | Rutinas en formato planilla, por semanas, con ejercicios unidos | Hecha (03-12-2026) |
