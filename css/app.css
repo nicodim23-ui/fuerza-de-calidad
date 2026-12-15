@@ -657,6 +657,19 @@ button.dn:hover { color: var(--accent); }
 .esc input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .esc input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .extremos { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); font-size: .8rem; }
+/* Wellness con caritas: 5 siempre es lo mejor */
+.wqi { margin-right: 8px; font-size: 1.15rem; }
+.wesc { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; clear: both; }
+.wop { position: relative; }
+.wop input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.wop span { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 92px; padding: 8px 2px; border-radius: 12px; border: 1px solid var(--line); background: #191B21; color: var(--muted); text-align: center; transition: transform .15s, background .15s, border-color .15s; }
+.wop i { font-style: normal; font-size: 1.7rem; line-height: 1.2; filter: grayscale(.6); opacity: .75; transition: filter .15s, opacity .15s, transform .15s; }
+.wop b { font: 700 1rem var(--display); }
+.wop small { font-size: .64rem; line-height: 1.15; color: var(--dim); overflow-wrap: anywhere; }
+.wop input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); transform: translateY(-2px); }
+.wop input:checked + span i { filter: none; opacity: 1; transform: scale(1.18); }
+.wop input:checked + span small { color: var(--accent-ink); }
+.wop input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .enbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 10px; background: var(--bg); padding: 10px 0; }
 .enbar .barra { flex: 1; }
 .enbar b { font-variant-numeric: tabular-nums; white-space: nowrap; }

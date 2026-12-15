@@ -98,8 +98,8 @@ const CATALOGO_HABITOS = {
 
 // Preguntas listas para usar en un cuestionario.
 const PREGUNTAS_BASE = {
-  sueno: ['¿Cómo dormiste anoche?', 'escala5'], dolor: ['¿Cuánto dolor muscular tenés?', 'escala5'],
-  cansancio: ['¿Qué tan cansado te sentís?', 'escala5'], estres: ['¿Cuánto estrés tenés hoy?', 'escala5'],
+  sueno: ['¿Cómo dormiste anoche?', 'escala5'], dolor: ['¿Cómo está tu cuerpo de dolor muscular? (5 = nada)', 'escala5'],
+  cansancio: ['¿Qué tan descansado/a te sentís?', 'escala5'], estres: ['¿Qué tan tranquilo/a estás hoy?', 'escala5'],
   energia: ['¿Cómo está tu energía?', 'escala5'], zona: ['¿Te duele alguna zona? ¿Cuál?', 'texto'],
   intensidad: ['Si te duele, ¿cuánto? (0 a 10)', 'escala10'], horas: ['¿Cuántas horas dormiste?', 'numero'],
   peso: ['¿Cuánto pesaste hoy? (kg)', 'numero'], disponible: ['¿Podés entrenar hoy?', 'sino']

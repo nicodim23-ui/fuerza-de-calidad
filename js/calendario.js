@@ -2,8 +2,8 @@
 // Las sesiones son asignaciones guardadas dentro de cada alumno (alumnos/{id}/asignaciones).
 // En un grupo o equipo cada integrante recibe su copia, con los campos "grupo" y "lote":
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
-import { WELLNESS, puntajeWellness } from './alumno.js?v=20261214-2154';
-import * as Bib from './biblioteca.js?v=20261214-2154';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261214-2208';
+import * as Bib from './biblioteca.js?v=20261214-2208';
 
 let C;
 let rutinaPre = null;
@@ -403,7 +403,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
     const maxB = Math.max(1, ...hoyM.porBloque.map(v => v || 0));
     const w = well.find(x => x.fecha === S.ref);
     const wellHtml = d.tipo !== 'alumno' ? '' : `<h3>Wellness del día</h3>${w ? `<div class="wbox"><p class="wtot"><b>${puntajeWellness(w)}</b>/25 bienestar</p>
-        <ul class="wlista">${WELLNESS.map(p => { const v = Number(w[p.k]) || 0, malo = v && (p.malo === 5 ? v >= 4 : v <= 2); return `<li class="${malo ? 'malo' : ''}"><span>${C.esc(p.q.replace(/^¿|\?$/g, ''))}</span><b>${v || '—'}</b></li>`; }).join('')}</ul>
+        <ul class="wlista">${WELLNESS.map(p => { const v = valorWellness(w, p), malo = v && v <= 2; return `<li class="${malo ? 'malo' : ''}"><span>${p.i} ${C.esc(p.q.replace(/^¿|\?$/g, ''))}</span><b>${v ? `${p.c[v - 1]} ${v}` : '—'}</b></li>`; }).join('')}</ul>
         ${w.comentario ? `<p class="acom">“${C.esc(w.comentario)}”</p>` : ''}</div>` : `<p class="hint">${delDia().length ? 'Todavía no completó el wellness de este día.' : 'Sin wellness este día.'}</p>`}`;
     return wellHtml + `<h3>Resumen del día</h3>
       <div class="stats three dstats">

@@ -1,6 +1,6 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261214-2154';
+import * as Bib from './biblioteca.js?v=20261214-2208';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -116,16 +116,22 @@ const pill = e => { const [t, c] = ESTADO[e] || ESTADO.pendiente; return `<span 
 const salir = () => { const b = C.$('#al-salir'); if (b) b.onclick = ev => C.busy(ev.target, () => C.store.signOut()); };
 const clave = (e, bi, ei) => e.id || `${bi}-${ei}`;
 
-// Wellness: cinco preguntas del 1 al 5. "malo" dice en qué punta está lo peor, para el puntaje.
+// Wellness: cinco preguntas del 1 al 5, siempre 5 = lo mejor (ej.: sin dolor = 5).
+// "i" es el ícono de la pregunta y "c" las caritas de cada valor, del 1 al 5.
+const CARAS = ['😫', '😕', '😐', '🙂', '😄'];
 export const WELLNESS = [
-  { k: 'sueno', q: '¿Cómo dormiste anoche?', a: 'Muy mal', b: 'Muy bien', malo: 1 },
-  { k: 'energia', q: '¿Cómo está tu energía?', a: 'Muy baja', b: 'Muy alta', malo: 1 },
-  { k: 'cansancio', q: '¿Qué tan cansado/a te sentís?', a: 'Nada', b: 'Muchísimo', malo: 5 },
-  { k: 'dolor', q: '¿Cuánto dolor muscular tenés?', a: 'Nada', b: 'Muchísimo', malo: 5 },
-  { k: 'estres', q: '¿Cuánto estrés tenés hoy?', a: 'Nada', b: 'Muchísimo', malo: 5 }
+  { k: 'sueno', i: '😴', q: '¿Cómo dormiste anoche?', o: ['Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'], c: CARAS },
+  { k: 'energia', i: '⚡', q: '¿Cómo está tu energía?', o: ['Muy baja', 'Baja', 'Normal', 'Alta', 'Muy alta'], c: ['🪫', '😕', '😐', '🙂', '🔋'] },
+  { k: 'cansancio', i: '🔋', q: '¿Qué tan descansado/a te sentís?', o: ['Agotado/a', 'Cansado/a', 'Normal', 'Bien', 'Fresco/a'], c: ['🥵', '😩', '😐', '🙂', '😄'] },
+  { k: 'dolor', i: '💪', q: '¿Cómo está tu cuerpo de dolor muscular?', o: ['Mucho dolor', 'Bastante', 'Algo', 'Poquito', 'Nada'], c: ['🤕', '😣', '😐', '🙂', '💪'] },
+  { k: 'estres', i: '🧘', q: '¿Qué tan tranquilo/a estás hoy?', o: ['Mucho estrés', 'Bastante', 'Normal', 'Tranqui', 'Muy tranqui'], c: ['🤯', '😟', '😐', '🙂', '😌'] }
 ];
-// Puntaje de bienestar de 5 a 25: más alto es mejor (invierte las preguntas donde 5 es lo peor).
-export const puntajeWellness = w => WELLNESS.reduce((t, p) => { const v = Number(w?.[p.k]) || 0; return t + (v ? (p.malo === 5 ? 6 - v : v) : 0); }, 0);
+// Los wellness guardados antes del 14-12-2026 (sin "escala: 5") tenían cansancio, dolor y estrés al revés (5 = lo peor).
+const VIEJAS_INVERTIDAS = ['cansancio', 'dolor', 'estres'];
+// Valor de una respuesta en la escala de hoy: 1 = lo peor, 5 = lo mejor.
+export const valorWellness = (w, p) => { const v = Number(w?.[p.k]) || 0; return v && w?.escala !== 5 && VIEJAS_INVERTIDAS.includes(p.k) ? 6 - v : v; };
+// Puntaje de bienestar de 5 a 25: más alto es mejor.
+export const puntajeWellness = w => WELLNESS.reduce((t, p) => t + valorWellness(w, p), 0);
 
 async function cargar(user) {
   const [asig, well, ficha] = await Promise.all([C.store.listAsignaciones(user.alumnoId), C.store.listWellness(user.alumnoId).catch(() => []),
@@ -227,13 +233,14 @@ async function viewWellness(siguiente) {
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   const prev = (await C.store.listWellness(user.alumnoId).catch(() => [])).find(w => w.fecha === hoy) || {};
   const w = { ...prev };
+  // Pasa una respuesta vieja a la escala nueva para mostrarla bien marcada.
+  if (prev.fecha && prev.escala !== 5) WELLNESS.forEach(p => { if (w[p.k]) w[p.k] = valorWellness(prev, p); });
   function render() {
     C.view.innerHTML = volver + C.head('¿Cómo llegás hoy?', 'Wellness') + `
-      <p class="hint">${C.esc(cap(fechaLarga(hoy)))}. Respondé del 1 al 5; tu entrenador lo usa para ajustar la carga.</p>
+      <p class="hint">${C.esc(cap(fechaLarga(hoy)))}. Tocá la carita que más se parece a cómo estás: 5 es lo mejor. Tu entrenador lo usa para ajustar la carga.</p>
       <form class="form" id="f-well" novalidate>
-        ${WELLNESS.map(p => `<fieldset class="panel wq"><legend>${C.esc(p.q)}</legend>
-          <div class="escala" role="radiogroup">${[1, 2, 3, 4, 5].map(n => `<label class="esc"><input type="radio" name="w-${p.k}" value="${n}" ${Number(w[p.k]) === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
-          <div class="extremos"><span>1 · ${C.esc(p.a)}</span><span>5 · ${C.esc(p.b)}</span></div></fieldset>`).join('')}
+        ${WELLNESS.map(p => `<fieldset class="panel wq"><legend><span class="wqi" aria-hidden="true">${p.i}</span>${C.esc(p.q)}</legend>
+          <div class="wesc" role="radiogroup">${[1, 2, 3, 4, 5].map(n => `<label class="wop"><input type="radio" name="w-${p.k}" value="${n}" ${Number(w[p.k]) === n ? 'checked' : ''}><span><i aria-hidden="true">${p.c[n - 1]}</i><b>${n}</b><small>${C.esc(p.o[n - 1])}</small></span></label>`).join('')}</div></fieldset>`).join('')}
         <div class="field"><label for="w-com">¿Algo para contarle a tu entrenador? (opcional)</label><textarea id="w-com" class="short" placeholder="Ej: me duele un poco la rodilla derecha">${C.esc(w.comentario || '')}</textarea></div>
         <p class="error" id="w-err" hidden></p>
         <button class="btn primary block" type="submit">${siguiente ? 'Guardar y comenzar la rutina' : 'Guardar'}</button>
@@ -246,7 +253,7 @@ async function viewWellness(siguiente) {
       if (falta) { const er = C.$('#w-err'); er.textContent = `Falta responder: ${falta.q}`; er.hidden = false; return; }
       w.comentario = C.$('#w-com').value.trim();
       C.busy(f.querySelector('[type=submit]'), async () => {
-        await C.store.saveWellness(user.alumnoId, { fecha: hoy, ...Object.fromEntries(WELLNESS.map(p => [p.k, w[p.k]])), comentario: w.comentario, puntaje: puntajeWellness(w) });
+        await C.store.saveWellness(user.alumnoId, { fecha: hoy, ...Object.fromEntries(WELLNESS.map(p => [p.k, w[p.k]])), comentario: w.comentario, escala: 5, puntaje: puntajeWellness({ ...w, escala: 5 }) });
         C.toast('Wellness guardado');
         location.hash = siguiente ? `#/entrenar/${encodeURIComponent(siguiente)}` : '#/';
       });

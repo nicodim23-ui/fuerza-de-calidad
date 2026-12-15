@@ -1,6 +1,6 @@
 // Panel del entrenador (Inicio): cómo está cada alumno hoy y en la semana, de un vistazo.
 // Lee las sesiones (asignaciones) y el wellness de cada alumno; no guarda nada.
-import { WELLNESS, puntajeWellness } from './alumno.js?v=20261214-2154';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261214-2208';
 
 let C;
 export function initPanel(ctx) { C = ctx; }
@@ -82,7 +82,7 @@ function resumir({ a, asig, well }, hoy, ahora) {
 function wellnessHtml(w) {
   if (!w) return '';
   const p = puntajeWellness(w);
-  const malos = WELLNESS.filter(q => { const v = Number(w[q.k]); return v && (q.malo === 5 ? v >= 4 : v <= 2); });
+  const malos = WELLNESS.filter(q => { const v = valorWellness(w, q); return v && v <= 2; });
   const c = p >= 18 ? 'ok' : p >= 13 ? 'warn' : 'bad';
   const nombres = { sueno: 'durmió mal', energia: 'poca energía', cansancio: 'cansado/a', dolor: 'dolor muscular', estres: 'estrés' };
   return `<span class="pwell ${c}" title="Bienestar de hoy (5 a 25, más alto es mejor)">Bienestar ${p}/25</span>${malos.length ? `<span class="pmalos">${malos.map(q => nombres[q.k]).join(' · ')}</span>` : ''}`;
