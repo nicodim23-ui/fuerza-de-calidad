@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 14-12-2026 (el alumno completa sus datos al aceptar la invitación)
+> Última actualización: 15-12-2026 (eliminar alumnos, carpetas por equipo y sesiones adaptadas)
 
 ## 1. Qué es
 
@@ -187,6 +187,10 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Al guardar un alumno nuevo se crea su invitación y se muestra una pantalla para mandarla por WhatsApp (directo a su teléfono, pasado a formato 549…), mail o copiando el link. En la pestaña Cuenta el botón de WhatsApp también va directo al número del alumno. |
 | 14-12-2026 | Una cuenta de entrenador no puede aceptar una invitación: el alumno tiene que usar otro mail. Las cuentas de alumno no entran al directorio de mails, así nadie las suma como entrenador. |
 | 14-12-2026 | Primera pantalla del alumno ("Mis rutinas"): la sesión de hoy con sus bloques y ejercicios (tocar la miniatura abre el video) y los próximos 7 días. Sin barra de secciones. El reporte y el wellness siguen pendientes. |
+| 15-12-2026 | Se puede eliminar un alumno desde su ficha (pestaña Datos) o eligiendo varios en la lista. Si es solo tuyo se borran su ficha, sus sesiones, su wellness y su invitación, todo junto (si algo falla no se borra nada). Si lo compartís, solo dejás de verlo vos. |
+| 15-12-2026 | En la lista de Alumnos, los integrantes de cada equipo quedan plegados en una carpeta con el nombre del equipo; los alumnos sin equipo quedan a la vista. El buscador abre las carpetas donde encuentra. |
+| 15-12-2026 | Sesiones adaptadas: si a una integrante de un grupo o equipo se le cambia su copia desde su calendario (o en planilla), queda marcada `adaptada` y los cambios que se hagan después desde el grupo no la pisan. En el grupo, la vista Día muestra quiénes la tienen adaptada ("Ver la suya", "Volver a la del equipo") y un menú "Adaptar para una integrante". Pensado para rehabilitaciones o cargas distintas. |
+| 15-12-2026 | El Club Unión (hockey) usa la app para el gimnasio de Plantel Superior + Sub 19: equipo "Unión · Plantel Superior + Sub 19" en la cuenta de Fer, 51 alumnas con `deporte` Hockey, `club` y `clubId` (el id de la jugadora en la app del club, que muestra a cada una su link de invitación). |
 | 14-12-2026 | Los archivos se cargan con un número de versión (`?v=`) para que los navegadores no muestren una versión vieja guardada. Antes de cada subida se corre `./version.sh`. Abajo de todo, en chiquito, se ve qué actualización está cargada ("Actualización del 14/12/2026 a las 20:27"). |
 | 14-12-2026 | En la compu (900 px o más) la app usa toda la pantalla: la barra de secciones pasa a la izquierda con el logo, el contenido llega hasta 1320 px (calendario, ejercicios y planilla hasta 1680 px), las listas se ven en columnas y las ventanas emergentes aparecen centradas. En el celular queda igual. |
 | 14-12-2026 | Lado del alumno: en "Mis rutinas" ve hoy, esta semana y la que viene. "Comenzar rutina" abre el modo entrenamiento: cada ejercicio con sus series (lo indicado y casilleros de kg y reps); tocando ✓ la serie queda hecha (si no escribió nada, toma lo indicado) y arranca la pausa. Se guarda solo en `registro` de la asignación (por id del ejercicio: kg, reps, ok). Al terminar carga duración, esfuerzo 1 a 10 y comentario (`reporte`: duracion, rpe, carga = duración × esfuerzo, comentario) y la sesión pasa a "hecha". Puede entrenar cualquier sesión de la semana y avisar "No pude entrenar". |
@@ -221,6 +225,9 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Panel del entrenador en Inicio: resumen de todos los alumnos (hoy, semana, bienestar y últimos reportes) | Hecha (14-12-2026) |
 | Lado del alumno: ver sus rutinas (hoy y próximos 7 días) | Hecha (14-12-2026) |
 | Lado del alumno: modo entrenamiento con kg y reps por serie, reporte y wellness | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
+| Eliminar alumnos (ficha y varios desde la lista) | Hecha (15-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola: hasta entonces, eliminar da "No tenés permiso" y no borra nada |
+| Carpetas por equipo en la lista de Alumnos | Hecha (15-12-2026) |
+| Sesiones adaptadas para una integrante de un grupo o equipo | Hecha (15-12-2026) |
 
 **Archivos**
 - `index.html`: la página de la app.

@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig } from './firebase-config.js?v=20261214-2208';
+import { firebaseConfig } from './firebase-config.js?v=20261215-1624';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -51,6 +51,11 @@ function localStore() {
     async saveWellness(alumnoId, w) { load(); (mem.wellness[alumnoId] = mem.wellness[alumnoId] || {})[w.fecha] = { ...w }; save(); return w; },
     async saveDatosAlumno(id, d) { const x = load().alumnos.find(y => y.id === id); if (x) Object.assign(x, datosAlumno(d)); save(); },
     async quitarCuenta(id) { const x = load().alumnos.find(y => y.id === id); if (x) { delete x.alumnoUid; delete x.cuentaEmail; } save(); },
+    async eliminarAlumno(id) {
+      load(); mem.alumnos = mem.alumnos.filter(a => a.id !== id);
+      if (mem.asignaciones) delete mem.asignaciones[id]; if (mem.wellness) delete mem.wellness[id];
+      (mem.grupos || []).forEach(g => { g.alumnos = (g.alumnos || []).filter(x => x !== id); }); save();
+    },
     async listAlumnos() { return [...load().alumnos].sort(byName); },
     async getAlumno(id) { return load().alumnos.find(a => a.id === id) || null; },
     async saveAlumno(a) {
@@ -381,7 +386,28 @@ async function firebaseStore() {
     }),
     // El alumno con cuenta completa o corrige sus propios datos (las reglas solo le dejan estos campos).
     saveDatosAlumno: wrap((id, d) => F.updateDoc(F.doc(db, 'alumnos', id), datosAlumno(d))),
-    quitarCuenta: wrap(id => F.updateDoc(F.doc(db, 'alumnos', id), { alumnoUid: F.deleteField(), cuentaEmail: F.deleteField() }))
+    quitarCuenta: wrap(id => F.updateDoc(F.doc(db, 'alumnos', id), { alumnoUid: F.deleteField(), cuentaEmail: F.deleteField() })),
+    // Eliminar un alumno: si lo comparte con otro entrenador, solo se va uno de la lista;
+    // si es el único, se borran sus sesiones, su wellness, su invitación y se lo saca de los grupos.
+    eliminarAlumno: wrap(async id => {
+      const m = me(), ref = F.doc(db, 'alumnos', id), d = await F.getDoc(ref); if (!d.exists()) return 'borrado';
+      const a = d.data();
+      if ((a.entrenadores || []).length > 1) {
+        await F.updateDoc(ref, { entrenadores: F.arrayRemove(m.uid), [`entrenadoresInfo.${m.uid}`]: F.deleteField() });
+        return 'compartido';
+      }
+      // Todo junto en un solo paso: si algo no se puede borrar, no se borra nada.
+      const gs = await F.getDocs(F.query(F.collection(db, 'grupos'), F.where('entrenador', '==', m.uid), F.where('alumnos', 'array-contains', id)));
+      const subs = [];
+      for (const sub of ['asignaciones', 'wellness']) (await F.getDocs(F.collection(db, 'alumnos', id, sub))).docs.forEach(x => subs.push(x.ref));
+      let inv = null;
+      if (a.invitacionToken) { const i = await F.getDoc(F.doc(db, 'invitaciones', a.invitacionToken)); if (i.exists()) inv = i.ref; }
+      const ops = [...gs.docs.map(g => b => b.update(g.ref, { alumnos: F.arrayRemove(id) })), ...subs.map(r => b => b.delete(r)), ...(inv ? [b => b.delete(inv)] : [])];
+      // Un paso admite hasta 500 cambios: si hay más, primero se borra lo viejo en tandas.
+      while (ops.length > 450) { const b = F.writeBatch(db); ops.splice(0, 450).forEach(f => f(b)); await b.commit(); }
+      const b = F.writeBatch(db); ops.forEach(f => f(b)); b.delete(ref); await b.commit();
+      return 'borrado';
+    })
   };
 }
 

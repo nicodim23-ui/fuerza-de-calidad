@@ -28,6 +28,10 @@ service cloud.firestore {
       allow read: if request.auth != null
                     && (request.auth.uid in resource.data.entrenadores
                         || request.auth.uid == resource.data.get('alumnoUid', ''));
+      // La borra su entrenador cuando es el único (si es compartido, cada uno solo se saca de la lista).
+      allow delete: if request.auth != null
+                    && resource.data.entrenadores.size() == 1
+                    && request.auth.uid in resource.data.entrenadores;
       // Los entrenadores la editan. El alumno puede unir su cuenta una vez, con la invitación
       // vigente de esa ficha ya aceptada por él (y cargar sus datos en ese momento).
       // Después, con su cuenta, solo puede cambiar sus datos: edad, estatura, peso, teléfono, mail, objetivo y deporte.

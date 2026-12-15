@@ -2,8 +2,10 @@
 // Las sesiones son asignaciones guardadas dentro de cada alumno (alumnos/{id}/asignaciones).
 // En un grupo o equipo cada integrante recibe su copia, con los campos "grupo" y "lote":
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261214-2208';
-import * as Bib from './biblioteca.js?v=20261214-2208';
+// Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
+// que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261215-1624';
+import * as Bib from './biblioteca.js?v=20261215-1624';
 
 let C;
 let rutinaPre = null;
@@ -130,6 +132,9 @@ async function cargarSesiones(d) {
     lotes.get(k).refs.push(r);
   });
   return [...lotes.values()].map(s => {
+    s.grupal = true;
+    s.adaptadas = s.refs.filter(r => r.x.adaptada);
+    const base = s.refs.find(r => !r.x.adaptada); if (base) { s.rutina = base.x.rutina || {}; s.rutinaId = base.x.rutinaId || ''; }
     const es = s.refs.map(r => r.x.estado || 'pendiente');
     s.hechas = es.filter(e => e === 'hecha').length;
     s.estado = es.every(e => e === 'hecha') ? 'hecha' : es.includes('pendiente') ? 'pendiente' : 'no hecha';
@@ -168,8 +173,14 @@ async function accQuitar(s) {
   registrar('Quitar sesión', () => reponer(snap), () => borrar(snap));
 }
 async function accActualizar(s, cambios, desc) {
-  const defecto = { estado: 'pendiente', rutina: {}, rutinaId: '' };
-  const antes = s.refs.map(r => ({ a: r.a, id: r.x.id, datos: limpio(Object.fromEntries(Object.keys(cambios).map(k => [k, r.x[k] ?? defecto[k] ?? '']))) }));
+  const defecto = { estado: 'pendiente', rutina: {}, rutinaId: '', adaptada: false };
+  let refs = s.refs;
+  if ('rutina' in cambios) {
+    // Desde el grupo no se tocan las copias adaptadas; desde el calendario de una integrante, su copia queda adaptada.
+    if (s.grupal) refs = refs.filter(r => !r.x.adaptada);
+    else if (refs.length === 1 && refs[0].x.lote) cambios = { ...cambios, adaptada: true };
+  }
+  const antes = refs.map(r => ({ a: r.a, id: r.x.id, datos: limpio(Object.fromEntries(Object.keys(cambios).map(k => [k, r.x[k] ?? defecto[k] ?? '']))) }));
   const aplicar = async lista => { for (const v of lista) await C.store.updateAsignacion(v.a, { id: real(v.id), ...limpio(v.datos) }); };
   const despues = antes.map(v => ({ ...v, datos: cambios }));
   await aplicar(despues);
@@ -257,7 +268,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       <span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(presc(e))}</span></li>`)).join('');
     return `<article class="ses">
       <div class="sestop"><i class="est ${ec}" title="${est}"></i><b class="sesnom">${C.esc(r.nombre || 'Sesión')}</b>
-        <span class="mini">${m.series} series · ${m.minutos}'${hechasTxt(s) ? ` · ${hechasTxt(s)}` : ''}</span></div>
+        <span class="mini">${m.series} series · ${m.minutos}'${hechasTxt(s) ? ` · ${hechasTxt(s)}` : ''}${s.adaptadas?.length ? ` · ${s.adaptadas.length} ${s.adaptadas.length === 1 ? 'adaptada' : 'adaptadas'}` : ''}${!esGrupo && s.refs[0]?.x.adaptada ? ' · <span class="pill gold">Adaptada</span>' : ''}</span></div>
       <button class="ejs" type="button" data-dia="${s.fecha}" aria-label="Abrir ${C.esc(r.nombre || 'sesión')} en la vista Día"><ul>${ejs || '<li><span class="en">Sin ejercicios</span></li>'}</ul></button>
       <div class="sesacc"><button class="btn mini" type="button" data-dia="${s.fecha}">Editar</button>
         <button class="btn mini" type="button" data-copiar="${C.esc(s.key)}">Copiar</button>
@@ -338,6 +349,27 @@ export async function viewCalendario(p1 = '', p2 = '') {
     return `<p class="rep-al">${s.estado === 'hecha' ? '✓ Hecha' : s.estado === 'no hecha' ? '✗ No la hizo' : 'En curso'}${r.duracion ? ` · ${r.duracion} min` : ''}${r.rpe ? ` · esfuerzo ${r.rpe}/10 · carga ${r.carga}` : ''}${r.comentario ? ` · “${C.esc(r.comentario)}”` : ''}</p>`;
   };
 
+  // Aviso de rutinas adaptadas: en el grupo, quiénes la tienen distinta; en una integrante, si es la del grupo o la suya.
+  const nombreAl = id => alumnos.find(a => a.id === id)?.nombre || 'Integrante';
+  const nombreGr = id => grupos.find(g => g.id === id)?.nombre || 'el grupo';
+  function adaptHtml(s) {
+    if (esGrupo) {
+      const ad = s.adaptadas || [], k = C.esc(s.key);
+      const resto = s.refs.filter(r => !r.x.adaptada).map(r => r.a).sort((a, b) => nombreAl(a).localeCompare(nombreAl(b), 'es'));
+      return `<div class="adapt">
+        ${ad.length ? `<p><b>${ad.length === 1 ? 'Una integrante tiene' : `${ad.length} integrantes tienen`} esta sesión adaptada.</b> Los cambios que hagas acá no les llegan.</p>
+          <ul>${ad.map(r => `<li><span class="grow">${C.esc(nombreAl(r.a))}</span><a class="btn mini" href="#/calendario/${enc(r.a)}" data-ver="${S.ref}">Ver la suya</a><button class="btn mini ghost" type="button" data-desadaptar="${k}|${C.esc(r.x.id)}">Volver a la del ${palabra}</button></li>`).join('')}</ul>` : ''}
+        ${resto.length ? `<div class="adaptsel"><label for="ad-${k}" class="mini">Adaptar para una integrante (rehabilitación, otra carga…):</label>
+          <select id="ad-${k}" data-adaptar="${k}"><option value="">Elegí a quién</option>${resto.map(a => `<option value="${C.esc(a)}">${C.esc(nombreAl(a))}</option>`).join('')}</select></div>` : ''}
+      </div>`;
+    }
+    const x = s.refs[0]?.x; if (!x?.lote) return '';
+    return x.adaptada
+      ? `<p class="adapt"><span class="pill gold">Adaptada</span> Es la sesión de ${C.esc(nombreGr(x.grupo))}, cambiada solo para ${C.esc(d.nombre)}. Los cambios del ${palabraDe(x.grupo)} no le llegan.</p>`
+      : `<p class="adapt hint">Es la sesión de ${C.esc(nombreGr(x.grupo))}. Si la cambiás acá, queda adaptada solo para ${C.esc(d.nombre)} y los cambios del ${palabraDe(x.grupo)} ya no le llegan.</p>`;
+  }
+  const palabraDe = gid => { const g = grupos.find(x => x.id === gid); return g && tipoDe(g) === 'equipo' ? 'equipo' : 'grupo'; };
+
   function sesionEditorHtml(s) {
     const r = s.rutina || {}, bloques = r.bloques || [], k = C.esc(s.key), lista = ejsDelDia(), reps = repetidos();
     const selActual = lista[Math.min(S.sel, lista.length - 1)];
@@ -346,6 +378,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
         <input class="dsnom" data-snom="${k}" value="${C.esc(r.nombre || '')}" placeholder="Nombre de la sesión" aria-label="Nombre de la sesión" autocomplete="off">
         ${esGrupo ? `<span class="mini">${hechasTxt(s)}</span>` : `<select data-sest="${k}" aria-label="Estado de la sesión">${Object.entries(ESTADOS).map(([v, [t]]) => `<option value="${v}" ${s.estado === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`}</div>
       ${reporteHtml(s)}
+      ${adaptHtml(s)}
       ${bloques.map((b, bi) => {
         const ejs = b.ejercicios || [], id = `${k}|${bi}`;
         return `<details class="dbloque" style="--bc:${colorB(bi)}" data-tog="${id}" ${S.cerrados.has(s.key + '|' + bi) ? '' : 'open'}>
@@ -577,6 +610,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
     root.onkeydown = ev => { if (ev.key === 'Escape' && hoja) { hoja = null; render(); } };
 
     root.onclick = async ev => {
+      const ver = ev.target.closest('a[data-ver]'); if (ver) { S.ref = ver.dataset.ver; S.vista = 'dia'; S.sel = 0; return; }
       const b = ev.target.closest('button, [data-cerrar]'); if (!b || b.disabled) return;
       const ds = b.dataset;
       if ('cerrar' in ds) { hoja = null; return render(); }
@@ -588,6 +622,11 @@ export async function viewCalendario(p1 = '', p2 = '') {
       if (ds.hsel) { S.sel += Number(ds.hsel); return render(); }
       if (ds.bib) { hoja = { tipo: 'bib', fecha: ds.bib, rutinaId: preRut?.id }; return render(); }
       if (ds.copiar) { hoja = { tipo: 'copiar', key: ds.copiar }; return render(); }
+      if (ds.desadaptar) {
+        if (!segundoToque(b, '¿Volver?')) return;
+        const [key, xid] = ds.desadaptar.split('|'), s = sesion(key), r = s?.refs.find(y => y.x.id === xid); if (!s || !r) return;
+        return hacer(b, () => C.store.updateAsignacion(r.a, { id: real(r.x.id), rutina: limpio(s.rutina || {}), rutinaId: s.rutinaId || '', adaptada: false }), `${nombreAl(r.a)} vuelve a tener la del ${palabra}`);
+      }
       if (ds.grupo) {
         if (ds.grupo === 'nuevo' && !alumnos.length) return C.toast('Primero cargá alumnos.');
         hoja = { tipo: 'grupo', g: ds.grupo === 'editar' && d?.grupo ? limpio(d.grupo) : { nombre: '', tipo: TIPO[M], alumnos: [] } };
@@ -690,6 +729,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
     };
 
     root.onchange = ev => {
+      if (ev.target.dataset.adaptar != null) { const a = ev.target.value; if (!a) return; S.vista = 'dia'; S.sel = 0; C.toast(`Cambiá lo que necesites: queda solo para ${nombreAl(a)}`); return ir(`#/calendario/${enc(a)}`); }
       const t = ev.target, ds = t.dataset;
       if (ds.filtro) { t.checked ? S.filtro.add(ds.filtro) : S.filtro.delete(ds.filtro); return render(); }
       if (ds.sest) { const s = sesion(ds.sest); if (s) hacer(null, () => accActualizar(s, { estado: t.value }, 'Cambiar estado'), `Marcada como ${ESTADOS[t.value][0].toLowerCase()}`); return; }

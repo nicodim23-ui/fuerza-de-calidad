@@ -780,3 +780,30 @@ button.dn:hover { color: var(--accent); }
 
 /* Datos que completa el alumno (invitación y Mis datos) */
 h3.sec { font-size: .85rem; color: var(--dim); letter-spacing: .08em; margin-top: 6px; }
+
+/* Eliminar alumnos */
+.btn.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
+.btn.danger:disabled { opacity: .5; }
+.zona-borrar { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.row.elegir { cursor: pointer; }
+.row.elegir input { width: 22px; height: 22px; min-height: 0; flex: none; accent-color: var(--accent); }
+
+/* Carpetas de equipos en la lista de alumnos */
+#a-list { display: flex; flex-direction: column; gap: 10px; }
+.carpeta { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.carpeta > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; }
+.carpeta > summary::-webkit-details-marker { display: none; }
+.carpeta > summary::after { content: '›'; color: var(--dim); transition: transform .15s; }
+.carpeta[open] > summary::after { transform: rotate(90deg); }
+.carpeta > summary .grow { flex: 1; display: flex; flex-direction: column; }
+.carpeta > summary .sub { color: var(--dim); font-size: .85rem; }
+.carpeta > summary .ico { font-size: 1.3rem; }
+.carpeta > .list { padding: 0 10px 10px; }
+
+/* Sesiones adaptadas para una integrante de un grupo o equipo */
+.adapt { border: 1px dashed var(--gold); border-radius: 10px; padding: 10px 12px; font-size: .9rem; display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.adapt ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.adapt li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.adapt li .grow { flex: 1; min-width: 120px; }
+.adaptsel { display: flex; flex-direction: column; gap: 4px; }
+.adapt.hint { border-color: var(--line); }

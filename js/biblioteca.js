@@ -951,7 +951,7 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
           await C.store.addAsignaciones(alumnoId, fechas.map(fecha => ({ fecha, rutinaId, rutina: copia, estado: 'pendiente' })));
           C.toast(fechas.length > 1 ? `Sesión cargada en ${fechas.length} días` : 'Sesión guardada');
         } else {
-          await C.store.updateAsignacion(alumnoId, { ...asig, rutinaId, rutina: copia });
+          await C.store.updateAsignacion(alumnoId, { ...asig, rutinaId, rutina: copia, ...(asig.lote ? { adaptada: true } : {}) }); // la copia de un grupo editada sola queda adaptada
           C.toast('Sesión guardada');
         }
         location.hash = volverHref;

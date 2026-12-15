@@ -1,8 +1,8 @@
-import { createStore, uid } from './store.js?v=20261214-2208';
-import * as Bib from './biblioteca.js?v=20261214-2208';
-import * as Cal from './calendario.js?v=20261214-2208';
-import * as Al from './alumno.js?v=20261214-2208';
-import * as Panel from './panel.js?v=20261214-2208';
+import { createStore, uid } from './store.js?v=20261215-1624';
+import * as Bib from './biblioteca.js?v=20261215-1624';
+import * as Cal from './calendario.js?v=20261215-1624';
+import * as Al from './alumno.js?v=20261215-1624';
+import * as Panel from './panel.js?v=20261215-1624';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -100,24 +100,61 @@ function viewLogin(mode = 'ingresar') {
 const viewInicio = () => Panel.viewPanel();
 
 /* ---------- Alumnos ---------- */
+// Los integrantes de cada equipo van plegados en su carpeta, así quedan a la vista los alumnos sueltos.
+const carpetasAbiertas = new Set();
+let elegirAlumnos = false;
 async function viewAlumnos() {
   setNav('alumnos'); view.className = 'view';
   view.innerHTML = head('Alumnos') + `<p class="hint">Cargando…</p>`;
-  const alumnos = await store.listAlumnos();
-  const rows = alumnos.map(a => {
+  const [alumnos, grupos] = await Promise.all([store.listAlumnos(), store.listLib('grupos').catch(() => [])]);
+  const equipos = grupos.filter(g => g.tipo === 'equipo' && (g.alumnos || []).length).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+  const enEquipo = new Map(); equipos.forEach(g => (g.alumnos || []).forEach(id => { if (!enEquipo.has(id)) enEquipo.set(id, g.id); }));
+  const elegidos = new Set();
+  const fila = a => {
     const activa = (a.lesiones || []).find(l => !l.alta);
-    return `<li><a class="row" href="#/alumno/${esc(a.id)}">
-      <span class="avatar">${esc(initials(a.nombre))}</span>
-      <span class="grow"><span class="name">${esc(a.nombre)}</span> ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''} ${activa ? `<span class="pill ${CONDICIONES[activa.condicion] || 'warn'}">Lesión</span>` : ''} ${(a.entrenadores || []).length > 1 ? '<span class="pill">Compartido</span>' : ''}<br><span class="sub">${esc([a.deporte, a.objetivo].filter(Boolean).join(' · ') || 'Todavía no completó sus datos')}</span></span>
-      <span class="chev" aria-hidden="true">›</span></a></li>`;
+    const cuerpo = `<span class="avatar">${esc(initials(a.nombre))}</span>
+      <span class="grow"><span class="name">${esc(a.nombre)}</span> ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''} ${activa ? `<span class="pill ${CONDICIONES[activa.condicion] || 'warn'}">Lesión</span>` : ''} ${(a.entrenadores || []).length > 1 ? '<span class="pill">Compartido</span>' : ''}<br><span class="sub">${esc([a.deporte, a.objetivo].filter(Boolean).join(' · ') || 'Todavía no completó sus datos')}</span></span>`;
+    return elegirAlumnos
+      ? `<li><label class="row elegir"><input type="checkbox" data-elegir="${esc(a.id)}" aria-label="Elegir a ${esc(a.nombre)}">${cuerpo}</label></li>`
+      : `<li><a class="row" href="#/alumno/${esc(a.id)}">${cuerpo}<span class="chev" aria-hidden="true">›</span></a></li>`;
+  };
+  const sueltos = alumnos.filter(a => !enEquipo.has(a.id));
+  const carpetas = equipos.map(g => {
+    const ls = alumnos.filter(a => enEquipo.get(a.id) === g.id); if (!ls.length) return '';
+    return `<details class="carpeta" data-carpeta="${esc(g.id)}" ${carpetasAbiertas.has(g.id) ? 'open' : ''}>
+      <summary><span class="ico" aria-hidden="true">📁</span><span class="grow"><b>${esc(g.nombre)}</b><span class="sub">${ls.length} ${ls.length === 1 ? 'integrante' : 'integrantes'}</span></span></summary>
+      <ul class="list">${ls.map(fila).join('')}</ul></details>`;
   }).join('');
+  const barra = alumnos.length ? (elegirAlumnos
+    ? `<div class="rowbtns elegirbar"><button class="btn danger" type="button" id="a-borrar" disabled>Eliminar elegidos</button><button class="btn ghost" type="button" id="a-elegir">Cancelar</button></div>
+       <p class="hint">Elegí los alumnos que querés eliminar. Si alguno lo compartís con otro entrenador, solo dejás de verlo vos.</p>`
+    : `<div class="rowbtns"><button class="btn small ghost" type="button" id="a-elegir">Elegir para eliminar</button></div>`) : '';
   view.innerHTML = head('Alumnos') + demoNotice() + `
     <div class="field"><label for="a-buscar">Buscar</label><input id="a-buscar" type="search" placeholder="Nombre del alumno"></div>
-    ${alumnos.length ? `<ul class="list" id="a-list">${rows}</ul>` : `<div class="empty"><p>Todavía no cargaste alumnos.</p></div>`}
+    ${barra}
+    ${alumnos.length ? `<div id="a-list">${sueltos.length ? `<ul class="list">${sueltos.map(fila).join('')}</ul>` : ''}${carpetas}</div>` : `<div class="empty"><p>Todavía no cargaste alumnos.</p></div>`}
     <a class="btn primary block" href="#/alumnos/nuevo">Agregar alumno</a>`;
+  view.querySelectorAll('details.carpeta').forEach(dt => dt.addEventListener('toggle', () => { dt.open ? carpetasAbiertas.add(dt.dataset.carpeta) : carpetasAbiertas.delete(dt.dataset.carpeta); }));
   $('#a-buscar').oninput = e => {
     const q = e.target.value.trim().toLowerCase();
     view.querySelectorAll('#a-list li').forEach(li => { li.hidden = !li.querySelector('.name').textContent.toLowerCase().includes(q); });
+    view.querySelectorAll('details.carpeta').forEach(dt => { const hay = [...dt.querySelectorAll('li')].some(li => !li.hidden); dt.hidden = !!q && !hay; if (q) dt.open = hay; else dt.open = carpetasAbiertas.has(dt.dataset.carpeta); });
+  };
+  const el = $('#a-elegir'); if (el) el.onclick = () => { elegirAlumnos = !elegirAlumnos; viewAlumnos(); };
+  const bo = $('#a-borrar');
+  view.querySelectorAll('[data-elegir]').forEach(c => c.onchange = () => {
+    c.checked ? elegidos.add(c.dataset.elegir) : elegidos.delete(c.dataset.elegir);
+    bo.disabled = !elegidos.size; delete bo.dataset.sure; bo.textContent = elegidos.size ? `Eliminar ${elegidos.size} ${elegidos.size === 1 ? 'alumno' : 'alumnos'}` : 'Eliminar elegidos';
+  });
+  if (bo) bo.onclick = () => {
+    if (!elegidos.size) return;
+    if (!bo.dataset.sure) { bo.dataset.sure = '1'; bo.textContent = `Tocá de nuevo: se borran ${elegidos.size} con sus sesiones y wellness`; return; }
+    busy(bo, async () => {
+      let n = 0, c = 0;
+      for (const id of elegidos) { const r = await store.eliminarAlumno(id); r === 'compartido' ? c++ : n++; }
+      toast([n && `${n} ${n === 1 ? 'alumno eliminado' : 'alumnos eliminados'}`, c && `${c} compartido${c === 1 ? '' : 's'}: ya no ${c === 1 ? 'lo' : 'los'} ves`].filter(Boolean).join(' · '));
+      elegirAlumnos = false; viewAlumnos();
+    });
   };
 }
 
@@ -270,7 +307,9 @@ async function viewFicha(id) {
   }
 
   function panel() {
-    if (tab === 'datos') return `<form class="form" id="f-datos" novalidate>${datosForm(a)}<button class="btn primary block" type="submit">Guardar datos</button></form>`;
+    if (tab === 'datos') return `<form class="form" id="f-datos" novalidate>${datosForm(a)}<button class="btn primary block" type="submit">Guardar datos</button></form>
+      <div class="zona-borrar"><button class="btn danger block" type="button" id="al-borrar">${(a.entrenadores || []).length > 1 ? 'Dejar de entrenar a este alumno' : 'Eliminar alumno'}</button>
+      <p class="hint">${(a.entrenadores || []).length > 1 ? 'Lo compartís con otro entrenador: deja de aparecerte a vos, pero él lo sigue teniendo con todo lo cargado.' : 'Se borran su ficha, sus sesiones del calendario, su wellness y su invitación. No se puede deshacer.'}</p></div>`;
     if (tab === 'objetivo') return `<form class="form" id="f-obj"><div class="field"><label for="o-text">Objetivo</label><textarea id="o-text" placeholder="Qué quiere lograr y en cuánto tiempo">${esc(a.objetivo)}</textarea></div><button class="btn primary block" type="submit">Guardar objetivo</button></form>`;
     if (tab === 'notas') return `<form class="form" id="f-notas"><div class="field"><label for="n-text">Notas del entrenador</label><textarea id="n-text" placeholder="Solo las ven los entrenadores">${esc(a.notas)}</textarea></div><button class="btn primary block" type="submit">Guardar notas</button></form>`;
     if (tab === 'implementos') return `<form class="form" id="f-imp"><p class="hint">Marcá lo que tiene disponible para entrenar.</p>
@@ -353,6 +392,11 @@ async function viewFicha(id) {
       const inp = $('#cu-link');
       try { await navigator.clipboard.writeText(inp.value); toast('Link copiado'); }
       catch (e) { inp.select(); toast('Seleccioné el link: copialo con Copiar'); }
+    };
+    const alb = $('#al-borrar');
+    if (alb) alb.onclick = () => {
+      if (!alb.dataset.sure) { alb.dataset.sure = '1'; alb.textContent = 'Tocá de nuevo para confirmar'; return; }
+      busy(alb, async () => { const r = await store.eliminarAlumno(a.id); toast(r === 'compartido' ? 'Listo, ya no lo ves en tu lista' : 'Alumno eliminado'); location.hash = '#/alumnos'; });
     };
     const qu = $('#cu-quitar');
     if (qu) qu.onclick = () => {
