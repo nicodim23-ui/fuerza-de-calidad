@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig } from './firebase-config.js?v=20261215-1653';
+import { firebaseConfig } from './firebase-config.js?v=20261215-1659';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -23,6 +23,7 @@ function localStore() {
   };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* sin almacenamiento */ } };
   let listener = () => {};
+  const oyentes = new Set();
   return {
     demo: true,
     onAuth(cb) { listener = cb; cb(load().user); },
@@ -51,6 +52,17 @@ function localStore() {
     async saveWellness(alumnoId, w) { load(); (mem.wellness[alumnoId] = mem.wellness[alumnoId] || {})[w.fecha] = { ...w }; save(); return w; },
     async saveDatosAlumno(id, d) { const x = load().alumnos.find(y => y.id === id); if (x) Object.assign(x, datosAlumno(d)); save(); },
     async quitarCuenta(id) { const x = load().alumnos.find(y => y.id === id); if (x) { delete x.alumnoUid; delete x.cuentaEmail; } save(); },
+    // Mensajes en modo de prueba: quedan en este dispositivo y se avisan al instante.
+    chatEscuchar(id, cb) { const f = () => cb(((load().chats || {})[id]?.msgs || []).slice()); oyentes.add(f); f(); return () => oyentes.delete(f); },
+    chatListar(cb) { const f = () => cb(Object.entries(load().chats || {}).map(([cid, c]) => ({ id: cid, ...c, msgs: undefined })).sort((a, b) => (b.ult || 0) - (a.ult || 0))); oyentes.add(f); f(); return () => oyentes.delete(f); },
+    chatResumen(id, cb) { const f = () => { const c = (load().chats || {})[id]; cb(c ? { ...c, msgs: undefined } : null); }; oyentes.add(f); f(); return () => oyentes.delete(f); },
+    async chatEnviar(id, de, t) {
+      load(); mem.chats = mem.chats || {}; const c = mem.chats[id] = mem.chats[id] || { msgs: [], sinEnt: 0, sinAl: 0 };
+      const ts = Date.now(); c.msgs.push({ de, t, ts, nombre: mem.user?.name || '' });
+      Object.assign(c, { ult: ts, ultTxt: t.slice(0, 140), ultDe: de }); if (de === 'entrenador') { c.sinAl++; c.sinEnt = 0; } else { c.sinEnt++; c.sinAl = 0; }
+      save(); oyentes.forEach(f => f());
+    },
+    async chatLeido(id, yo) { const c = (load().chats || {})[id]; if (!c) return; const k = yo === 'entrenador' ? 'sinEnt' : 'sinAl'; if (c[k]) { c[k] = 0; save(); oyentes.forEach(f => f()); } },
     async eliminarAlumno(id) {
       load(); mem.alumnos = mem.alumnos.filter(a => a.id !== id);
       if (mem.asignaciones) delete mem.asignaciones[id]; if (mem.wellness) delete mem.wellness[id];
@@ -387,6 +399,30 @@ async function firebaseStore() {
     // El alumno con cuenta completa o corrige sus propios datos (las reglas solo le dejan estos campos).
     saveDatosAlumno: wrap((id, d) => F.updateDoc(F.doc(db, 'alumnos', id), datosAlumno(d))),
     quitarCuenta: wrap(id => F.updateDoc(F.doc(db, 'alumnos', id), { alumnoUid: F.deleteField(), cuentaEmail: F.deleteField() })),
+    // Mensajes entre el alumno y sus entrenadores. Devuelven la función para dejar de escuchar.
+    chatEscuchar(id, cb, err) {
+      const q = F.query(F.collection(db, 'chats', id, 'msgs'), F.orderBy('ts'), F.limitToLast(300));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => d.data({ serverTimestamps: 'estimate' }))), e => { console.error(e); err && err(e); });
+    },
+    chatListar(cb, err) {
+      const q = F.query(F.collection(db, 'chats'), F.where('entrenadores', 'array-contains', me().uid));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
+        .sort((a, b) => (b.ult?.toMillis?.() || 0) - (a.ult?.toMillis?.() || 0))), e => { console.error(e); err && err(e); });
+    },
+    chatResumen(id, cb) {
+      return F.onSnapshot(F.doc(db, 'chats', id), d => cb(d.exists() ? d.data() : null), () => cb(null));
+    },
+    chatEnviar: wrap(async (id, de, t) => {
+      const u = me(), a = (await F.getDoc(F.doc(db, 'alumnos', id))).data() || {}, ref = F.doc(db, 'chats', id), b = F.writeBatch(db);
+      b.set(F.doc(F.collection(db, 'chats', id, 'msgs')), { de, uid: u.uid, nombre: u.displayName || u.email || '', t: t.slice(0, 1000), ts: F.serverTimestamp() });
+      b.set(ref, { entrenadores: a.entrenadores || [], alumnoUid: a.alumnoUid || '', alumnoNombre: a.nombre || '', ult: F.serverTimestamp(), ultTxt: t.slice(0, 140), ultDe: de,
+        ...(de === 'entrenador' ? { sinAl: F.increment(1), sinEnt: 0 } : { sinEnt: F.increment(1), sinAl: 0 }) }, { merge: true });
+      await b.commit();
+    }),
+    chatLeido: async (id, yo) => {
+      const ref = F.doc(db, 'chats', id), d = await F.getDoc(ref), k = yo === 'entrenador' ? 'sinEnt' : 'sinAl';
+      if (d.exists() && d.data()[k]) await F.updateDoc(ref, { [k]: 0 });
+    },
     // Eliminar un alumno: si lo comparte con otro entrenador, solo se va uno de la lista;
     // si es el único, se borran sus sesiones, su wellness, su invitación y se lo saca de los grupos.
     eliminarAlumno: wrap(async id => {
@@ -400,6 +436,10 @@ async function firebaseStore() {
       const gs = await F.getDocs(F.query(F.collection(db, 'grupos'), F.where('entrenador', '==', m.uid), F.where('alumnos', 'array-contains', id)));
       const subs = [];
       for (const sub of ['asignaciones', 'wellness']) (await F.getDocs(F.collection(db, 'alumnos', id, sub))).docs.forEach(x => subs.push(x.ref));
+      try {
+        (await F.getDocs(F.collection(db, 'chats', id, 'msgs'))).docs.forEach(x => subs.push(x.ref));
+        if ((await F.getDoc(F.doc(db, 'chats', id))).exists()) subs.push(F.doc(db, 'chats', id));
+      } catch (e) { /* sin mensajes o sin las reglas de mensajes */ }
       let inv = null;
       if (a.invitacionToken) { const i = await F.getDoc(F.doc(db, 'invitaciones', a.invitacionToken)); if (i.exists()) inv = i.ref; }
       const ops = [...gs.docs.map(g => b => b.update(g.ref, { alumnos: F.arrayRemove(id) })), ...subs.map(r => b => b.delete(r)), ...(inv ? [b => b.delete(inv)] : [])];

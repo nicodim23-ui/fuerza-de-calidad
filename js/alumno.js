@@ -1,6 +1,7 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261215-1653';
+import * as Bib from './biblioteca.js?v=20261215-1659';
+import * as Chat from './chat.js?v=20261215-1659';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -108,6 +109,7 @@ export async function routeAlumno(a, b) {
   if (a === 'wellness') return viewWellness(b || '');
   if (a === 'entrenar' && b) return viewEntrenar(b);
   if (a === 'datos') return viewMisDatos();
+  if (a === 'chat') return Chat.viewChatAlumno();
   return viewAlumnoHome();
 }
 const lunesDe = iso => addDays(iso, -((parseISO(iso).getDay() + 6) % 7));
@@ -197,6 +199,7 @@ export async function viewAlumnoHome() {
     ${ficha && faltanDatos(ficha) ? `<div class="panel awell"><p><b>Completá tus datos.</b> Tu entrenador necesita tu edad, estatura, peso, teléfono y objetivo para armarte las rutinas.</p><a class="btn primary block" href="#/datos">Completar mis datos</a></div>` : ''}
     ${entrenaHoy ? (wHoy ? `<div class="panel awell ok"><p><b>Wellness de hoy ✓</b> Bienestar ${puntajeWellness(wHoy)}/25</p><a class="linkbtn" href="#/wellness">Cambiar</a></div>`
       : `<div class="panel awell"><p><b>Hoy entrenás.</b> Antes de empezar, contá cómo llegás: son 5 preguntas.</p><a class="btn primary block" href="#/wellness">Completar wellness</a></div>`) : ''}
+    <a class="panel achat" href="#/chat"><span class="achi" aria-hidden="true">💬</span><span class="grow"><b>Escribile a tu entrenador</b><span class="sub">¿Te duele algo o no entendés algo de la rutina?</span></span><b class="chb" id="al-chb" hidden></b></a>
     <h2 class="sec">Hoy · ${C.esc(cap(fechaLarga(hoy)))}</h2>
     ${asig.filter(x => x.fecha === hoy).map(sesHtml).join('') || '<div class="panel"><p>Hoy no tenés rutina. ¡A descansar!</p></div>'}
     ${semana(lunes, 'Esta semana', true)}
@@ -205,6 +208,8 @@ export async function viewAlumnoHome() {
     <a class="btn block" href="#/datos">Mis datos</a>
     <button class="btn ghost block" type="button" id="al-salir">Cerrar sesión</button>`;
   salir();
+  // Aviso de mensajes nuevos del entrenador (se deja de escuchar al salir de esta pantalla).
+  let parar = null; parar = C.store.chatResumen?.(user.alumnoId, c => { const b = C.$('#al-chb'); if (!b) { parar && parar(); return; } const n = c?.sinAl || 0; b.hidden = !n; b.textContent = n; });
   C.view.onclick = ev => {
     if (!C.view.querySelector('#al-salir')) { C.view.onclick = null; return; }
     const v = ev.target.closest('[data-vid]');

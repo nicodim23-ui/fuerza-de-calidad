@@ -72,6 +72,22 @@ service cloud.firestore {
       }
     }
 
+    // Mensajes entre el alumno y sus entrenadores: los leen y escriben el alumno con cuenta y sus entrenadores.
+    // El resumen guarda una copia de "entrenadores" para que cada entrenador encuentre sus chats.
+    match /chats/{id} {
+      function al() { return get(/databases/$(database)/documents/alumnos/$(id)).data; }
+      function miembro() { return request.auth != null && (request.auth.uid in al().entrenadores || request.auth.uid == al().get('alumnoUid', '')); }
+      allow get: if miembro();
+      allow list: if request.auth != null && request.auth.uid in resource.data.entrenadores;
+      allow create, update: if miembro();
+      allow delete: if request.auth != null && request.auth.uid in al().entrenadores;
+      match /msgs/{m} {
+        allow read: if miembro();
+        allow create: if miembro() && request.resource.data.uid == request.auth.uid;
+        allow delete: if request.auth != null && request.auth.uid in al().entrenadores;
+      }
+    }
+
     // Invitaciones para que el alumno cree su cuenta. El id del documento es el código del link:
     // se puede leer sabiendo el código (aun sin cuenta), pero no se pueden listar.
     match /invitaciones/{token} {
