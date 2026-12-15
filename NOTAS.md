@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 14-12-2026 (calendario con vista Día, grupos y equipos)
+> Última actualización: 14-12-2026 (panel del entrenador en Inicio)
 
 ## 1. Qué es
 
@@ -192,6 +192,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Lado del alumno: en "Mis rutinas" ve hoy, esta semana y la que viene. "Comenzar rutina" abre el modo entrenamiento: cada ejercicio con sus series (lo indicado y casilleros de kg y reps); tocando ✓ la serie queda hecha (si no escribió nada, toma lo indicado) y arranca la pausa. Se guarda solo en `registro` de la asignación (por id del ejercicio: kg, reps, ok). Al terminar carga duración, esfuerzo 1 a 10 y comentario (`reporte`: duracion, rpe, carga = duración × esfuerzo, comentario) y la sesión pasa a "hecha". Puede entrenar cualquier sesión de la semana y avisar "No pude entrenar". |
 | 14-12-2026 | Wellness: los días que tiene rutina, antes de comenzar, el alumno responde 5 preguntas del 1 al 5 (sueño, energía, cansancio, dolor muscular, estrés) y un comentario opcional. Se guarda en `alumnos/{id}/wellness/{fecha}` con un puntaje de bienestar de 5 a 25 (más alto es mejor). |
 | 14-12-2026 | El entrenador ve en la vista Día del calendario el reporte de cada sesión, lo que hizo en cada ejercicio ("Hizo: 20 kg×10 · …", también en el historial), el wellness del día (los valores malos en rojo) y la carga real de la semana junto a la planificada. |
+| 14-12-2026 | El Inicio del entrenador es un panel con todos sus alumnos (`js/panel.js`): arriba, cuántos están entrenando ahora, no pudieron, empezaron y no terminaron, tienen pendiente, ya hicieron o no tienen rutina hoy (tocando uno se filtra). Cada alumno es una tarjeta con su estado de hoy (series hechas mientras entrena; minutos, esfuerzo, carga y comentario si terminó; motivo si no pudo), la semana en puntos de colores, el bienestar de hoy con lo que dio mal, y avisos de lesión, sin cuenta o sesiones pasadas sin marcar. Al costado, los últimos reportes de los 7 días. Se toma "entrenando ahora" si arrancó hace menos de 3 horas. La pantalla se actualiza sola cada 2 minutos. Tocar un alumno abre su calendario. Solo lee datos: no cambia las reglas. |
 
 ## 11. Estado de la app
 
@@ -213,7 +214,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Asignar rutinas por día (calendario, con repetición semanal) | Hecha |
 | Panel de calendario por alumno: semana/mes, sesiones por día, crear, editar, copiar y quitar (14-12-2026) | Hecha |
 | Calendario: vista Día con historial y resumen, editor por serie, filtro por estado, deshacer/rehacer, grupos y equipos (`js/calendario.js`) | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola para que funcionen los grupos |
-| Rutinas de hoy en Inicio | Hecha |
+| Rutinas de hoy en Inicio | Reemplazada por el panel del entrenador |
+| Panel del entrenador en Inicio: resumen de todos los alumnos (hoy, semana, bienestar y últimos reportes) | Hecha (14-12-2026) |
 | Lado del alumno: ver sus rutinas (hoy y próximos 7 días) | Hecha (14-12-2026) |
 | Lado del alumno: modo entrenamiento con kg y reps por serie, reporte y wellness | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 
@@ -222,6 +224,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 - `css/app.css`: colores y estilos.
 - `js/app.js`: las pantallas (ingreso, inicio, alumnos, perfil) y las rutas.
 - `js/calendario.js`: el calendario de alumnos, grupos y equipos (día, semana y mes).
+- `js/panel.js`: el Inicio del entrenador, con el resumen de todos los alumnos.
 - `js/alumno.js`: el lado del alumno (invitación para crear la cuenta y su pantalla de rutinas).
 - `js/biblioteca.js`: todas las pantallas de la biblioteca.
 - `js/store.js`: guardado de datos (modo de prueba o Firebase).

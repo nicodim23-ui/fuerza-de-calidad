@@ -1,7 +1,8 @@
-import { createStore, uid } from './store.js?v=20261214-2052';
-import * as Bib from './biblioteca.js?v=20261214-2052';
-import * as Cal from './calendario.js?v=20261214-2052';
-import * as Al from './alumno.js?v=20261214-2052';
+import { createStore, uid } from './store.js?v=20261214-2105';
+import * as Bib from './biblioteca.js?v=20261214-2105';
+import * as Cal from './calendario.js?v=20261214-2105';
+import * as Al from './alumno.js?v=20261214-2105';
+import * as Panel from './panel.js?v=20261214-2105';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -95,35 +96,8 @@ function viewLogin(mode = 'ingresar') {
 }
 
 /* ---------- Inicio ---------- */
-async function viewInicio() {
-  setNav('inicio'); view.className = 'view';
-  view.innerHTML = head(`Hola, ${user.name.split(' ')[0]}`, 'Inicio') + `<p class="hint">Cargando…</p>`;
-  const alumnos = await store.listAlumnos();
-  const conLesion = alumnos.filter(a => (a.lesiones || []).some(l => !l.alta)).length;
-  const hoy = hoyISO();
-  let deHoy = null;
-  try {
-    const listas = await Promise.all(alumnos.map(a => store.listAsignaciones(a.id)));
-    deHoy = alumnos.flatMap((a, i) => listas[i].filter(x => x.fecha === hoy).map(x => ({ alumno: a, asig: x })));
-  } catch (e) { console.error(e); }
-  const hoyHtml = deHoy === null ? `<p class="hint">No se pudieron cargar las rutinas de hoy.</p>`
-    : deHoy.length ? `<ul class="list">${deHoy.map(({ alumno, asig }) => `<li><a class="row" href="#/calendario/${esc(alumno.id)}">
-        <span class="avatar">${esc(initials(alumno.nombre))}</span>
-        <span class="grow"><span class="name">${esc(alumno.nombre)}</span><br><span class="sub">${esc(asig.rutina?.nombre || 'Rutina')}</span></span>
-        ${estadoPill(asig.estado)}</a></li>`).join('')}</ul>`
-    : `<p class="hint">No hay rutinas asignadas para hoy.</p>`;
-  view.innerHTML = head(`Hola, ${user.name.split(' ')[0]}`, 'Inicio') + demoNotice() + `
-    <div class="stats">
-      <div class="stat"><b>${alumnos.length}</b><span>${alumnos.length === 1 ? 'alumno' : 'alumnos'}</span></div>
-      <div class="stat"><b>${conLesion}</b><span>con lesión sin alta</span></div>
-    </div>
-    <section class="panel">
-      <h2>Rutinas de hoy</h2>
-      ${hoyHtml}
-      <a class="btn block" href="#/calendario">Ir al calendario</a>
-    </section>
-    <a class="btn primary block" href="#/alumnos/nuevo">Agregar alumno</a>`;
-}
+// El Inicio del entrenador es el panel con el resumen de todos los alumnos (js/panel.js).
+const viewInicio = () => Panel.viewPanel();
 
 /* ---------- Alumnos ---------- */
 async function viewAlumnos() {
@@ -475,6 +449,7 @@ async function route() {
     companeros, getUser: () => user });
   Cal.initCalendario({ store, view, $, esc, head, toast, busy, setNav, demoNotice, uid });
   Al.initAlumno({ store, view, nav, $, esc, head, toast, busy, demoNotice, hoyISO, getUser: () => user });
+  Panel.initPanel({ store, view, $, esc, head, setNav, demoNotice, hoyISO, getUser: () => user });
   window.addEventListener('hashchange', route);
   store.onAuth(u => { user = u; route(); });
 })();
