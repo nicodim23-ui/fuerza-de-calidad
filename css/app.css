@@ -807,3 +807,11 @@ h3.sec { font-size: .85rem; color: var(--dim); letter-spacing: .08em; margin-top
 .adapt li .grow { flex: 1; min-width: 120px; }
 .adaptsel { display: flex; flex-direction: column; gap: 4px; }
 .adapt.hint { border-color: var(--line); }
+
+/* Carpetas de equipos en el Inicio (panel) */
+#p-list { display: flex; flex-direction: column; gap: 10px; }
+.pcarp > .pgrid { padding: 0 10px 10px; }
+.pcres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pcchip { font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.pcchip.ok b { color: var(--ok); } .pcchip.bad b { color: var(--bad); } .pcchip.warn b { color: var(--warn); }
+.pcchip.gold b { color: var(--gold); } .pcchip.live b { color: var(--accent); }

@@ -1,6 +1,6 @@
 // Panel del entrenador (Inicio): cómo está cada alumno hoy y en la semana, de un vistazo.
 // Lee las sesiones (asignaciones) y el wellness de cada alumno; no guarda nada.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261215-1624';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261215-1631';
 
 let C;
 export function initPanel(ctx) { C = ctx; }
@@ -146,12 +146,14 @@ function novedades(datos, hoy) {
 }
 
 let filtro = '', busqueda = '', refresco = null;
+// Los integrantes de cada equipo van plegados en su carpeta (como en Alumnos), así se ven los alumnos sueltos.
+const carpetasAbiertas = new Set();
 export async function viewPanel() {
   C.setNav('inicio'); C.view.className = 'view wide';
   const user = C.getUser(), hoy = C.hoyISO();
   const titulo = C.head(`Hola, ${primer(user.name)}`, cap(`${DIAS[parseISO(hoy).getDay()]} ${parseISO(hoy).getDate()} de ${MESES[parseISO(hoy).getMonth()]}`));
   C.view.innerHTML = titulo + `<p class="hint">Cargando cómo vienen tus alumnos…</p>`;
-  const alumnos = await C.store.listAlumnos();
+  const [alumnos, grupos] = await Promise.all([C.store.listAlumnos(), C.store.listLib('grupos').catch(() => [])]);
   if (!alumnos.length) {
     C.view.innerHTML = titulo + C.demoNotice() + `<div class="empty"><p>Todavía no cargaste alumnos. Cuando tengas, acá vas a ver cómo viene cada uno.</p></div>
       <a class="btn primary block" href="#/alumnos/nuevo">Agregar alumno</a>`;
@@ -162,6 +164,17 @@ export async function viewPanel() {
     .sort((p, q) => ORDEN.indexOf(p.estado) - ORDEN.indexOf(q.estado) || (p.a.nombre || '').localeCompare(q.a.nombre || '', 'es'));
   const cuenta = k => res.filter(r => r.estado === k).length;
   const sinMarcar = res.filter(r => r.sinMarcar).length;
+  const equipos = grupos.filter(g => g.tipo === 'equipo' && (g.alumnos || []).length).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+  const enEquipo = new Map(); equipos.forEach(g => (g.alumnos || []).forEach(id => { if (!enEquipo.has(id)) enEquipo.set(id, g.id); }));
+  const sueltos = res.filter(r => !enEquipo.has(r.a.id));
+  const carpetas = equipos.map(g => {
+    const ls = res.filter(r => enEquipo.get(r.a.id) === g.id); if (!ls.length) return '';
+    const resumen = ORDEN.map(k => [k, ls.filter(r => r.estado === k).length]).filter(([, n]) => n)
+      .map(([k, n]) => `<span class="pcchip ${EST[k].c}"><b>${n}</b> ${EST[k].f.toLowerCase()}</span>`).join('');
+    return `<details class="carpeta pcarp" data-carpeta="${C.esc(g.id)}" ${carpetasAbiertas.has(g.id) ? 'open' : ''}>
+      <summary><span class="ico" aria-hidden="true">📁</span><span class="grow"><b>${C.esc(g.nombre)}</b><span class="sub">${ls.length} ${ls.length === 1 ? 'integrante' : 'integrantes'}</span><span class="pcres">${resumen}</span></span></summary>
+      <ul class="pgrid">${ls.map(r => tarjeta(r, hoy)).join('')}</ul></details>`;
+  }).join('');
   if (filtro && !cuenta(filtro)) filtro = '';
 
   C.view.innerHTML = titulo + C.demoNotice() + `
@@ -174,7 +187,7 @@ export async function viewPanel() {
       <section class="pmain">
         <div class="phead"><h2>Tus alumnos hoy</h2>
           <input id="p-buscar" type="search" placeholder="Buscar alumno" aria-label="Buscar alumno" value="${C.esc(busqueda)}"></div>
-        <ul class="pgrid" id="p-list">${res.map(r => tarjeta(r, hoy)).join('')}</ul>
+        <div id="p-list"><ul class="pgrid">${sueltos.map(r => tarjeta(r, hoy)).join('')}</ul>${carpetas}</div>
         <p class="hint" id="p-vacio" hidden>No hay alumnos que coincidan.</p>
         <p class="hint pley">${[['ok', 'hecha'], ['bad', 'no pudo'], ['gold', 'pendiente'], ['miss', 'pasó sin marcar'], ['', 'sin rutina']].map(([c, t]) => `<span><span class="pdot ${c}"><i></i></span> ${t}</span>`).join('')}</p>
       </section>
@@ -186,12 +199,21 @@ export async function viewPanel() {
   const aplicar = () => {
     busqueda = C.$('#p-buscar').value || ''; const q = busqueda.trim().toLowerCase();
     let vis = 0;
-    C.view.querySelectorAll('#p-list > li').forEach(li => { li.hidden = (filtro && li.dataset.est !== filtro) || !li.dataset.nom.includes(q); if (!li.hidden) vis++; });
+    C.view.querySelectorAll('#p-list .pgrid > li').forEach(li => { li.hidden = (filtro && li.dataset.est !== filtro) || !li.dataset.nom.includes(q); if (!li.hidden) vis++; });
+    // Con búsqueda o filtro, las carpetas se abren si tienen a alguien y se esconden si no.
+    C.view.querySelectorAll('#p-list details.carpeta').forEach(dt => {
+      const hay = [...dt.querySelectorAll('.pgrid > li')].some(li => !li.hidden), activo = !!(q || filtro);
+      dt.hidden = activo && !hay; dt.open = activo ? hay : carpetasAbiertas.has(dt.dataset.carpeta);
+    });
     C.view.querySelectorAll('.pf').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filtro)));
     C.$('#p-vacio').hidden = vis > 0;
   };
   C.view.querySelectorAll('.pf').forEach(b => b.onclick = () => { filtro = filtro === b.dataset.f ? '' : b.dataset.f; aplicar(); });
   C.$('#p-buscar').oninput = aplicar;
+  C.view.querySelectorAll('#p-list details.carpeta > summary').forEach(sm => sm.onclick = ev => {
+    ev.preventDefault(); const dt = sm.parentElement, id = dt.dataset.carpeta;
+    dt.open = !dt.open; if (!(busqueda.trim() || filtro)) dt.open ? carpetasAbiertas.add(id) : carpetasAbiertas.delete(id);
+  });
   C.$('#p-act').onclick = () => viewPanel();
   aplicar();
 

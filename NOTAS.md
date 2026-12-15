@@ -188,7 +188,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Una cuenta de entrenador no puede aceptar una invitación: el alumno tiene que usar otro mail. Las cuentas de alumno no entran al directorio de mails, así nadie las suma como entrenador. |
 | 14-12-2026 | Primera pantalla del alumno ("Mis rutinas"): la sesión de hoy con sus bloques y ejercicios (tocar la miniatura abre el video) y los próximos 7 días. Sin barra de secciones. El reporte y el wellness siguen pendientes. |
 | 15-12-2026 | Se puede eliminar un alumno desde su ficha (pestaña Datos) o eligiendo varios en la lista. Si es solo tuyo se borran su ficha, sus sesiones, su wellness y su invitación, todo junto (si algo falla no se borra nada). Si lo compartís, solo dejás de verlo vos. |
-| 15-12-2026 | En la lista de Alumnos, los integrantes de cada equipo quedan plegados en una carpeta con el nombre del equipo; los alumnos sin equipo quedan a la vista. El buscador abre las carpetas donde encuentra. |
+| 15-12-2026 | En la lista de Alumnos, los integrantes de cada equipo quedan plegados en una carpeta con el nombre del equipo; los alumnos sin equipo quedan a la vista. El buscador abre las carpetas donde encuentra. Lo mismo en el Inicio (panel): cada equipo es una carpeta plegada con el resumen de cómo vienen hoy (hicieron, pendientes, etc.); con búsqueda o filtro se abren solas. |
 | 15-12-2026 | Sesiones adaptadas: si a una integrante de un grupo o equipo se le cambia su copia desde su calendario (o en planilla), queda marcada `adaptada` y los cambios que se hagan después desde el grupo no la pisan. En el grupo, la vista Día muestra quiénes la tienen adaptada ("Ver la suya", "Volver a la del equipo") y un menú "Adaptar para una integrante". Pensado para rehabilitaciones o cargas distintas. |
 | 15-12-2026 | El Club Unión (hockey) usa la app para el gimnasio de Plantel Superior + Sub 19: equipo "Unión · Plantel Superior + Sub 19" en la cuenta de Fer, 51 alumnas con `deporte` Hockey, `club` y `clubId` (el id de la jugadora en la app del club, que muestra a cada una su link de invitación). |
 | 14-12-2026 | Los archivos se cargan con un número de versión (`?v=`) para que los navegadores no muestren una versión vieja guardada. Antes de cada subida se corre `./version.sh`. Abajo de todo, en chiquito, se ve qué actualización está cargada ("Actualización del 14/12/2026 a las 20:27"). |
@@ -226,7 +226,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Lado del alumno: ver sus rutinas (hoy y próximos 7 días) | Hecha (14-12-2026) |
 | Lado del alumno: modo entrenamiento con kg y reps por serie, reporte y wellness | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 | Eliminar alumnos (ficha y varios desde la lista) | Hecha (15-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola: hasta entonces, eliminar da "No tenés permiso" y no borra nada |
-| Carpetas por equipo en la lista de Alumnos | Hecha (15-12-2026) |
+| Carpetas por equipo en la lista de Alumnos y en el Inicio | Hecha (15-12-2026) |
 | Sesiones adaptadas para una integrante de un grupo o equipo | Hecha (15-12-2026) |
 
 **Archivos**
