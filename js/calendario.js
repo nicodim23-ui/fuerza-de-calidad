@@ -2,8 +2,8 @@
 // Las sesiones son asignaciones guardadas dentro de cada alumno (alumnos/{id}/asignaciones).
 // En un grupo o equipo cada integrante recibe su copia, con los campos "grupo" y "lote":
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
-import { WELLNESS, puntajeWellness } from './alumno.js?v=20261214-2105';
-import * as Bib from './biblioteca.js?v=20261214-2105';
+import { WELLNESS, puntajeWellness } from './alumno.js?v=20261214-2107';
+import * as Bib from './biblioteca.js?v=20261214-2107';
 
 let C;
 let rutinaPre = null;

@@ -759,9 +759,8 @@ button.dn:hover { color: var(--accent); }
 .pnov a { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; text-decoration: none; font-size: .9rem; }
 .pnov .pdot { padding-top: 4px; }
 .pnov .grow { flex: 1; min-width: 0; }
-@media (min-width: 700px) { .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 700px) { .pgrid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); } }
 @media (min-width: 1100px) {
-  .playout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .playout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 26vw, 360px); align-items: start; }
   .pside { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
 }
-@media (min-width: 1500px) { .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
