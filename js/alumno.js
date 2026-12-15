@@ -1,6 +1,6 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261215-1649';
+import * as Bib from './biblioteca.js?v=20261215-1651';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -118,12 +118,14 @@ const clave = (e, bi, ei) => e.id || `${bi}-${ei}`;
 
 // Wellness: cinco preguntas del 1 al 5, siempre 5 = lo mejor (ej.: sin dolor = 5).
 // "i" es el ícono de la pregunta y "c" las caritas de cada valor, del 1 al 5.
+// Todas las preguntas con la misma escala: Muy mal, Mal, Bien, Muy bien, Excelente (5 = lo mejor).
+const ESCALA = ['Muy mal', 'Mal', 'Bien', 'Muy bien', 'Excelente'], CARAS = ['😫', '😕', '🙂', '😄', '🤩'];
 export const WELLNESS = [
-  { k: 'sueno', i: '😴', q: '¿Cómo dormiste anoche?', o: ['Muy mal', 'Mal', 'Más o menos', 'Bien', '¡Re bien!'], c: ['😫', '😕', '😐', '🙂', '😄'] },
-  { k: 'energia', i: '⚡', q: '¿Cómo están tus pilas hoy?', o: ['Sin pilas', 'Pocas pilas', 'Normal', 'Con pilas', '¡A full!'], c: ['🪫', '😮‍💨', '😐', '⚡', '🚀'] },
-  { k: 'cansancio', i: '🔋', q: '¿Qué tan fresco/a te sentís?', o: ['Muerto/a', 'Cansado/a', 'Normal', 'Bien', '¡Re fresco/a!'], c: ['🥵', '😩', '😐', '🙂', '😎'] },
-  { k: 'dolor', i: '💪', q: '¿Te duele el cuerpo por entrenar?', o: ['Me duele mucho', 'Bastante', 'Un poco', 'Casi nada', 'Nada'], c: ['🤕', '😣', '😐', '🙂', '💪'] },
-  { k: 'estres', i: '🧘', q: '¿Cómo está tu cabeza hoy?', o: ['Muy estresado/a', 'Estresado/a', 'Normal', 'Tranqui', 'Re tranqui'], c: ['🤯', '😟', '😐', '🙂', '😌'] }
+  { k: 'sueno', i: '😴', q: '¿Cómo dormiste anoche?', o: ESCALA, c: CARAS },
+  { k: 'energia', i: '⚡', q: '¿Cómo están tus pilas hoy?', o: ESCALA, c: CARAS },
+  { k: 'cansancio', i: '🔋', q: '¿Qué tan descansado/a te sentís?', o: ESCALA, c: CARAS },
+  { k: 'dolor', i: '💪', q: '¿Cómo está tu cuerpo (dolor muscular)?', o: ESCALA, c: CARAS },
+  { k: 'estres', i: '🧘', q: '¿Cómo está tu cabeza (estrés)?', o: ESCALA, c: CARAS }
 ];
 // Carita del total (5 a 25) para el resumen.
 export const caraTotal = t => t >= 21 ? '🤩' : t >= 17 ? '🙂' : t >= 13 ? '😐' : t >= 9 ? '😕' : '😫';
