@@ -1,8 +1,8 @@
-import { createStore, uid } from './store.js?v=20261215-1651';
-import * as Bib from './biblioteca.js?v=20261215-1651';
-import * as Cal from './calendario.js?v=20261215-1651';
-import * as Al from './alumno.js?v=20261215-1651';
-import * as Panel from './panel.js?v=20261215-1651';
+import { createStore, uid } from './store.js?v=20261215-1653';
+import * as Bib from './biblioteca.js?v=20261215-1653';
+import * as Cal from './calendario.js?v=20261215-1653';
+import * as Al from './alumno.js?v=20261215-1653';
+import * as Panel from './panel.js?v=20261215-1653';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');

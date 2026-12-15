@@ -1,6 +1,6 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261215-1651';
+import * as Bib from './biblioteca.js?v=20261215-1653';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -121,11 +121,12 @@ const clave = (e, bi, ei) => e.id || `${bi}-${ei}`;
 // Todas las preguntas con la misma escala: Muy mal, Mal, Bien, Muy bien, Excelente (5 = lo mejor).
 const ESCALA = ['Muy mal', 'Mal', 'Bien', 'Muy bien', 'Excelente'], CARAS = ['😫', '😕', '🙂', '😄', '🤩'];
 export const WELLNESS = [
-  { k: 'sueno', i: '😴', q: '¿Cómo dormiste anoche?', o: ESCALA, c: CARAS },
-  { k: 'energia', i: '⚡', q: '¿Cómo están tus pilas hoy?', o: ESCALA, c: CARAS },
-  { k: 'cansancio', i: '🔋', q: '¿Qué tan descansado/a te sentís?', o: ESCALA, c: CARAS },
-  { k: 'dolor', i: '💪', q: '¿Cómo está tu cuerpo (dolor muscular)?', o: ESCALA, c: CARAS },
-  { k: 'estres', i: '🧘', q: '¿Cómo está tu cabeza (estrés)?', o: ESCALA, c: CARAS }
+  // "estres" guarda desde el 15-12-2026 el ánimo (mismo sentido: 5 = lo mejor); se deja la clave para no perder lo cargado.
+  { k: 'sueno', i: '😴', q: '¿Cómo dormiste?', o: ESCALA, c: CARAS },
+  { k: 'energia', i: '⚡', q: '¿Cómo te sentís de energía?', o: ESCALA, c: CARAS },
+  { k: 'cansancio', i: '🔄', q: '¿Cómo te recuperaste del último entrenamiento?', o: ESCALA, c: CARAS },
+  { k: 'dolor', i: '💪', q: '¿Cómo están tus músculos?', o: ESCALA, c: CARAS },
+  { k: 'estres', i: '😊', q: '¿Cómo está tu ánimo?', o: ESCALA, c: CARAS }
 ];
 // Carita del total (5 a 25) para el resumen.
 export const caraTotal = t => t >= 21 ? '🤩' : t >= 17 ? '🙂' : t >= 13 ? '😐' : t >= 9 ? '😕' : '😫';
