@@ -815,3 +815,34 @@ h3.sec { font-size: .85rem; color: var(--dim); letter-spacing: .08em; margin-top
 .pcchip { font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 .pcchip.ok b { color: var(--ok); } .pcchip.bad b { color: var(--bad); } .pcchip.warn b { color: var(--warn); }
 .pcchip.gold b { color: var(--gold); } .pcchip.live b { color: var(--accent); }
+
+/* Wellness paso a paso: una pregunta por pantalla, caritas grandes y colores de rojo (mal) a verde (bien) */
+.wprog { display: flex; justify-content: center; gap: 8px; }
+.wdot { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); background: #191B21; font-size: 1.2rem; display: grid; place-items: center; cursor: pointer; padding: 0; filter: grayscale(.5); opacity: .7; }
+.wdot.cur { border-color: var(--accent); filter: none; opacity: 1; transform: scale(1.1); }
+.wdot.v1, .wdot.v2, .wdot.v3, .wdot.v4, .wdot.v5 { filter: none; opacity: 1; }
+.wdot.v1 { border-color: #E0605A; } .wdot.v2 { border-color: #E68A3E; } .wdot.v3 { border-color: var(--warn); } .wdot.v4 { border-color: #8CC46B; } .wdot.v5 { border-color: var(--ok); }
+.wpaso { text-align: center; color: var(--dim); font-size: .85rem; margin: 0; }
+.wcard { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.wcard legend { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font: 700 1.35rem/1.25 var(--display); width: 100%; padding: 0; margin-bottom: 14px; }
+.wbig { font-size: 3rem; line-height: 1; }
+.wlist { display: flex; flex-direction: column; gap: 10px; }
+.wbtn { position: relative; }
+.wbtn input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.wbtn span { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; border-radius: 16px; border: 2px solid var(--line); background: #191B21; transition: transform .15s, background .15s, border-color .15s; }
+.wbtn i { font-style: normal; font-size: 2.2rem; line-height: 1; }
+.wbtn b { font-size: 1.1rem; font-weight: 600; }
+.wbtn.v1 span { border-left: 8px solid #E0605A; } .wbtn.v2 span { border-left: 8px solid #E68A3E; } .wbtn.v3 span { border-left: 8px solid var(--warn); }
+.wbtn.v4 span { border-left: 8px solid #8CC46B; } .wbtn.v5 span { border-left: 8px solid var(--ok); }
+.wbtn input:checked + span, .wbtn.elegida span { background: var(--surface-2); border-color: var(--accent); transform: scale(1.02); }
+.wbtn input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wnav { justify-content: space-between; }
+.wtot { flex-direction: row; align-items: center; gap: 14px; }
+.wtot b { display: block; font: 700 1.8rem var(--display); }
+.wres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wresb { appearance: none; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.wresb i { font-style: normal; font-size: 1.8rem; }
+.wresb .grow { flex: 1; display: flex; flex-direction: column; }
+.wresb small { color: var(--dim); font-size: .8rem; }
+.wresb.v1 { border-left: 6px solid #E0605A; } .wresb.v2 { border-left: 6px solid #E68A3E; } .wresb.v3 { border-left: 6px solid var(--warn); }
+.wresb.v4 { border-left: 6px solid #8CC46B; } .wresb.v5 { border-left: 6px solid var(--ok); }
