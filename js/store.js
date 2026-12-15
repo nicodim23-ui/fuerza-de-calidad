@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig } from './firebase-config.js?v=20261215-1659';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261215-1703';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -62,6 +62,8 @@ function localStore() {
       Object.assign(c, { ult: ts, ultTxt: t.slice(0, 140), ultDe: de }); if (de === 'entrenador') { c.sinAl++; c.sinEnt = 0; } else { c.sinEnt++; c.sinAl = 0; }
       save(); oyentes.forEach(f => f());
     },
+    async avisosActivar() { return 'sinclave'; },
+    avisosClave: () => false,
     async chatLeido(id, yo) { const c = (load().chats || {})[id]; if (!c) return; const k = yo === 'entrenador' ? 'sinEnt' : 'sinAl'; if (c[k]) { c[k] = 0; save(); oyentes.forEach(f => f()); } },
     async eliminarAlumno(id) {
       load(); mem.alumnos = mem.alumnos.filter(a => a.id !== id);
@@ -416,9 +418,22 @@ async function firebaseStore() {
       const u = me(), a = (await F.getDoc(F.doc(db, 'alumnos', id))).data() || {}, ref = F.doc(db, 'chats', id), b = F.writeBatch(db);
       b.set(F.doc(F.collection(db, 'chats', id, 'msgs')), { de, uid: u.uid, nombre: u.displayName || u.email || '', t: t.slice(0, 1000), ts: F.serverTimestamp() });
       b.set(ref, { entrenadores: a.entrenadores || [], alumnoUid: a.alumnoUid || '', alumnoNombre: a.nombre || '', ult: F.serverTimestamp(), ultTxt: t.slice(0, 140), ultDe: de,
-        ...(de === 'entrenador' ? { sinAl: F.increment(1), sinEnt: 0 } : { sinEnt: F.increment(1), sinAl: 0 }) }, { merge: true });
+        // pendAl / pendEnt: le avisan al servidor (GitHub Actions) que mande la notificación al celular.
+        ...(de === 'entrenador' ? { sinAl: F.increment(1), sinEnt: 0, pendAl: true } : { sinEnt: F.increment(1), sinAl: 0, pendEnt: true }) }, { merge: true });
       await b.commit();
     }),
+    // Avisos al celular: guarda el token de este dispositivo en avisos/{uid}. Devuelve 'ok' o 'sinclave'.
+    avisosActivar: wrap(async () => {
+      if (!vapidKey) return 'sinclave';
+      const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+      const M = await import(base + 'firebase-messaging.js');
+      const tok = await M.getToken(M.getMessaging(app), { vapidKey, serviceWorkerRegistration: reg });
+      if (!tok) throw new Error('No se pudo activar en este dispositivo.');
+      await F.setDoc(F.doc(db, 'avisos', me().uid), { tokens: F.arrayUnion(tok), upd: new Date().toISOString() }, { merge: true });
+      try { localStorage.setItem('fdc-aviso', tok); } catch (e) { /* sin almacenamiento */ }
+      return 'ok';
+    }),
+    avisosClave: () => !!vapidKey,
     chatLeido: async (id, yo) => {
       const ref = F.doc(db, 'chats', id), d = await F.getDoc(ref), k = yo === 'entrenador' ? 'sinEnt' : 'sinAl';
       if (d.exists() && d.data()[k]) await F.updateDoc(ref, { [k]: 0 });

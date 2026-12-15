@@ -34,6 +34,31 @@ function msgsHtml(ms, yo) {
   });
   return h;
 }
+// Botón para recibir avisos cuando llega un mensaje (con la app cerrada, si está la clave de notificaciones).
+function avisosHtml(quien) {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return '';
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  if (ios) return `<p class="hint">🔔 Para que te lleguen los avisos en el iPhone, agregá la app a la pantalla de inicio (Safari → Compartir → «Agregar a inicio») y abrila desde ahí.</p>`;
+  if (Notification.permission === 'denied') return `<p class="hint">Bloqueaste las notificaciones de esta app: habilitalas en los ajustes del navegador para recibir avisos.</p>`;
+  let tok = ''; try { tok = localStorage.getItem('fdc-aviso') || ''; } catch (e) { /* nada */ }
+  if (Notification.permission === 'granted' && (tok || !C.store.avisosClave?.())) return `<p class="hint">🔔 Los avisos de mensajes están activados en este dispositivo.</p>`;
+  return `<div class="rowbtns"><button class="btn small" type="button" id="ch-avisos">🔔 Avisarme cuando ${quien === 'alumno' ? 'mi entrenador me responde' : 'me escriben'}</button></div><p class="error" id="ch-av-err" hidden></p>`;
+}
+function conectarAvisos(redibujar) {
+  const b = C.$('#ch-avisos'); if (!b) return;
+  b.onclick = () => C.busy(b, async () => {
+    const p = await Notification.requestPermission(); if (p !== 'granted') return redibujar();
+    try { await navigator.serviceWorker.register('sw.js'); await C.store.avisosActivar(); redibujar(); }
+    catch (e) { const er = C.$('#ch-av-err'); er.textContent = e.message || 'No se pudo activar. Probá de nuevo.'; er.hidden = false; }
+  });
+}
+// Con la app abierta pero en segundo plano, la notificación sale al instante (la del servidor puede tardar unos minutos).
+function notiLocal(titulo, texto, url) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
+    navigator.serviceWorker?.getRegistration().then(r => r && r.showNotification(titulo, { body: texto, icon: 'img/icon-192.png', badge: 'img/icon-192.png', tag: 'chat', renotify: true, data: { url } }));
+  } catch (e) { /* sin notificaciones */ }
+}
 const bajar = () => { const b = C.$('.chmsgs'); if (b) b.scrollTop = b.scrollHeight; };
 
 // Hilo de mensajes: lo usan el entrenador (con un alumno) y el alumno (con sus entrenadores).
@@ -74,13 +99,17 @@ export async function viewMensajes(alumnoId = '') {
       <header class="head"><span class="avatar big">${C.esc(C.initials(al.nombre))}</span><div class="grow"><h1>${C.esc(al.nombre)}</h1>
         <p class="hint">${al.alumnoUid ? 'Te lee desde su cuenta.' : 'Todavía no creó su cuenta: va a ver los mensajes cuando entre.'}</p></div></header>
       <div class="rowbtns"><a class="btn small" href="#/alumno/${C.esc(al.id)}">Ficha</a><a class="btn small" href="#/calendario/${C.esc(encodeURIComponent(al.id))}">Calendario</a></div>
+      <div id="ch-av">${avisosHtml('entrenador')}</div>
       <section class="chthread" id="ch-hilo"></section>`;
+    const av = () => { const x = C.$('#ch-av'); if (x) { x.innerHTML = avisosHtml('entrenador'); conectarAvisos(av); } }; conectarAvisos(av);
     hilo(al.id, 'entrenador', false);
     return;
   }
   C.view.innerHTML = C.head('Mensajes') + C.demoNotice() + `<p class="hint">Tus alumnos te escriben si les duele algo o no entienden algo de la rutina. Lo nuevo aparece arriba, con el número de mensajes sin leer.</p>
+    <div id="ch-av">${avisosHtml('entrenador')}</div>
     <div class="field"><label for="ch-nuevo">Escribirle a un alumno</label><select id="ch-nuevo"><option value="">Elegí a quién</option>${alumnos.map(a => `<option value="${C.esc(a.id)}">${C.esc(a.nombre)}</option>`).join('')}</select></div>
     <ul class="list" id="ch-lista"><li class="hint">Cargando…</li></ul>`;
+  const av = () => { const x = C.$('#ch-av'); if (x) { x.innerHTML = avisosHtml('entrenador'); conectarAvisos(av); } }; conectarAvisos(av);
   C.$('#ch-nuevo').onchange = e => { if (e.target.value) location.hash = `#/mensajes/${encodeURIComponent(e.target.value)}`; };
   quitarLista = C.store.chatListar(chats => {
     const ul = C.$('#ch-lista'); if (!ul) return;
@@ -100,17 +129,35 @@ export function viewChatAlumno() {
   C.nav.hidden = true; C.view.className = 'view';
   corta();
   C.view.innerHTML = `<a class="back" href="#/">‹ Mis rutinas</a>` + C.head('Tu entrenador', 'Mensajes') +
-    `<p class="hint">Si te duele algo o no entendés algo de la rutina, escribile acá.</p><section class="chthread" id="ch-hilo"></section>`;
+    `<p class="hint">Si te duele algo o no entendés algo de la rutina, escribile acá.</p><div id="ch-av">${avisosHtml('alumno')}</div><section class="chthread" id="ch-hilo"></section>`;
+  const av = () => { const x = C.$('#ch-av'); if (x) { x.innerHTML = avisosHtml('alumno'); conectarAvisos(av); } }; conectarAvisos(av);
   hilo(user.alumnoId, 'alumno', true);
 }
 
-// Número de conversaciones con mensajes sin leer, para el menú del entrenador.
+// Escucha los mensajes nuevos mientras la app está abierta: número en el menú del entrenador
+// y notificación al instante si la app quedó en segundo plano (entrenador y alumno).
 let quitarAviso = null;
 export function avisoEntrenador(user) {
   if (quitarAviso) { quitarAviso(); quitarAviso = null; }
-  if (!user || user.rol === 'alumno' || !C.store.chatListar) return;
+  if (!user || !C.store.chatListar) return;
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (user.rol === 'alumno') {
+    let antes = null;
+    quitarAviso = C.store.chatResumen(user.alumnoId, c => {
+      const n = c?.sinAl || 0;
+      if (antes !== null && n > antes && c.ultDe === 'entrenador') notiLocal('Mensaje de tu entrenador', c.ultTxt || '', '#/chat');
+      antes = n;
+    });
+    return;
+  }
+  const antes = new Map(); let primera = true;
   quitarAviso = C.store.chatListar(chats => {
     const n = chats.filter(c => c.sinEnt).length, b = document.querySelector('[data-nav="mensajes"] .navb');
     if (b) { b.hidden = !n; b.textContent = n; }
+    chats.forEach(c => {
+      if (!primera && (c.sinEnt || 0) > (antes.get(c.id) || 0) && c.ultDe === 'alumno') notiLocal(`Mensaje de ${c.alumnoNombre || 'un alumno'}`, c.ultTxt || '', `#/mensajes/${encodeURIComponent(c.id)}`);
+      antes.set(c.id, c.sinEnt || 0);
+    });
+    primera = false;
   }, () => {});
 }

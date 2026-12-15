@@ -72,6 +72,11 @@ service cloud.firestore {
       }
     }
 
+    // Tokens de este usuario para las notificaciones al celular: cada uno solo los suyos.
+    match /avisos/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
     // Mensajes entre el alumno y sus entrenadores: los leen y escriben el alumno con cuenta y sus entrenadores.
     // El resumen guarda una copia de "entrenadores" para que cada entrenador encuentre sus chats.
     match /chats/{id} {

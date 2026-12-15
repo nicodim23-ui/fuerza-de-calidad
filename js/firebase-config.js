@@ -9,3 +9,6 @@ export const firebaseConfig = {
   messagingSenderId: "475078809991",
   appId: "1:475078809991:web:8d3d3d11980373e174db22"
 };
+// Clave pública para las notificaciones al celular (Firebase → Configuración del proyecto → Cloud Messaging →
+// Certificados push web). Mientras esté vacía, los avisos de mensajes solo salen con la app abierta.
+export const vapidKey = "";
