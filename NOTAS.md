@@ -193,6 +193,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 15-12-2026 | En la lista de Alumnos, los integrantes de cada equipo quedan plegados en una carpeta con el nombre del equipo; los alumnos sin equipo quedan a la vista. El buscador abre las carpetas donde encuentra. Lo mismo en el Inicio (panel): cada equipo es una carpeta plegada con el resumen de cómo vienen hoy (hicieron, pendientes, etc.); con búsqueda o filtro se abren solas. |
 | 15-12-2026 | Sesiones adaptadas: si a una integrante de un grupo o equipo se le cambia su copia desde su calendario (o en planilla), queda marcada `adaptada` y los cambios que se hagan después desde el grupo no la pisan. En el grupo, la vista Día muestra quiénes la tienen adaptada ("Ver la suya", "Volver a la del equipo") y un menú "Adaptar para una integrante". Pensado para rehabilitaciones o cargas distintas. |
 | 15-12-2026 | El Club Unión (hockey) usa la app para el gimnasio de Plantel Superior + Sub 19: equipo "Unión · Plantel Superior + Sub 19" en la cuenta de Fer, 51 alumnas con `deporte` Hockey, `club` y `clubId` (el id de la jugadora en la app del club, que muestra a cada una su link de invitación). |
+| 15-12-2026 | La app se puede instalar en el celular y en la compu (PWA). Android y compu (Chrome/Edge): aviso flotante "Instalá Fuerza de Calidad" con botón Instalar ("Ahora no" lo esconde 14 días) y bloque "Instalar la app" en Perfil (entrenador) y en Mis rutinas (alumno). iPhone: en Safari se explica Compartir → Agregar a inicio. `js/instalar.js` registra `sw.js` al abrir; `sw.js` suma un manejo de páginas que va siempre a internet (no guarda nada) y, sin conexión, muestra "Sin conexión" con Reintentar. El manifiesto suma `id`, `scope`, descripción e íconos `maskable` (`img/icon-maskable-192.png` y `-512.png`, con margen para Android). |
 | 14-12-2026 | Los archivos se cargan con un número de versión (`?v=`) para que los navegadores no muestren una versión vieja guardada. Antes de cada subida se corre `./version.sh`. Abajo de todo, en chiquito, se ve qué actualización está cargada ("Actualización del 14/12/2026 a las 20:27"). |
 | 14-12-2026 | En la compu (900 px o más) la app usa toda la pantalla: la barra de secciones pasa a la izquierda con el logo, el contenido llega hasta 1320 px (calendario, ejercicios y planilla hasta 1680 px), las listas se ven en columnas y las ventanas emergentes aparecen centradas. En el celular queda igual. |
 | 14-12-2026 | Lado del alumno: en "Mis rutinas" ve hoy, esta semana y la que viene. "Comenzar rutina" abre el modo entrenamiento: cada ejercicio con sus series (lo indicado y casilleros de kg y reps); tocando ✓ la serie queda hecha (si no escribió nada, toma lo indicado) y arranca la pausa. Se guarda solo en `registro` de la asignación (por id del ejercicio: kg, reps, ok). Al terminar carga duración, esfuerzo 1 a 10 y comentario (`reporte`: duracion, rpe, carga = duración × esfuerzo, comentario) y la sesión pasa a "hecha". Puede entrenar cualquier sesión de la semana y avisar "No pude entrenar". |
@@ -233,6 +234,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Mensajes entre alumno y entrenadores | Hecha (15-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 | Notificaciones de mensajes al celular | Hecha (15-12-2026). `vapidKey` cargada. Falta el secreto `FIREBASE_SA` en GitHub para que lleguen con la app cerrada |
 | Sesiones adaptadas para una integrante de un grupo o equipo | Hecha (15-12-2026) |
+| Instalar la app en celular y compu (PWA) | Hecha (15-12-2026) |
 
 **Archivos**
 - `index.html`: la página de la app.
@@ -242,6 +244,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 - `js/panel.js`: el Inicio del entrenador, con el resumen de todos los alumnos.
 - `js/alumno.js`: el lado del alumno (invitación para crear la cuenta y su pantalla de rutinas).
 - `js/biblioteca.js`: todas las pantallas de la biblioteca.
+- `js/instalar.js`: instalar la app (aviso, botón e instrucciones para iPhone).
 - `js/store.js`: guardado de datos (modo de prueba o Firebase).
 - `js/firebase-config.js`: configuración de Firebase.
 - `firestore.rules`: reglas de seguridad. Cada vez que cambian, hay que pegarlas en Firebase → Firestore Database → Reglas → Publicar.

@@ -1,9 +1,10 @@
-import { createStore, uid } from './store.js?v=20261215-1707';
-import * as Bib from './biblioteca.js?v=20261215-1707';
-import * as Cal from './calendario.js?v=20261215-1707';
-import * as Al from './alumno.js?v=20261215-1707';
-import * as Panel from './panel.js?v=20261215-1707';
-import * as Chat from './chat.js?v=20261215-1707';
+import { createStore, uid } from './store.js?v=20261215-2340';
+import * as Bib from './biblioteca.js?v=20261215-2340';
+import * as Cal from './calendario.js?v=20261215-2340';
+import * as Al from './alumno.js?v=20261215-2340';
+import * as Panel from './panel.js?v=20261215-2340';
+import * as Chat from './chat.js?v=20261215-2340';
+import * as Ins from './instalar.js?v=20261215-2340';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -448,8 +449,11 @@ function viewPerfil() {
   view.innerHTML = head('Perfil') + demoNotice() + `<section class="panel">
       <div class="head"><span class="avatar big">${esc(initials(user.name))}</span><div class="grow"><h2>${esc(user.name)}</h2><p class="hint">${esc(user.email || 'Sin cuenta todavía')}</p></div></div>
       <span class="pill">Entrenador</span></section>
+    <div id="ins-slot">${Ins.bloqueInstalar()}</div>
     <button class="btn block" id="p-out" type="button">Cerrar sesión</button>`;
   $('#p-out').onclick = e => busy(e.target, () => store.signOut());
+  Ins.conectarBotones(view);
+  const quitar = Ins.alCambiar(() => { const s = $('#ins-slot'); if (!s) return quitar(); s.innerHTML = Ins.bloqueInstalar(); Ins.conectarBotones(s); });
 }
 
 /* ---------- Rutas ---------- */

@@ -1,7 +1,8 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261215-1707';
-import * as Chat from './chat.js?v=20261215-1707';
+import * as Bib from './biblioteca.js?v=20261215-2340';
+import * as Chat from './chat.js?v=20261215-2340';
+import * as Ins from './instalar.js?v=20261215-2340';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -115,6 +116,11 @@ export async function routeAlumno(a, b) {
 const lunesDe = iso => addDays(iso, -((parseISO(iso).getDay() + 6) % 7));
 const ESTADO = { pendiente: ['Pendiente', 'gold'], hecha: ['Hecha', 'ok'], 'no hecha': ['No hecha', 'bad'] };
 const pill = e => { const [t, c] = ESTADO[e] || ESTADO.pendiente; return `<span class="pill ${c}">${t}</span>`; };
+// Botón o instrucciones para instalar la app; se actualiza si el navegador avisa después.
+const slotInstalar = () => {
+  Ins.conectarBotones(C.view);
+  const quitar = Ins.alCambiar(() => { const s = C.$('#ins-slot'); if (!s) return quitar(); s.innerHTML = Ins.bloqueInstalar(); Ins.conectarBotones(s); });
+};
 const salir = () => { const b = C.$('#al-salir'); if (b) b.onclick = ev => C.busy(ev.target, () => C.store.signOut()); };
 const clave = (e, bi, ei) => e.id || `${bi}-${ei}`;
 
@@ -205,9 +211,11 @@ export async function viewAlumnoHome() {
     ${semana(lunes, 'Esta semana', true)}
     ${semana(addDays(lunes, 7), 'La semana que viene')}
     <p class="hint">Tocá la miniatura de un ejercicio para ver el video.</p>
+    <div id="ins-slot">${Ins.bloqueInstalar()}</div>
     <a class="btn block" href="#/datos">Mis datos</a>
     <button class="btn ghost block" type="button" id="al-salir">Cerrar sesión</button>`;
   salir();
+  slotInstalar();
   // Aviso de mensajes nuevos del entrenador (se deja de escuchar al salir de esta pantalla).
   let parar = null; parar = C.store.chatResumen?.(user.alumnoId, c => { const b = C.$('#al-chb'); if (!b) { parar && parar(); return; } const n = c?.sinAl || 0; b.hidden = !n; b.textContent = n; });
   C.view.onclick = ev => {
