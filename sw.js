@@ -4,7 +4,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 // Las páginas van siempre a internet; solo si falla la conexión se muestra el aviso.
 const SIN_RED = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fuerza de Calidad</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#20232A;color:#F3F4F5;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;padding:24px}
+<title>Fuerza de Calidad</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F5F3EF;color:#20232A;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;padding:24px}
 img{width:96px;height:96px}button{margin-top:16px;background:#E66923;color:#1B1206;border:0;border-radius:12px;padding:12px 20px;font-weight:600;font-size:1rem}</style></head>
 <body><div><img src="img/icon-192.png" alt=""><h1>Sin conexión</h1><p>Fuerza de Calidad necesita internet. Revisá la conexión y probá de nuevo.</p>
 <button onclick="location.reload()">Reintentar</button></div></body></html>`;

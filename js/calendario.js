@@ -4,8 +4,8 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261217-2008';
-import * as Bib from './biblioteca.js?v=20261217-2008';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261217-2014';
+import * as Bib from './biblioteca.js?v=20261217-2014';
 
 let C;
 let rutinaPre = null;
@@ -13,7 +13,7 @@ export const preseleccionarRutina = id => { rutinaPre = id; };
 
 /* ---------- Utilidades ---------- */
 // Colores de los bloques (por orden dentro de la sesión): salen de la paleta del logo y se suman tres para distinguir.
-const BLOQUE_COLORES = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#BABCBD'];
+const BLOQUE_COLORES = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#9A9DA3'];
 const colorB = i => BLOQUE_COLORES[i % BLOQUE_COLORES.length];
 const DOW = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];

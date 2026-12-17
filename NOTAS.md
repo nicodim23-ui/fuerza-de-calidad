@@ -109,13 +109,15 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 
 | Uso | Color | Código |
 |---|---|---|
-| Fondo principal | Gris carbón | `#20232A` |
-| Acento: botones y títulos destacados | Naranja | `#E66923` |
-| Detalles y logros (estrellas, premios) | Dorado | `#DBA74F` |
-| Texto secundario y bordes | Gris medio | `#6F7174` |
-| Texto claro sobre fondo oscuro | Plateado | `#BABCBD` |
+| Fondo principal (crema) | Claro cálido | `#F5F3EF` |
+| Tarjetas, campos y barras | Blanco | `#FFFFFF` |
+| Texto principal | Gris carbón (del escudo) | `#20232A` |
+| Acento: botón principal y lo importante | Naranja | `#E66923` (texto naranja chico: `#B4480F`) |
+| Pendiente, detalles y logros | Dorado | `#C9932F` (texto: `#7A5618`) |
+| Texto secundario | Gris medio | `#6F7174` |
+| Hecho / no pudo | Verde / rojo | `#3E9F74` / `#D4534D` (textos `#22684A` / `#A9322D`) |
 
-- Estilo oscuro por defecto, con el naranja reservado para lo importante.
+- Tema claro cálido desde el 17-12-2026 (antes era oscuro, con fondo `#20232A`), con el naranja reservado para lo importante. Los textos de color usan la versión oscura de cada color (`--accent-text`, `--gold-text`, etc.) para que se lean sobre claro.
 - Tipografía: Inter (títulos y texto), en minúscula; sin mayúsculas en etiquetas ni chapitas (desde 17-12-2026).
 - Superficies con profundidad suave en vez de bordes marcados; chapitas con fondo tenue del color; la pestaña o sección elegida va en naranja tenue. Las reglas están al final de `css/app.css` ("Capa premium").
 - El logo va en la pantalla de ingreso, la cabecera y el ícono de la app.
@@ -206,6 +208,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | El Inicio del entrenador es un panel con todos sus alumnos (`js/panel.js`): arriba, cuántos están entrenando ahora, no pudieron, empezaron y no terminaron, tienen pendiente, ya hicieron o no tienen rutina hoy (tocando uno se filtra). Cada alumno es una tarjeta con su estado de hoy (series hechas mientras entrena; minutos, esfuerzo, carga y comentario si terminó; motivo si no pudo), la semana en puntos de colores, el bienestar de hoy con lo que dio mal, y avisos de lesión, sin cuenta o sesiones pasadas sin marcar. Al costado, los últimos reportes de los 7 días. Se toma "entrenando ahora" si arrancó hace menos de 3 horas. La pantalla se actualiza sola cada 2 minutos. Tocar un alumno abre su calendario. Solo lee datos: no cambia las reglas. |
 | 14-12-2026 | Al crear un alumno, el entrenador pone solo el nombre (y, si quiere, con quién lo comparte). Edad, estatura, peso, teléfono, mail, objetivo y deporte los completa el alumno en la pantalla de la invitación, al crear su cuenta (son obligatorios salvo el deporte). Después los puede corregir desde "Mis datos"; si le falta alguno, en su inicio le aparece "Completá tus datos". El entrenador los sigue pudiendo editar en la ficha. Se suma el campo `deporte` a la ficha. Las reglas dejan que el alumno con cuenta cambie solo esos campos de su ficha. |
 | 17-12-2026 | Rediseño visual "premium" sin cambiar cómo funciona: tipografía Inter en minúscula, superficies con profundidad, campos y botones más finos, barra de abajo translúcida, días libres del calendario más callados y animaciones cortas al cambiar de pantalla. Los colores del logo no cambian. |
+| 17-12-2026 | La app pasa a tema claro cálido: fondo crema, tarjetas blancas y texto carbón, con los colores del logo. También cambian a claro el color de la barra del celular, el de la app instalada y la pantalla sin conexión. |
 
 ## 11. Estado de la app
 

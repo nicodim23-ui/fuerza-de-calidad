@@ -1,8 +1,8 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261217-2008';
-import * as Chat from './chat.js?v=20261217-2008';
-import * as Ins from './instalar.js?v=20261217-2008';
+import * as Bib from './biblioteca.js?v=20261217-2014';
+import * as Chat from './chat.js?v=20261217-2014';
+import * as Ins from './instalar.js?v=20261217-2014';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -14,7 +14,7 @@ const parseISO = iso => { const [y, m, d] = iso.split('-').map(Number); return n
 const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const fechaLarga = iso => { const d = parseISO(iso); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
-const COLB = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#BABCBD'];
+const COLB = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#9A9DA3'];
 
 export function linkInvitacion(token) { return `${location.origin}${location.pathname}#/invitacion/${encodeURIComponent(token)}`; }
 

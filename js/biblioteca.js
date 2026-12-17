@@ -887,7 +887,7 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
   const lunes = lunesDe(fechaIso), domingo = addDays(lunes, 6), nN = t => String(t || '').trim().toLowerCase();
   const otras = asigs.filter(x => x.fecha >= lunes && x.fecha <= domingo && x.fecha !== fechaIso).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const diaC = iso => { const d = parseISO(iso); return `${DIAS_L[d.getDay()].slice(0, 3).toLowerCase()} ${d.getDate()}`; };
-  const COLB = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#BABCBD'];
+  const COLB = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#9A9DA3'];
   const enOtros = () => { const m = new Map(); otras.forEach(x => (x.rutina?.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { const k = nN(e.nombre); if (!k) return; const l = m.get(k) || []; if (!l.includes(x.fecha)) l.push(x.fecha); m.set(k, l); }))); return m; };
   const repes = enOtros();
   const semanaHtml = () => {
