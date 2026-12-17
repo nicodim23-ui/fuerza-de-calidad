@@ -1,10 +1,10 @@
-import { createStore, uid } from './store.js?v=20261217-1648';
-import * as Bib from './biblioteca.js?v=20261217-1648';
-import * as Cal from './calendario.js?v=20261217-1648';
-import * as Al from './alumno.js?v=20261217-1648';
-import * as Panel from './panel.js?v=20261217-1648';
-import * as Chat from './chat.js?v=20261217-1648';
-import * as Ins from './instalar.js?v=20261217-1648';
+import { createStore, uid } from './store.js?v=20261217-2008';
+import * as Bib from './biblioteca.js?v=20261217-2008';
+import * as Cal from './calendario.js?v=20261217-2008';
+import * as Al from './alumno.js?v=20261217-2008';
+import * as Panel from './panel.js?v=20261217-2008';
+import * as Chat from './chat.js?v=20261217-2008';
+import * as Ins from './instalar.js?v=20261217-2008';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -461,7 +461,7 @@ async function route() {
   const [, a, b, c, d] = location.hash.split('/');
   if (a === 'invitacion' && b) return Al.viewInvitacion(decodeURIComponent(b));
   if (!user) return viewLogin();
-  if (user.rol === 'alumno') { try { await Al.routeAlumno(a, b ? decodeURIComponent(b) : ''); } catch (e) { console.error(e); } window.scrollTo(0, 0); return; }
+  if (user.rol === 'alumno') { try { await Al.routeAlumno(a, b ? decodeURIComponent(b) : ''); } catch (e) { console.error(e); } window.scrollTo(0, 0); entrar(); return; }
   const id = b ? decodeURIComponent(b) : '';
   try {
     if (a === 'alumnos' && b === 'nuevo') await viewNuevo();
@@ -485,6 +485,13 @@ async function route() {
     $('#retry').onclick = route;
   }
   window.scrollTo(0, 0);
+  entrar();
+}
+// Animación corta al cambiar de pantalla (no se repite al tocar cosas dentro de la misma pantalla).
+let entrarT;
+function entrar() {
+  view.classList.remove('entra'); void view.offsetWidth; view.classList.add('entra');
+  clearTimeout(entrarT); entrarT = setTimeout(() => view.classList.remove('entra'), 600);
 }
 
 // Muestra abajo de todo qué actualización está cargada (sale del número de versión, ej. 20261214-2030).
