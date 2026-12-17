@@ -1,6 +1,6 @@
 // Manda la notificación al celular cuando hay mensajes nuevos entre un alumno y sus entrenadores.
 // La app marca en chats/{alumnoId} "pendAl" (mensaje para el alumno) o "pendEnt" (para los entrenadores).
-// Lo corre GitHub Actions cada 5 minutos (GitHub a veces lo demora un poco más).
+// Lo corre GitHub Actions: lo dispara cada 1 minuto un cronjob externo (cron-job.org); el horario propio de GitHub queda de respaldo.
 // Necesita el secreto FIREBASE_SA (cuenta de servicio del proyecto fuerza-de-calidad) en GitHub.
 const admin = require('firebase-admin');
 

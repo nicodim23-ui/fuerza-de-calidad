@@ -2,8 +2,10 @@ name: Avisos de mensajes
 
 on:
   schedule:
-    # Cada 5 minutos (es lo más seguido que deja GitHub; a veces lo demora un poco más).
+    # Respaldo: GitHub dice "cada 5 minutos" pero en la práctica lo corre pocas veces al día.
     - cron: "*/5 * * * *"
+  # Lo que de verdad lo hace rápido: un cronjob externo (cron-job.org) lo dispara cada 1 minuto
+  # llamando a la API de GitHub. Ver NOTAS.md → "Avisos de mensajes rápidos".
   workflow_dispatch: {}
 
 concurrency:

@@ -186,6 +186,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Al guardar un alumno nuevo se crea su invitación y se muestra una pantalla para mandarla por WhatsApp (directo a su teléfono, pasado a formato 549…), mail o copiando el link. En la pestaña Cuenta el botón de WhatsApp también va directo al número del alumno. |
 | 14-12-2026 | Una cuenta de entrenador no puede aceptar una invitación: el alumno tiene que usar otro mail. Las cuentas de alumno no entran al directorio de mails, así nadie las suma como entrenador. |
 | 14-12-2026 | Primera pantalla del alumno ("Mis rutinas"): la sesión de hoy con sus bloques y ejercicios (tocar la miniatura abre el video) y los próximos 7 días. Sin barra de secciones. El reporte y el wellness siguen pendientes. |
+| 17-12-2026 | Avisos de mensajes más rápidos: GitHub no respeta el "cada 5 minutos" (corría cada 5 a 7 horas). Ahora un cronjob externo gratis (cron-job.org) dispara el workflow `avisos-mensajes.yml` cada 1 minuto con la API de GitHub; el horario de GitHub queda de respaldo. Con la app cerrada el aviso tarda 1 o 2 minutos. |
 | 15-12-2026 | Avisos de mensajes: botón "🔔 Avisarme…" en Mensajes (entrenador y alumno). Con la app abierta en segundo plano la notificación sale al instante; con la app cerrada la manda GitHub Actions cada 5 minutos (`.github/workflows/avisos-mensajes.yml` y `scripts/avisos-mensajes.js`) a los tokens guardados en `avisos/{uid}`. La app marca `pendAl` / `pendEnt` en el chat. Hace falta: la clave pública de Cloud Messaging en `vapidKey` (`js/firebase-config.js`) y el secreto `FIREBASE_SA` (cuenta de servicio del proyecto) en GitHub. `sw.js` solo muestra notificaciones, no guarda archivos. |
 | 15-12-2026 | Mensajes (chat básico) entre el alumno y sus entrenadores, para avisar si le duele algo o preguntar algo de la rutina (`js/chat.js`). Entrenador: sección "Mensajes" en el menú (con el número de chats sin leer), lista por último mensaje, "Escribirle a un alumno" y botón "💬 Mensajes" en la ficha. Alumno: tarjeta "Escribile a tu entrenador" en Mis rutinas (con aviso de nuevos) y botones rápidos (Me duele algo, No entiendo un ejercicio…). Se guarda en `chats/{alumnoId}` (resumen con copia de `entrenadores`, `sinEnt` y `sinAl`) y `chats/{alumnoId}/msgs`. Se ve en vivo. Al eliminar un alumno también se borran sus mensajes. |
 | 15-12-2026 | Wellness del alumno paso a paso: una pregunta por pantalla con la carita grande, cinco botones grandes con carita y texto (de arriba "lo mejor" a abajo "lo peor", con un borde de verde a rojo), pasa solo a la siguiente al tocar; arriba, cinco puntitos que muestran la carita elegida; al final, un resumen con el total (de 5 a 25) y su carita, para revisar, agregar un comentario y guardar. Todas las preguntas usan la misma escala: Muy mal, Mal, Bien, Muy bien, Excelente (😫 😕 🙂 😄 🤩). Preguntas: ¿Cómo dormiste? · ¿Cómo te sentís de energía? · ¿Cómo te recuperaste del último entrenamiento? · ¿Cómo están tus músculos? · ¿Cómo está tu ánimo? (la de ánimo se guarda en la clave `estres`, para no perder lo cargado). Los datos se guardan igual que antes. |
@@ -232,7 +233,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Carpetas por equipo en la lista de Alumnos y en el Inicio | Hecha (15-12-2026) |
 | Wellness del alumno paso a paso con caritas | Hecha (15-12-2026) |
 | Mensajes entre alumno y entrenadores | Hecha (15-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
-| Notificaciones de mensajes al celular | Hecha (15-12-2026). `vapidKey` cargada. Falta el secreto `FIREBASE_SA` en GitHub para que lleguen con la app cerrada |
+| Notificaciones de mensajes al celular | Hecha (15-12-2026). `vapidKey` y secreto `FIREBASE_SA` cargados. Para que lleguen en 1 o 2 minutos con la app cerrada falta configurar el cronjob externo (ver "Avisos de mensajes rápidos") |
 | Sesiones adaptadas para una integrante de un grupo o equipo | Hecha (15-12-2026) |
 | Instalar la app en celular y compu (PWA) | Hecha (15-12-2026) |
 
@@ -251,3 +252,13 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 
 Mientras Firebase no esté conectado, la app funciona en modo de prueba: guarda los datos solo
 en el dispositivo y muestra dos alumnos de ejemplo.
+
+## Avisos de mensajes rápidos (cronjob externo)
+1. En GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.
+   Solo el repositorio `fuerza-de-calidad`, permiso **Actions: Read and write**. Copiar el token.
+2. En https://cron-job.org (cuenta gratis) → Create cronjob:
+   - URL: `https://api.github.com/repos/nicodim23-ui/fuerza-de-calidad/actions/workflows/avisos-mensajes.yml/dispatches`
+   - Cada 1 minuto. Avanzado → método **POST**, cuerpo `{"ref":"main"}`.
+   - Encabezados: `Authorization: Bearer EL_TOKEN`, `Accept: application/vnd.github+json`, `Content-Type: application/json`.
+3. Probar: en GitHub → Actions → "Avisos de mensajes" tienen que aparecer corridas cada minuto (respuesta 204 en cron-job.org).
+El token vence: cuando venza, generar otro y cambiarlo en cron-job.org.
