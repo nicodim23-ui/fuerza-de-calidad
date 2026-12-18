@@ -1,10 +1,10 @@
-import { createStore, uid } from './store.js?v=20261217-2014';
-import * as Bib from './biblioteca.js?v=20261217-2014';
-import * as Cal from './calendario.js?v=20261217-2014';
-import * as Al from './alumno.js?v=20261217-2014';
-import * as Panel from './panel.js?v=20261217-2014';
-import * as Chat from './chat.js?v=20261217-2014';
-import * as Ins from './instalar.js?v=20261217-2014';
+import { createStore, uid } from './store.js?v=20261218-1114';
+import * as Bib from './biblioteca.js?v=20261218-1114';
+import * as Cal from './calendario.js?v=20261218-1114';
+import * as Al from './alumno.js?v=20261218-1114';
+import * as Panel from './panel.js?v=20261218-1114';
+import * as Chat from './chat.js?v=20261218-1114';
+import * as Ins from './instalar.js?v=20261218-1114';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');

@@ -408,6 +408,18 @@ button.ejn:active, button.ejn:focus-visible { background: var(--surface-2); }
   .btn.mini { min-height: 28px; padding: 2px 8px; font-size: .74rem; }
   .diaacc { opacity: .55; }
   .dia:hover .diaacc, .dia:focus-within .diaacc { opacity: 1; }
+  /* Columnas angostas: las letras se achican con la pantalla y las palabras no se parten por la mitad */
+  .dia { padding: 6px; }
+  .ses { padding: 5px; }
+  .sestop { gap: 4px; }
+  .est { width: 7px; height: 7px; }
+  .sesnom { font-size: clamp(.7rem, .45rem + .4vw, .85rem); line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
+  .sestop .mini { flex-basis: 100%; font-size: clamp(.62rem, .45rem + .25vw, .74rem); line-height: 1.25; }
+  .ejs li { flex-direction: column; gap: 0; font-size: clamp(.66rem, .42rem + .3vw, .76rem); line-height: 1.25; }
+  .ejs .en { overflow-wrap: break-word; hyphens: auto; }
+  .ejs .ep { font-size: clamp(.6rem, .42rem + .22vw, .7rem); }
+  .sesacc, .diaacc { flex-wrap: wrap; }
+  .btn.mini { font-size: clamp(.64rem, .44rem + .25vw, .74rem); padding: 2px 6px; }
 }
 
 /* ---------- Calendario: alumnos, grupos y equipos; vista Día; filtros; deshacer ---------- */
