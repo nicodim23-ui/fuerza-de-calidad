@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 19-12-2026 (la base de ejercicios pasa a ser los 100 Shorts del canal)
+> Última actualización: 19-12-2026 (eliminar varios ejercicios y quitar ejercicios de la base)
 
 ## 1. Qué es
 
@@ -210,6 +210,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 17-12-2026 | Rediseño visual "premium" sin cambiar cómo funciona: tipografía Inter en minúscula, superficies con profundidad, campos y botones más finos, barra de abajo translúcida, días libres del calendario más callados y animaciones cortas al cambiar de pantalla. Los colores del logo no cambian. |
 | 19-12-2026 | Los 100 Shorts del canal de YouTube (@fuerzadecalidad) pasan a la base de la app con su video: 92 ejercicios nuevos y 8 que ya estaban (Press Pallof, Movilidad torácica en cuadrupedia, Rueda abdominal, Drop jump, Salto horizontal a un pie, Dominadas, Sentadilla con barra y Caminata del granjero) reciben su video. La base queda en 170. Todos llevan la etiqueta "Canal de YouTube"; las sesiones y promos, además, "Sesión"; los dos educativos, "Educativo"; los 4 videos sin título, "Sin título"; y los de título genérico, "Revisar nombre". Están en `CANAL` y `VIDEO_BASE` de `js/biblioteca.js`. La ficha de un ejercicio de la base ahora muestra su video y sus etiquetas. |
 | 19-12-2026 | Se borran de la base los 70 ejercicios que no tenían video (de acuerdo Nico y Fer). La base queda solo con los 100 del canal de YouTube. Las rutinas, bloques y sesiones ya armadas no cambian porque guardan su propia copia de cada ejercicio, y los ejercicios copiados a "Míos" siguen estando. |
+| 19-12-2026 | Eliminar ejercicios desde la lista: botón "Elegir para eliminar" en Míos (casillas, "elegir todos los de la página" y confirmación con doble toque). Solo se pueden borrar los que cargó uno; los compartidos por el otro entrenador aparecen sin casilla. Las rutinas y sesiones ya armadas no cambian. |
+| 19-12-2026 | Los ejercicios de la base no se borran (vienen con la app y son de los dos): cada entrenador los puede quitar de su base, eligiendo varios ("Elegir para quitar") o desde la ficha ("Quitar de mi base"). Dejan de aparecer en su lista y en las sugerencias. "Ver quitados" los muestra para volver a mostrarlos. Se guarda en `usuarios/{uid}` campo `baseOculta` (las reglas ya dejan que cada uno escriba su usuario, no hay que pegar reglas nuevas). Mientras se elige, tocar la fila marca la casilla. |
 | 17-12-2026 | La app pasa a tema claro cálido: fondo crema, tarjetas blancas y texto carbón, con los colores del logo. También cambian a claro el color de la barra del celular, el de la app instalada y la pantalla sin conexión. |
 
 ## 11. Estado de la app

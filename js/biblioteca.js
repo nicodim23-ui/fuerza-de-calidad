@@ -274,6 +274,11 @@ const TABS = [
   ['programas', 'Programas'], ['cuestionarios', 'Cuestionarios'], ['habitos', 'Hábitos']
 ];
 let libTab = 'rutinas', ejFuente = 'mios', ejCat = '', ejTipo = '', ejEquipo = '', ejQ = '', ejPag = 0, ejDatos = null, carpetaSel = {};
+// Elegir varios ejercicios para eliminarlos (Míos) o quitarlos de la base de este entrenador.
+let ejElegir = false, verQuitados = false, baseOculta = new Set();
+const ejElegidos = new Set();
+async function cargarBaseOculta() { try { baseOculta = new Set(await C.store.getBaseOculta()); } catch (e) { baseOculta = new Set(); } }
+const baseMia = () => BASE.filter(b => !baseOculta.has(b.id));
 const POR_PAGINA = 25;
 
 const listar = col => col === 'rutinas' ? C.store.listRutinas() : C.store.listLib(col);
@@ -284,6 +289,7 @@ export async function viewBiblioteca(t) {
   const tabsHtml = `<div class="tabs" role="tablist">${TABS.map(([k, l]) => `<a role="tab" class="tab" href="#/biblioteca/${k}" aria-selected="${k === libTab}">${l}</a>`).join('')}</div>`;
   C.view.innerHTML = C.head('Biblioteca') + tabsHtml + `<p class="hint">Cargando…</p>`;
   const items = await listar(libTab);
+  if (libTab === 'ejercicios') await cargarBaseOculta();
   const cuerpo = libTab === 'ejercicios' ? tabEjercicios(items, await compartirEjercicios(items)) : tabGenerica(libTab, items);
   C.view.innerHTML = C.head('Biblioteca') + C.demoNotice() + tabsHtml + cuerpo;
   const sel = C.view.querySelector('.tab[aria-selected="true"]'); if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -296,7 +302,7 @@ function wireLista() {
     const t = q.value.trim().toLowerCase();
     C.view.querySelectorAll('#lib-list li').forEach(li => { li.hidden = !li.dataset.q.includes(t); });
   };
-  C.view.querySelectorAll('[data-fuente]').forEach(b => b.onclick = () => { ejFuente = b.dataset.fuente; ejPag = 0; ejCat = ''; viewBiblioteca(); });
+  C.view.querySelectorAll('[data-fuente]').forEach(b => b.onclick = () => { ejFuente = b.dataset.fuente; ejPag = 0; ejCat = ''; ejElegir = false; verQuitados = false; ejElegidos.clear(); viewBiblioteca(); });
   C.view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ejCat = b.dataset.cat; ejPag = 0; viewBiblioteca(); });
   const eq = C.$('#ej-q'), res = C.$('#ej-res');
   if (eq) eq.oninput = () => { ejQ = eq.value; ejPag = 0; res.innerHTML = resultadosEj(); };
@@ -305,6 +311,7 @@ function wireLista() {
     if (b.dataset.pag) { ejPag = Number(b.dataset.pag); res.innerHTML = resultadosEj(); C.$('#ej-res').scrollIntoView({ block: 'start' }); }
     if (b.dataset.vid) { const e = ejDatos.fuente.find(x => x.id === b.dataset.vid); if (e) verVideo(e); }
   };
+  wireElegir();
   C.view.querySelectorAll('[data-carpeta]').forEach(b => b.onclick = () => { carpetaSel[libTab] = b.dataset.carpeta; viewBiblioteca(); });
   const ft = C.$('#f-tipo'); if (ft) ft.onchange = () => { ejTipo = ft.value; ejPag = 0; viewBiblioteca(); };
   const fe = C.$('#f-equipo'); if (fe) fe.onchange = () => { ejEquipo = fe.value; ejPag = 0; viewBiblioteca(); };
@@ -312,7 +319,7 @@ function wireLista() {
 
 // Ejercicios: tabla como planilla (en el celular, lista). Arriba, una fila con las agrupaciones.
 function tabEjercicios(propios, companeros = []) {
-  const fuente = ejFuente === 'base' ? BASE : propios;
+  const fuente = ejFuente === 'base' ? (verQuitados ? BASE.filter(b => baseOculta.has(b.id)) : baseMia()) : propios;
   ejDatos = { fuente, nPropios: propios.length };
   const filtros = (ejTipo ? 1 : 0) + (ejEquipo ? 1 : 0);
   const cuenta = g => g === SIN_GRUPO ? fuente.filter(e => !gruposDe(e).length).length : fuente.filter(e => gruposDe(e).includes(g)).length;
@@ -321,7 +328,7 @@ function tabEjercicios(propios, companeros = []) {
     <div class="ejtop">
       <div class="seg" role="group" aria-label="Qué ejercicios ver">
         <button type="button" data-fuente="mios" aria-pressed="${ejFuente === 'mios'}">Míos (${propios.length})</button>
-        <button type="button" data-fuente="base" aria-pressed="${ejFuente === 'base'}">Base de la app (${BASE.length})</button>
+        <button type="button" data-fuente="base" aria-pressed="${ejFuente === 'base'}">Base de la app (${baseMia().length})</button>
       </div>
       <div class="field ejbuscar"><label for="ej-q" class="sr">Buscar</label><input id="ej-q" type="search" value="${C.esc(ejQ)}" placeholder="Buscar por nombre, tipo o etiqueta" autocomplete="off"></div>
       <a class="btn primary" href="#/ejercicio/nuevo">+ Crear ejercicio</a>
@@ -333,7 +340,64 @@ function tabEjercicios(propios, companeros = []) {
         <div class="field"><label for="f-equipo">Equipamiento</label><select id="f-equipo"><option value="">Todos</option>${EQUIPOS.map(t => `<option ${t === ejEquipo ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       </div></details>
     ${ejFuente === 'mios' ? `<p class="hint">${companeros.length ? `Compartidos con ${C.esc(companeros.map(k => k.nombre).join(', '))}: ven y editan tus ejercicios, y vos los suyos.` : 'Tus ejercicios se comparten solos con los entrenadores con los que compartís algún alumno.'}</p>` : ''}
+    ${barraElegir()}
     <div id="ej-res">${resultadosEj()}</div>`;
+}
+// Barra para elegir varios: en Míos se borran; en la base se quitan solo para este entrenador.
+const accionElegir = () => ejFuente === 'mios' ? 'Eliminar' : verQuitados ? 'Volver a mostrar' : 'Quitar de mi base';
+function barraElegir() {
+  const base = ejFuente === 'base';
+  if (ejElegir) return `<div class="rowbtns elegirbar"><button class="btn ${verQuitados ? 'primary' : 'danger'}" type="button" id="ej-accion" disabled>${accionElegir()}</button><button class="btn ghost" type="button" id="ej-elegir">Cancelar</button></div>
+    <p class="hint">${!base ? 'Se borran para siempre. Las rutinas, bloques y sesiones ya armadas no cambian, porque guardan su copia. Solo podés borrar los que cargaste vos.'
+      : verQuitados ? 'Elegí los que quieras volver a ver en tu base.' : 'Los ejercicios de la base vienen con la app: al quitarlos dejan de aparecer solo para vos, y los podés volver a mostrar cuando quieras.'}</p>`;
+  if (!ejDatos.fuente.length && !(base && (verQuitados || baseOculta.size))) return '';
+  return `<div class="rowbtns">${ejDatos.fuente.length ? `<button class="btn small ghost" type="button" id="ej-elegir">${base ? (verQuitados ? 'Elegir para volver a mostrar' : 'Elegir para quitar') : 'Elegir para eliminar'}</button>` : ''}
+    ${base && (verQuitados || baseOculta.size) ? `<button class="btn small ghost" type="button" id="ej-quitados">${verQuitados ? '‹ Volver a mi base' : `Ver quitados (${baseOculta.size})`}</button>` : ''}</div>
+    ${verQuitados ? '<p class="hint">Estos ejercicios de la base los quitaste de tu lista.</p>' : ''}`;
+}
+const puedeElegir = e => ejFuente === 'base' || !e.entrenador || e.entrenador === C.getUser().uid;
+function wireElegir() {
+  const el = C.$('#ej-elegir'); if (el) el.onclick = () => { ejElegir = !ejElegir; ejElegidos.clear(); viewBiblioteca(); };
+  const vq = C.$('#ej-quitados'); if (vq) vq.onclick = () => { verQuitados = !verQuitados; ejElegir = false; ejElegidos.clear(); ejPag = 0; ejCat = ''; viewBiblioteca(); };
+  const res = C.$('#ej-res'), acc = C.$('#ej-accion');
+  if (!res || !acc) return;
+  const contar = () => {
+    res.querySelectorAll('[data-elegir]').forEach(c => { c.checked = ejElegidos.has(c.dataset.elegir); });
+    const t = C.$('#ej-todos'), cs = [...res.querySelectorAll('[data-elegir]:not(:disabled)')];
+    if (t) t.checked = cs.length > 0 && cs.every(c => c.checked);
+    delete acc.dataset.sure; acc.disabled = !ejElegidos.size;
+    acc.textContent = ejElegidos.size ? `${accionElegir()} (${ejElegidos.size})` : accionElegir();
+  };
+  // Mientras se elige, tocar la fila marca o desmarca el ejercicio (no abre la ficha).
+  res.addEventListener('click', ev => {
+    const tr = ev.target.closest('.ejtabla.elegir tbody tr'); if (!tr || ev.target.matches('input')) return;
+    ev.preventDefault();
+    const c = tr.querySelector('[data-elegir]'); if (!c || c.disabled) return;
+    c.checked = !c.checked; c.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  res.onchange = ev => {
+    const c = ev.target;
+    if (c.id === 'ej-todos') res.querySelectorAll('[data-elegir]:not(:disabled)').forEach(x => c.checked ? ejElegidos.add(x.dataset.elegir) : ejElegidos.delete(x.dataset.elegir));
+    else if (c.dataset.elegir) c.checked ? ejElegidos.add(c.dataset.elegir) : ejElegidos.delete(c.dataset.elegir);
+    contar();
+  };
+  new MutationObserver(contar).observe(res, { childList: true });
+  contar();
+  const n = () => ejElegidos.size, pal = () => n() === 1 ? 'ejercicio' : 'ejercicios';
+  acc.onclick = () => confirmar(acc, ejFuente === 'mios' ? `Tocá de nuevo para borrar ${n()} ${pal()}` : `Tocá de nuevo para confirmar (${n()})`, async () => {
+    const ids = [...ejElegidos], cant = ids.length, p = cant === 1 ? 'ejercicio' : 'ejercicios';
+    if (ejFuente === 'mios') {
+      let ok = 0;
+      for (const id of ids) { try { await C.store.deleteLib('ejercicios', id); ok++; } catch (e) { console.warn(e); } }
+      C.toast(ok === cant ? `${cant} ${p} borrado${cant === 1 ? '' : 's'}` : `Se borraron ${ok} de ${cant}. Los otros no se pudieron borrar.`);
+    } else {
+      ids.forEach(id => verQuitados ? baseOculta.delete(id) : baseOculta.add(id));
+      await C.store.setBaseOculta(baseOculta);
+      C.toast(verQuitados ? `${cant} ${p} de vuelta en tu base` : `${cant} ${p} quitado${cant === 1 ? '' : 's'} de tu base`);
+      if (verQuitados && !baseOculta.size) verQuitados = false;
+    }
+    ejElegir = false; ejElegidos.clear(); viewBiblioteca();
+  });
 }
 function resultadosEj() {
   const nPropios = ejDatos.nPropios, yo = C.getUser(), q = ejQ.trim().toLowerCase();
@@ -349,7 +413,8 @@ function resultadosEj() {
   const filas = vis.map(e => {
     const gs = gruposDe(e), href = `#/ejercicio/${C.esc(e.id)}`;
     return `<tr>
-      <td class="cmin">${e.video ? `<button type="button" class="dthumb" data-vid="${C.esc(e.id)}" aria-label="Ver video de ${C.esc(e.nombre)}">${thumb(e)}<span class="play" aria-hidden="true">▶</span></button>` : thumb(e)}</td>
+      <td class="cmin">${ejElegir ? `<input type="checkbox" class="ejchk" data-elegir="${C.esc(e.id)}" ${ejElegidos.has(e.id) ? 'checked' : ''} ${puedeElegir(e) ? '' : 'disabled title="Solo lo puede borrar quien lo cargó"'} aria-label="Elegir ${C.esc(e.nombre)}">`
+        : e.video ? `<button type="button" class="dthumb" data-vid="${C.esc(e.id)}" aria-label="Ver video de ${C.esc(e.nombre)}">${thumb(e)}<span class="play" aria-hidden="true">▶</span></button>` : thumb(e)}</td>
       <td class="cnom"><a href="${href}">${C.esc(e.nombre)}</a>${e.entrenador && e.entrenador !== yo.uid ? ` <span class="pill gold">De ${C.esc((e.autor || 'otro profe').split(' ')[0])}</span>` : ''}
         <span class="sub">${C.esc([gs.join(', '), e.tipo].filter(Boolean).join(' · ') || SIN_GRUPO)}</span></td>
       <td class="cgr">${gs.map(g => `<span class="gpill" style="--gc:${colorGrupo(g)}">${C.esc(g)}</span>`).join('') || raya}</td>
@@ -364,8 +429,8 @@ function resultadosEj() {
     <button type="button" class="btn mini ghost" data-pag="${ejPag - 1}" ${ejPag ? '' : 'disabled'} aria-label="Página anterior">‹</button>
     ${nums.map((i, k) => `${k && i - nums[k - 1] > 1 ? '<span class="dim">…</span>' : ''}<button type="button" class="btn mini${i === ejPag ? ' actual' : ' ghost'}" data-pag="${i}" ${i === ejPag ? 'aria-current="page"' : ''}>${i + 1}</button>`).join('')}
     <button type="button" class="btn mini ghost" data-pag="${ejPag + 1}" ${ejPag < pags - 1 ? '' : 'disabled'} aria-label="Página siguiente">›</button></nav>`;
-  return `<div class="ejwrap"><table class="ejtabla">
-      <thead><tr><th class="cmin"><span class="sr">Video</span></th><th>Nombre</th><th class="cgr">Agrupación</th><th class="cx">Tipo</th><th class="cx">Etiquetas</th><th class="cx">Equipamiento</th><th class="cx">Visible</th></tr></thead>
+  return `<div class="ejwrap"><table class="ejtabla${ejElegir ? ' elegir' : ''}">
+      <thead><tr><th class="cmin">${ejElegir ? '<input type="checkbox" class="ejchk" id="ej-todos" aria-label="Elegir todos los de esta página">' : '<span class="sr">Video</span>'}</th><th>Nombre</th><th class="cgr">Agrupación</th><th class="cx">Tipo</th><th class="cx">Etiquetas</th><th class="cx">Equipamiento</th><th class="cx">Visible</th></tr></thead>
       <tbody>${filas}</tbody></table></div>
     <div class="ejpie"><p class="hint">${desde + 1}–${desde + vis.length} de ${lista.length}</p>${pag}</div>`;
 }
@@ -427,6 +492,7 @@ export async function viewEjercicio(id) {
   const volver = back('#/biblioteca/ejercicios', 'Ejercicios');
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   const base = BASE.find(b => b.id === id);
+  if (base) await cargarBaseOculta();
   let e = id === 'nuevo' ? { nombre: '', categorias: [], tipo: '', equipos: [], tags: [], video: '', visible: true }
     : base || await C.store.getLib('ejercicios', id);
   if (!e) { C.view.innerHTML = vacio('#/biblioteca/ejercicios', 'No se encontró ese ejercicio.'); return; }
@@ -440,7 +506,15 @@ export async function viewEjercicio(id) {
         ${videoHtml(e.video, e.nombre)}
         <p class="hint">Los ejercicios de la base se pueden usar directo en bloques y rutinas. Para cambiarles algo${e.video ? '' : ' o sumarles un video'}, copialos a tus ejercicios.</p>
       </section>
-      <button class="btn primary block" id="e-copiar" type="button">Copiar a mis ejercicios</button>`;
+      <button class="btn primary block" id="e-copiar" type="button">Copiar a mis ejercicios</button>
+      <button class="btn ghost block" id="e-ocultar" type="button">${baseOculta.has(base.id) ? 'Volver a mostrar en mi base' : 'Quitar de mi base'}</button>
+      <p class="hint">${baseOculta.has(base.id) ? 'Lo quitaste de tu base: no aparece en tu lista ni en las sugerencias.' : 'Al quitarlo deja de aparecer solo para vos. Lo podés volver a mostrar desde "Ver quitados".'}</p>`;
+    C.$('#e-ocultar').onclick = ev => C.busy(ev.target, async () => {
+      const estaba = baseOculta.has(base.id);
+      estaba ? baseOculta.delete(base.id) : baseOculta.add(base.id);
+      await C.store.setBaseOculta(baseOculta);
+      C.toast(estaba ? 'De vuelta en tu base' : 'Quitado de tu base'); location.hash = '#/biblioteca/ejercicios';
+    });
     C.$('#e-copiar').onclick = ev => C.busy(ev.target, async () => {
       const { id: _, base: __, ...datos } = e;
       const yo = C.getUser(), lista = await compas();
@@ -785,7 +859,8 @@ function conectarEditor(f, estado, render) {
 export async function cargarApoyo() {
   const [propios, plantillas, bloquesLib] = await Promise.all([C.store.listLib('ejercicios'), C.store.listLib('plantillas'), C.store.listLib('bloques')]);
   const nombresPropios = new Set(propios.map(x => x.nombre.toLowerCase()));
-  return { ejLib: [...propios, ...BASE.filter(b => !nombresPropios.has(b.nombre.toLowerCase()))], plantillas, bloquesLib };
+  await cargarBaseOculta();
+  return { ejLib: [...propios, ...baseMia().filter(b => !nombresPropios.has(b.nombre.toLowerCase()))], plantillas, bloquesLib };
 }
 
 /* ---------- Bloque ---------- */

@@ -813,6 +813,12 @@ h3.sec { font-size: .85rem; color: var(--dim); letter-spacing: .08em; margin-top
 .zona-borrar { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .row.elegir { cursor: pointer; }
 .row.elegir input { width: 22px; height: 22px; min-height: 0; flex: none; accent-color: var(--accent); }
+.ejchk { width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.ejchk:disabled { opacity: .35; cursor: not-allowed; }
+.ejtabla.elegir tbody tr { cursor: pointer; }
+.ejtabla.elegir .cnom a { pointer-events: none; }
+.ejtabla.elegir .cnom a::after { display: none; }
+.ejtabla .ejchk { position: relative; z-index: 2; }
 
 /* Carpetas de equipos en la lista de alumnos */
 #a-list { display: flex; flex-direction: column; gap: 10px; }

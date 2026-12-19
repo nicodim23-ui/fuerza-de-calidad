@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261219-1802';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261219-1814';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -130,7 +130,10 @@ function localStore() {
       else { const i = list.findIndex(y => y.id === x.id); if (i >= 0) list[i] = x; else list.push(x); }
       save(); return x;
     },
-    async deleteLib(col, id) { load(); mem.lib[col] = mem.lib[col].filter(x => x.id !== id); save(); }
+    async deleteLib(col, id) { load(); mem.lib[col] = mem.lib[col].filter(x => x.id !== id); save(); },
+    // Ejercicios de la base que este entrenador quitó de su lista.
+    async getBaseOculta() { return [...(load().baseOculta || [])]; },
+    async setBaseOculta(ids) { load().baseOculta = [...ids]; save(); }
   };
 }
 
@@ -334,6 +337,12 @@ async function firebaseStore() {
       }
       return [...map.values()].sort(byName);
     }),
+    // Ejercicios de la base que este entrenador quitó de su lista (campo baseOculta de su usuario).
+    getBaseOculta: wrap(async () => {
+      const d = await F.getDoc(F.doc(db, 'usuarios', me().uid));
+      return d.exists() ? [...(d.data().baseOculta || [])] : [];
+    }),
+    setBaseOculta: wrap(ids => F.setDoc(F.doc(db, 'usuarios', me().uid), { baseOculta: [...ids] }, { merge: true })),
     getLib: wrap(async (col, id) => {
       const d = await F.getDoc(F.doc(db, col, id));
       return d.exists() ? { id: d.id, ...d.data() } : null;
