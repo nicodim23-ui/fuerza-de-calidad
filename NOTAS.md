@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 19-12-2026 (los 100 Shorts del canal suman ejercicios a la base)
+> Última actualización: 19-12-2026 (la base de ejercicios pasa a ser los 100 Shorts del canal)
 
 ## 1. Qué es
 
@@ -209,6 +209,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | Al crear un alumno, el entrenador pone solo el nombre (y, si quiere, con quién lo comparte). Edad, estatura, peso, teléfono, mail, objetivo y deporte los completa el alumno en la pantalla de la invitación, al crear su cuenta (son obligatorios salvo el deporte). Después los puede corregir desde "Mis datos"; si le falta alguno, en su inicio le aparece "Completá tus datos". El entrenador los sigue pudiendo editar en la ficha. Se suma el campo `deporte` a la ficha. Las reglas dejan que el alumno con cuenta cambie solo esos campos de su ficha. |
 | 17-12-2026 | Rediseño visual "premium" sin cambiar cómo funciona: tipografía Inter en minúscula, superficies con profundidad, campos y botones más finos, barra de abajo translúcida, días libres del calendario más callados y animaciones cortas al cambiar de pantalla. Los colores del logo no cambian. |
 | 19-12-2026 | Los 100 Shorts del canal de YouTube (@fuerzadecalidad) pasan a la base de la app con su video: 92 ejercicios nuevos y 8 que ya estaban (Press Pallof, Movilidad torácica en cuadrupedia, Rueda abdominal, Drop jump, Salto horizontal a un pie, Dominadas, Sentadilla con barra y Caminata del granjero) reciben su video. La base queda en 170. Todos llevan la etiqueta "Canal de YouTube"; las sesiones y promos, además, "Sesión"; los dos educativos, "Educativo"; los 4 videos sin título, "Sin título"; y los de título genérico, "Revisar nombre". Están en `CANAL` y `VIDEO_BASE` de `js/biblioteca.js`. La ficha de un ejercicio de la base ahora muestra su video y sus etiquetas. |
+| 19-12-2026 | Se borran de la base los 70 ejercicios que no tenían video (de acuerdo Nico y Fer). La base queda solo con los 100 del canal de YouTube. Las rutinas, bloques y sesiones ya armadas no cambian porque guardan su propia copia de cada ejercicio, y los ejercicios copiados a "Míos" siguen estando. |
 | 17-12-2026 | La app pasa a tema claro cálido: fondo crema, tarjetas blancas y texto carbón, con los colores del logo. También cambian a claro el color de la barra del celular, el de la app instalada y la pantalla sin conexión. |
 
 ## 11. Estado de la app
