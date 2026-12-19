@@ -277,7 +277,19 @@ let libTab = 'rutinas', ejFuente = 'mios', ejCat = '', ejTipo = '', ejEquipo = '
 // Elegir varios ejercicios para eliminarlos (Míos) o quitarlos de la base de este entrenador.
 let ejElegir = false, verQuitados = false, baseOculta = new Set();
 const ejElegidos = new Set();
-async function cargarBaseOculta() { try { baseOculta = new Set(await C.store.getBaseOculta()); } catch (e) { baseOculta = new Set(); } }
+// Lo que se quita de la base se comparte con los entrenadores con quienes se comparte algún alumno.
+async function cargarBaseOculta() {
+  try {
+    const { ids, viejos } = await C.store.getBaseOculta();
+    baseOculta = new Set(ids);
+    // Los quitados antes solo para uno pasan a ser para los dos.
+    if (viejos.length) { const lista = await compas(); C.store.ocultarBase(viejos, lista.map(k => k.uid)).catch(e => console.warn(e)); }
+  } catch (e) { baseOculta = new Set(); }
+}
+async function cambiarBase(ids, ocultar) {
+  if (ocultar) { const lista = await compas(); await C.store.ocultarBase(ids, lista.map(k => k.uid)); ids.forEach(id => baseOculta.add(id)); }
+  else { await C.store.mostrarBase(ids); ids.forEach(id => baseOculta.delete(id)); }
+}
 const baseMia = () => BASE.filter(b => !baseOculta.has(b.id));
 const POR_PAGINA = 25;
 
@@ -344,16 +356,16 @@ function tabEjercicios(propios, companeros = []) {
     <div id="ej-res">${resultadosEj()}</div>`;
 }
 // Barra para elegir varios: en Míos se borran; en la base se quitan solo para este entrenador.
-const accionElegir = () => ejFuente === 'mios' ? 'Eliminar' : verQuitados ? 'Volver a mostrar' : 'Quitar de mi base';
+const accionElegir = () => ejFuente === 'mios' ? 'Eliminar' : verQuitados ? 'Volver a mostrar' : 'Quitar de la base';
 function barraElegir() {
   const base = ejFuente === 'base';
   if (ejElegir) return `<div class="rowbtns elegirbar"><button class="btn ${verQuitados ? 'primary' : 'danger'}" type="button" id="ej-accion" disabled>${accionElegir()}</button><button class="btn ghost" type="button" id="ej-elegir">Cancelar</button></div>
     <p class="hint">${!base ? 'Se borran para siempre. Las rutinas, bloques y sesiones ya armadas no cambian, porque guardan su copia. Solo podés borrar los que cargaste vos.'
-      : verQuitados ? 'Elegí los que quieras volver a ver en tu base.' : 'Los ejercicios de la base vienen con la app: al quitarlos dejan de aparecer solo para vos, y los podés volver a mostrar cuando quieras.'}</p>`;
+      : verQuitados ? 'Elegí los que quieras volver a ver en tu base.' : 'Al quitarlos dejan de aparecer para vos y para los entrenadores con los que compartís alumnos. Los pueden volver a mostrar desde "Ver quitados".'}</p>`;
   if (!ejDatos.fuente.length && !(base && (verQuitados || baseOculta.size))) return '';
   return `<div class="rowbtns">${ejDatos.fuente.length ? `<button class="btn small ghost" type="button" id="ej-elegir">${base ? (verQuitados ? 'Elegir para volver a mostrar' : 'Elegir para quitar') : 'Elegir para eliminar'}</button>` : ''}
-    ${base && (verQuitados || baseOculta.size) ? `<button class="btn small ghost" type="button" id="ej-quitados">${verQuitados ? '‹ Volver a mi base' : `Ver quitados (${baseOculta.size})`}</button>` : ''}</div>
-    ${verQuitados ? '<p class="hint">Estos ejercicios de la base los quitaste de tu lista.</p>' : ''}`;
+    ${base && (verQuitados || baseOculta.size) ? `<button class="btn small ghost" type="button" id="ej-quitados">${verQuitados ? '‹ Volver a la base' : `Ver quitados (${baseOculta.size})`}</button>` : ''}</div>
+    ${verQuitados ? '<p class="hint">Estos ejercicios se quitaron de la base, para vos y los entrenadores con los que compartís alumnos.</p>' : ''}`;
 }
 const puedeElegir = e => ejFuente === 'base' || !e.entrenador || e.entrenador === C.getUser().uid;
 function wireElegir() {
@@ -391,9 +403,8 @@ function wireElegir() {
       for (const id of ids) { try { await C.store.deleteLib('ejercicios', id); ok++; } catch (e) { console.warn(e); } }
       C.toast(ok === cant ? `${cant} ${p} borrado${cant === 1 ? '' : 's'}` : `Se borraron ${ok} de ${cant}. Los otros no se pudieron borrar.`);
     } else {
-      ids.forEach(id => verQuitados ? baseOculta.delete(id) : baseOculta.add(id));
-      await C.store.setBaseOculta(baseOculta);
-      C.toast(verQuitados ? `${cant} ${p} de vuelta en tu base` : `${cant} ${p} quitado${cant === 1 ? '' : 's'} de tu base`);
+      await cambiarBase(ids, !verQuitados);
+      C.toast(verQuitados ? `${cant} ${p} de vuelta en la base` : `${cant} ${p} quitado${cant === 1 ? '' : 's'} de la base`);
       if (verQuitados && !baseOculta.size) verQuitados = false;
     }
     ejElegir = false; ejElegidos.clear(); viewBiblioteca();
@@ -507,13 +518,12 @@ export async function viewEjercicio(id) {
         <p class="hint">Los ejercicios de la base se pueden usar directo en bloques y rutinas. Para cambiarles algo${e.video ? '' : ' o sumarles un video'}, copialos a tus ejercicios.</p>
       </section>
       <button class="btn primary block" id="e-copiar" type="button">Copiar a mis ejercicios</button>
-      <button class="btn ghost block" id="e-ocultar" type="button">${baseOculta.has(base.id) ? 'Volver a mostrar en mi base' : 'Quitar de mi base'}</button>
-      <p class="hint">${baseOculta.has(base.id) ? 'Lo quitaste de tu base: no aparece en tu lista ni en las sugerencias.' : 'Al quitarlo deja de aparecer solo para vos. Lo podés volver a mostrar desde "Ver quitados".'}</p>`;
+      <button class="btn ghost block" id="e-ocultar" type="button">${baseOculta.has(base.id) ? 'Volver a mostrar en la base' : 'Quitar de la base'}</button>
+      <p class="hint">${baseOculta.has(base.id) ? 'Está quitado de la base: no aparece en la lista ni en las sugerencias, para vos y los entrenadores con los que compartís alumnos.' : 'Al quitarlo deja de aparecer para vos y para los entrenadores con los que compartís alumnos. Se puede volver a mostrar desde "Ver quitados".'}</p>`;
     C.$('#e-ocultar').onclick = ev => C.busy(ev.target, async () => {
       const estaba = baseOculta.has(base.id);
-      estaba ? baseOculta.delete(base.id) : baseOculta.add(base.id);
-      await C.store.setBaseOculta(baseOculta);
-      C.toast(estaba ? 'De vuelta en tu base' : 'Quitado de tu base'); location.hash = '#/biblioteca/ejercicios';
+      await cambiarBase([base.id], !estaba);
+      C.toast(estaba ? 'De vuelta en la base' : 'Quitado de la base'); location.hash = '#/biblioteca/ejercicios';
     });
     C.$('#e-copiar').onclick = ev => C.busy(ev.target, async () => {
       const { id: _, base: __, ...datos } = e;

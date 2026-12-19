@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261219-1814';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261219-1816';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -132,8 +132,9 @@ function localStore() {
     },
     async deleteLib(col, id) { load(); mem.lib[col] = mem.lib[col].filter(x => x.id !== id); save(); },
     // Ejercicios de la base que este entrenador quitó de su lista.
-    async getBaseOculta() { return [...(load().baseOculta || [])]; },
-    async setBaseOculta(ids) { load().baseOculta = [...ids]; save(); }
+    async getBaseOculta() { return { ids: [...(load().baseOculta || [])], viejos: [] }; },
+    async ocultarBase(ids) { const m = load(); m.baseOculta = [...new Set([...(m.baseOculta || []), ...ids])]; save(); },
+    async mostrarBase(ids) { const m = load(); m.baseOculta = (m.baseOculta || []).filter(x => !ids.includes(x)); save(); }
   };
 }
 
@@ -337,12 +338,28 @@ async function firebaseStore() {
       }
       return [...map.values()].sort(byName);
     }),
-    // Ejercicios de la base que este entrenador quitó de su lista (campo baseOculta de su usuario).
+    // Ejercicios de la base quitados: colección "baseOculta", un documento por ejercicio quitado,
+    // compartido con los entrenadores con quienes se comparte algún alumno (campo "entrenadores").
+    // "viejos": los que se quitaron antes solo para uno (campo baseOculta de su usuario), para pasarlos.
     getBaseOculta: wrap(async () => {
-      const d = await F.getDoc(F.doc(db, 'usuarios', me().uid));
-      return d.exists() ? [...(d.data().baseOculta || [])] : [];
+      const [s, u] = await Promise.all([
+        F.getDocs(F.query(F.collection(db, 'baseOculta'), F.where('entrenadores', 'array-contains', me().uid))),
+        F.getDoc(F.doc(db, 'usuarios', me().uid))]);
+      const viejos = u.exists() ? [...(u.data().baseOculta || [])] : [];
+      return { ids: [...new Set([...s.docs.map(d => d.data().base), ...viejos])], viejos };
     }),
-    setBaseOculta: wrap(ids => F.setDoc(F.doc(db, 'usuarios', me().uid), { baseOculta: [...ids] }, { merge: true })),
+    ocultarBase: wrap(async (ids, entrenadores = []) => {
+      const yo = me().uid, todos = [...new Set([yo, ...entrenadores])];
+      await Promise.all(ids.map(base => F.setDoc(F.doc(db, 'baseOculta', `${yo}_${base}`), { base, entrenador: yo, entrenadores: todos, creado: F.serverTimestamp() })));
+      await F.setDoc(F.doc(db, 'usuarios', yo), { baseOculta: [] }, { merge: true });
+    }),
+    mostrarBase: wrap(async ids => {
+      const s = await F.getDocs(F.query(F.collection(db, 'baseOculta'), F.where('entrenadores', 'array-contains', me().uid)));
+      await Promise.all(s.docs.filter(d => ids.includes(d.data().base)).map(d => F.deleteDoc(d.ref)));
+      const u = await F.getDoc(F.doc(db, 'usuarios', me().uid));
+      const viejos = u.exists() ? (u.data().baseOculta || []) : [];
+      if (viejos.some(x => ids.includes(x))) await F.setDoc(F.doc(db, 'usuarios', me().uid), { baseOculta: viejos.filter(x => !ids.includes(x)) }, { merge: true });
+    }),
     getLib: wrap(async (col, id) => {
       const d = await F.getDoc(F.doc(db, col, id));
       return d.exists() ? { id: d.id, ...d.data() } : null;

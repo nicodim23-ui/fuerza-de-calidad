@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 19-12-2026 (eliminar varios ejercicios y quitar ejercicios de la base)
+> Última actualización: 19-12-2026 (quitar ejercicios de la base, compartido entre entrenadores)
 
 ## 1. Qué es
 
@@ -212,6 +212,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 19-12-2026 | Se borran de la base los 70 ejercicios que no tenían video (de acuerdo Nico y Fer). La base queda solo con los 100 del canal de YouTube. Las rutinas, bloques y sesiones ya armadas no cambian porque guardan su propia copia de cada ejercicio, y los ejercicios copiados a "Míos" siguen estando. |
 | 19-12-2026 | Eliminar ejercicios desde la lista: botón "Elegir para eliminar" en Míos (casillas, "elegir todos los de la página" y confirmación con doble toque). Solo se pueden borrar los que cargó uno; los compartidos por el otro entrenador aparecen sin casilla. Las rutinas y sesiones ya armadas no cambian. |
 | 19-12-2026 | Los ejercicios de la base no se borran (vienen con la app y son de los dos): cada entrenador los puede quitar de su base, eligiendo varios ("Elegir para quitar") o desde la ficha ("Quitar de mi base"). Dejan de aparecer en su lista y en las sugerencias. "Ver quitados" los muestra para volver a mostrarlos. Se guarda en `usuarios/{uid}` campo `baseOculta` (las reglas ya dejan que cada uno escriba su usuario, no hay que pegar reglas nuevas). Mientras se elige, tocar la fila marca la casilla. |
+| 19-12-2026 | Quitar ejercicios de la base pasa a ser compartido: lo que quita un entrenador deja de aparecer también para los entrenadores con los que comparte algún alumno (igual que los ejercicios propios), y cualquiera de ellos lo puede volver a mostrar. Se guarda en la colección `baseOculta` (un documento por ejercicio quitado: `base`, `entrenador`, `entrenadores`). Lo quitado antes en `usuarios/{uid}.baseOculta` se pasa solo a la colección nueva. Hay que pegar las reglas nuevas de `firestore.rules`. |
 | 17-12-2026 | La app pasa a tema claro cálido: fondo crema, tarjetas blancas y texto carbón, con los colores del logo. También cambian a claro el color de la barra del celular, el de la app instalada y la pantalla sin conexión. |
 
 ## 11. Estado de la app
@@ -246,6 +247,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Notificaciones de mensajes al celular | Hecha (15-12-2026). `vapidKey` y secreto `FIREBASE_SA` cargados. Para que lleguen en 1 o 2 minutos con la app cerrada falta configurar el cronjob externo (ver "Avisos de mensajes rápidos") |
 | Sesiones adaptadas para una integrante de un grupo o equipo | Hecha (15-12-2026) |
 | Instalar la app en celular y compu (PWA) | Hecha (15-12-2026) |
+| Eliminar ejercicios propios desde la lista y quitar ejercicios de la base para los dos | Hecha (19-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola: hasta entonces, quitar de la base da error |
 
 **Archivos**
 - `index.html`: la página de la app.

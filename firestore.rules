@@ -129,6 +129,18 @@ service cloud.firestore {
                     && resource.data.entrenador == request.auth.uid;
     }
 
+    // Ejercicios de la base quitados: uno por ejercicio quitado. Los ven y los pueden volver a
+    // mostrar (borrar) quien lo quitó y los que figuran en "entrenadores" (con quienes comparte alumnos).
+    match /baseOculta/{id} {
+      allow create, update: if request.auth != null
+                    && request.resource.data.entrenador == request.auth.uid
+                    && id == request.auth.uid + '_' + request.resource.data.base
+                    && request.auth.uid in request.resource.data.entrenadores;
+      allow read, delete: if request.auth != null
+                    && (resource.data.entrenador == request.auth.uid
+                        || request.auth.uid in resource.data.get('entrenadores', []));
+    }
+
     // Resto de la biblioteca (plantillas de series, bloques, programas, cuestionarios,
     // combos de hábitos y grupos o equipos de alumnos): cada entrenador ve y edita solo lo suyo.
     match /{coleccion}/{id} {
