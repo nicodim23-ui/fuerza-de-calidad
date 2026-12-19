@@ -141,7 +141,7 @@ const CANAL = [
 const VIDEO_BASE = { 'Press Pallof': 'cTOvN-oV9zQ', 'Movilidad torácica en cuadrupedia': 'aFzGUvASSyg', 'Rueda abdominal': 'Uyg2xzq6RuA', 'Drop jump': 'TrtGSrIL7AQ', 'Salto horizontal a un pie': 'sb6dmTe8W0s', 'Dominadas': 'OXycGe8FoHM', 'Sentadilla con barra': 'BY1QHFX3AVY', 'Caminata del granjero': 'o_iAW-J0Rv8' };
 const SHORT = id => 'https://www.youtube.com/shorts/' + id;
 
-// Ejercicios base: vienen con la app (todos con su video del canal), se pueden usar directo o copiar a "Míos" para editarlos.
+// Ejercicios base: vienen con la app (todos con su video del canal), se usan directo (desde el 19-12-2026 ya no hay "Míos" en la lista).
 // Desde el 19-12-2026 la base tiene solo los ejercicios con video del canal de YouTube.
 const BASE = [
   ['Sentadilla con barra', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Barra y discos'],
@@ -273,7 +273,7 @@ const TABS = [
   ['ejercicios', 'Ejercicios'], ['plantillas', 'Plantillas'], ['bloques', 'Bloques'], ['rutinas', 'Rutinas'],
   ['programas', 'Programas'], ['cuestionarios', 'Cuestionarios'], ['habitos', 'Hábitos']
 ];
-let libTab = 'rutinas', ejFuente = 'mios', ejCat = '', ejTipo = '', ejEquipo = '', ejQ = '', ejPag = 0, ejDatos = null, carpetaSel = {};
+let libTab = 'rutinas', ejFuente = 'base', ejCat = '', ejTipo = '', ejEquipo = '', ejQ = '', ejPag = 0, ejDatos = null, carpetaSel = {};
 // Elegir varios ejercicios para eliminarlos (Míos) o quitarlos de la base de este entrenador.
 let ejElegir = false, verQuitados = false, baseOculta = new Set();
 // Cambiar nombres: modo de la lista con un casillero de texto por ejercicio.
@@ -350,12 +350,7 @@ function tabEjercicios(propios, companeros = []) {
   const grupos = [['', 'Todos', fuente.length], ...AGRUPACIONES.map(g => [g, g, cuenta(g)]), [SIN_GRUPO, SIN_GRUPO, cuenta(SIN_GRUPO)]].filter(([v, , n]) => !v || v === ejCat || n || AGRUPACIONES.includes(v));
   return `
     <div class="ejtop">
-      <div class="seg" role="group" aria-label="Qué ejercicios ver">
-        <button type="button" data-fuente="mios" aria-pressed="${ejFuente === 'mios'}">Míos (${propios.length})</button>
-        <button type="button" data-fuente="base" aria-pressed="${ejFuente === 'base'}">Base de la app (${baseMia().length})</button>
-      </div>
       <div class="field ejbuscar"><label for="ej-q" class="sr">Buscar</label><input id="ej-q" type="search" value="${C.esc(ejQ)}" placeholder="Buscar por nombre, tipo o etiqueta" autocomplete="off"></div>
-      <a class="btn primary" href="#/ejercicio/nuevo">+ Crear ejercicio</a>
     </div>
     <div class="agrup" role="group" aria-label="Agrupación">${grupos.map(([v, l, n]) => `<button type="button" data-cat="${C.esc(v)}" aria-pressed="${v === ejCat}">${v ? `<i style="background:${colorGrupo(v)}"></i>` : ''}${C.esc(l)} <b>${n}</b></button>`).join('')}</div>
     <details class="filtros" ${filtros ? 'open' : ''}><summary>Filtrar por tipo o equipamiento${filtros ? ` (${filtros})` : ''}</summary>
@@ -558,21 +553,14 @@ export async function viewEjercicio(id) {
         <p><b>Agrupación:</b> ${C.esc(gruposDe(e).join(', ') || SIN_GRUPO)}</p><p><b>Tipo:</b> ${C.esc(e.tipo)}</p><p><b>Equipamiento:</b> ${C.esc(e.equipos.join(', '))}</p>
         ${e.tags?.length ? `<p><b>Etiquetas:</b> ${C.esc(e.tags.join(', '))}</p>` : ''}
         ${videoHtml(e.video, e.nombre)}
-        <p class="hint">Los ejercicios de la base se pueden usar directo en bloques y rutinas. Para cambiarles algo${e.video ? '' : ' o sumarles un video'}, copialos a tus ejercicios.</p>
+        <p class="hint">Los ejercicios de la base se pueden usar directo en bloques y rutinas.</p>
       </section>
-      <button class="btn primary block" id="e-copiar" type="button">Copiar a mis ejercicios</button>
       <button class="btn ghost block" id="e-ocultar" type="button">${baseOculta.has(base.id) ? 'Volver a mostrar en la base' : 'Quitar de la base'}</button>
       <p class="hint">${baseOculta.has(base.id) ? 'Está quitado de la base: no aparece en la lista ni en las sugerencias, para vos y los entrenadores con los que compartís alumnos.' : 'Al quitarlo deja de aparecer para vos y para los entrenadores con los que compartís alumnos. Se puede volver a mostrar desde "Ver quitados".'}</p>`;
     C.$('#e-ocultar').onclick = ev => C.busy(ev.target, async () => {
       const estaba = baseOculta.has(base.id);
       await cambiarBase([base.id], !estaba);
       C.toast(estaba ? 'De vuelta en la base' : 'Quitado de la base'); location.hash = '#/biblioteca/ejercicios';
-    });
-    C.$('#e-copiar').onclick = ev => C.busy(ev.target, async () => {
-      const { id: _, base: __, nombreOriginal: ___, ...datos } = e;
-      const yo = C.getUser(), lista = await compas();
-      const n = await C.store.saveLib('ejercicios', { ...datos, origen: base.id, autor: yo.name, entrenadores: [yo.uid, ...lista.map(k => k.uid)] });
-      C.toast('Copiado a tus ejercicios'); location.hash = `#/ejercicio/${n.id}`;
     });
     return;
   }
