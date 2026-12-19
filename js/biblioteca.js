@@ -276,6 +276,9 @@ const TABS = [
 let libTab = 'rutinas', ejFuente = 'mios', ejCat = '', ejTipo = '', ejEquipo = '', ejQ = '', ejPag = 0, ejDatos = null, carpetaSel = {};
 // Elegir varios ejercicios para eliminarlos (Míos) o quitarlos de la base de este entrenador.
 let ejElegir = false, verQuitados = false, baseOculta = new Set();
+// Cambiar nombres: modo de la lista con un casillero de texto por ejercicio.
+let ejNombres = false;
+const nombresNuevos = new Map();
 const ejElegidos = new Set();
 // Lo que se quita de la base se comparte con los entrenadores con quienes se comparte algún alumno.
 async function cargarBaseOculta() {
@@ -285,6 +288,14 @@ async function cargarBaseOculta() {
     // Los quitados antes solo para uno pasan a ser para los dos.
     if (viejos.length) { const lista = await compas(); C.store.ocultarBase(viejos, lista.map(k => k.uid)).catch(e => console.warn(e)); }
   } catch (e) { baseOculta = new Set(); }
+  await cargarBaseNombres();
+}
+// Nombres de la base cambiados por los entrenadores (compartidos como lo quitado).
+BASE.forEach(b => { b.nombreOriginal = b.nombre; });
+async function cargarBaseNombres() {
+  let m = {};
+  try { m = await C.store.getBaseNombres(); } catch (e) { console.warn(e); }
+  BASE.forEach(b => { b.nombre = m[b.id] || b.nombreOriginal; });
 }
 async function cambiarBase(ids, ocultar) {
   if (ocultar) { const lista = await compas(); await C.store.ocultarBase(ids, lista.map(k => k.uid)); ids.forEach(id => baseOculta.add(id)); }
@@ -314,7 +325,7 @@ function wireLista() {
     const t = q.value.trim().toLowerCase();
     C.view.querySelectorAll('#lib-list li').forEach(li => { li.hidden = !li.dataset.q.includes(t); });
   };
-  C.view.querySelectorAll('[data-fuente]').forEach(b => b.onclick = () => { ejFuente = b.dataset.fuente; ejPag = 0; ejCat = ''; ejElegir = false; verQuitados = false; ejElegidos.clear(); viewBiblioteca(); });
+  C.view.querySelectorAll('[data-fuente]').forEach(b => b.onclick = () => { ejFuente = b.dataset.fuente; ejPag = 0; ejCat = ''; ejElegir = false; ejNombres = false; nombresNuevos.clear(); verQuitados = false; ejElegidos.clear(); viewBiblioteca(); });
   C.view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ejCat = b.dataset.cat; ejPag = 0; viewBiblioteca(); });
   const eq = C.$('#ej-q'), res = C.$('#ej-res');
   if (eq) eq.oninput = () => { ejQ = eq.value; ejPag = 0; res.innerHTML = resultadosEj(); };
@@ -324,6 +335,7 @@ function wireLista() {
     if (b.dataset.vid) { const e = ejDatos.fuente.find(x => x.id === b.dataset.vid); if (e) verVideo(e); }
   };
   wireElegir();
+  wireNombres();
   C.view.querySelectorAll('[data-carpeta]').forEach(b => b.onclick = () => { carpetaSel[libTab] = b.dataset.carpeta; viewBiblioteca(); });
   const ft = C.$('#f-tipo'); if (ft) ft.onchange = () => { ejTipo = ft.value; ejPag = 0; viewBiblioteca(); };
   const fe = C.$('#f-equipo'); if (fe) fe.onchange = () => { ejEquipo = fe.value; ejPag = 0; viewBiblioteca(); };
@@ -359,13 +371,43 @@ function tabEjercicios(propios, companeros = []) {
 const accionElegir = () => ejFuente === 'mios' ? 'Eliminar' : verQuitados ? 'Volver a mostrar' : 'Quitar de la base';
 function barraElegir() {
   const base = ejFuente === 'base';
+  if (ejNombres) return `<div class="rowbtns elegirbar"><button class="btn primary" type="button" id="ej-guardar-nom" disabled>Guardar nombres</button><button class="btn ghost" type="button" id="ej-nombres">Cancelar</button></div>
+    <p class="hint">Escribí el nombre nuevo en cada casillero. Los cambios se guardan juntos al tocar "Guardar nombres", aunque pases de página o busques.${base
+      ? ' En la base, el nombre nuevo lo ven también los entrenadores con los que compartís alumnos; si dejás el casillero vacío, vuelve al nombre original.'
+      : ' Tus ejercicios los ven también los entrenadores con los que compartís alumnos.'} Las rutinas y sesiones ya armadas siguen con el nombre de antes.</p>`;
   if (ejElegir) return `<div class="rowbtns elegirbar"><button class="btn ${verQuitados ? 'primary' : 'danger'}" type="button" id="ej-accion" disabled>${accionElegir()}</button><button class="btn ghost" type="button" id="ej-elegir">Cancelar</button></div>
     <p class="hint">${!base ? 'Se borran para siempre. Las rutinas, bloques y sesiones ya armadas no cambian, porque guardan su copia. Solo podés borrar los que cargaste vos.'
       : verQuitados ? 'Elegí los que quieras volver a ver en tu base.' : 'Al quitarlos dejan de aparecer para vos y para los entrenadores con los que compartís alumnos. Los pueden volver a mostrar desde "Ver quitados".'}</p>`;
   if (!ejDatos.fuente.length && !(base && (verQuitados || baseOculta.size))) return '';
-  return `<div class="rowbtns">${ejDatos.fuente.length ? `<button class="btn small ghost" type="button" id="ej-elegir">${base ? (verQuitados ? 'Elegir para volver a mostrar' : 'Elegir para quitar') : 'Elegir para eliminar'}</button>` : ''}
+  return `<div class="rowbtns">${ejDatos.fuente.length && !verQuitados ? '<button class="btn small ghost" type="button" id="ej-nombres">✎ Cambiar nombres</button>' : ''}${ejDatos.fuente.length ? `<button class="btn small ghost" type="button" id="ej-elegir">${base ? (verQuitados ? 'Elegir para volver a mostrar' : 'Elegir para quitar') : 'Elegir para eliminar'}</button>` : ''}
     ${base && (verQuitados || baseOculta.size) ? `<button class="btn small ghost" type="button" id="ej-quitados">${verQuitados ? '‹ Volver a la base' : `Ver quitados (${baseOculta.size})`}</button>` : ''}</div>
     ${verQuitados ? '<p class="hint">Estos ejercicios se quitaron de la base, para vos y los entrenadores con los que compartís alumnos.</p>' : ''}`;
+}
+// Cambiar nombres de varios ejercicios a la vez.
+function wireNombres() {
+  const bn = C.$('#ej-nombres'); if (bn) bn.onclick = () => { ejNombres = !ejNombres; ejElegir = false; nombresNuevos.clear(); viewBiblioteca(); };
+  const res = C.$('#ej-res'), g = C.$('#ej-guardar-nom');
+  if (!res || !g) return;
+  const contar = () => { g.disabled = !nombresNuevos.size; g.textContent = nombresNuevos.size ? `Guardar nombres (${nombresNuevos.size})` : 'Guardar nombres'; };
+  res.addEventListener('input', ev => {
+    const i = ev.target; if (!i.dataset.nom) return;
+    const e = ejDatos.fuente.find(x => x.id === i.dataset.nom); if (!e) return;
+    const v = i.value.trim();
+    if (v === e.nombre || (!v && !e.base)) nombresNuevos.delete(e.id); else nombresNuevos.set(e.id, i.value);
+    i.classList.toggle('cambiado', nombresNuevos.has(e.id)); contar();
+  });
+  contar();
+  g.onclick = () => C.busy(g, async () => {
+    const cambios = [...nombresNuevos].map(([id, n]) => [ejDatos.fuente.find(x => x.id === id), n.trim()]).filter(([e]) => e);
+    if (ejFuente === 'base') {
+      const lista = await compas();
+      await C.store.setBaseNombres(cambios.map(([e, n]) => [e.id, n === e.nombreOriginal ? '' : n]), lista.map(k => k.uid));
+    } else {
+      for (const [e, n] of cambios) { const { id, ...x } = e; await C.store.saveLib('ejercicios', limpio({ id, ...x, nombre: n })); }
+    }
+    C.toast(`${cambios.length} ${cambios.length === 1 ? 'nombre cambiado' : 'nombres cambiados'}`);
+    ejNombres = false; nombresNuevos.clear(); viewBiblioteca();
+  });
 }
 const puedeElegir = e => ejFuente === 'base' || !e.entrenador || e.entrenador === C.getUser().uid;
 function wireElegir() {
@@ -426,7 +468,7 @@ function resultadosEj() {
     return `<tr>
       <td class="cmin">${ejElegir ? `<input type="checkbox" class="ejchk" data-elegir="${C.esc(e.id)}" ${ejElegidos.has(e.id) ? 'checked' : ''} ${puedeElegir(e) ? '' : 'disabled title="Solo lo puede borrar quien lo cargó"'} aria-label="Elegir ${C.esc(e.nombre)}">`
         : e.video ? `<button type="button" class="dthumb" data-vid="${C.esc(e.id)}" aria-label="Ver video de ${C.esc(e.nombre)}">${thumb(e)}<span class="play" aria-hidden="true">▶</span></button>` : thumb(e)}</td>
-      <td class="cnom"><a href="${href}">${C.esc(e.nombre)}</a>${e.entrenador && e.entrenador !== yo.uid ? ` <span class="pill gold">De ${C.esc((e.autor || 'otro profe').split(' ')[0])}</span>` : ''}
+      <td class="cnom">${ejNombres ? `<input class="ejnom${nombresNuevos.has(e.id) ? ' cambiado' : ''}" data-nom="${C.esc(e.id)}" value="${C.esc(nombresNuevos.get(e.id) ?? e.nombre)}" placeholder="${C.esc(e.nombreOriginal || 'Nombre del ejercicio')}" aria-label="Nombre de ${C.esc(e.nombre)}" autocomplete="off">${e.base && e.nombre !== e.nombreOriginal ? `<span class="sub">Original: ${C.esc(e.nombreOriginal)}</span>` : ''}` : `<a href="${href}">${C.esc(e.nombre)}</a>`}${e.entrenador && e.entrenador !== yo.uid ? ` <span class="pill gold">De ${C.esc((e.autor || 'otro profe').split(' ')[0])}</span>` : ''}
         <span class="sub">${C.esc([gs.join(', '), e.tipo].filter(Boolean).join(' · ') || SIN_GRUPO)}</span></td>
       <td class="cgr">${gs.map(g => `<span class="gpill" style="--gc:${colorGrupo(g)}">${C.esc(g)}</span>`).join('') || raya}</td>
       <td class="cx">${C.esc(e.tipo) || raya}</td>
@@ -512,6 +554,7 @@ export async function viewEjercicio(id) {
   if (base) {
     C.view.innerHTML = volver + C.head(e.nombre, 'Ejercicio de la base') + `
       <section class="panel">
+        ${base.nombreOriginal && base.nombre !== base.nombreOriginal ? `<p><b>Nombre original:</b> ${C.esc(base.nombreOriginal)}</p>` : ''}
         <p><b>Agrupación:</b> ${C.esc(gruposDe(e).join(', ') || SIN_GRUPO)}</p><p><b>Tipo:</b> ${C.esc(e.tipo)}</p><p><b>Equipamiento:</b> ${C.esc(e.equipos.join(', '))}</p>
         ${e.tags?.length ? `<p><b>Etiquetas:</b> ${C.esc(e.tags.join(', '))}</p>` : ''}
         ${videoHtml(e.video, e.nombre)}
@@ -526,7 +569,7 @@ export async function viewEjercicio(id) {
       C.toast(estaba ? 'De vuelta en la base' : 'Quitado de la base'); location.hash = '#/biblioteca/ejercicios';
     });
     C.$('#e-copiar').onclick = ev => C.busy(ev.target, async () => {
-      const { id: _, base: __, ...datos } = e;
+      const { id: _, base: __, nombreOriginal: ___, ...datos } = e;
       const yo = C.getUser(), lista = await compas();
       const n = await C.store.saveLib('ejercicios', { ...datos, origen: base.id, autor: yo.name, entrenadores: [yo.uid, ...lista.map(k => k.uid)] });
       C.toast('Copiado a tus ejercicios'); location.hash = `#/ejercicio/${n.id}`;

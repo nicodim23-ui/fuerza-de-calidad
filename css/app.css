@@ -819,6 +819,8 @@ h3.sec { font-size: .85rem; color: var(--dim); letter-spacing: .08em; margin-top
 .ejtabla.elegir .cnom a { pointer-events: none; }
 .ejtabla.elegir .cnom a::after { display: none; }
 .ejtabla .ejchk { position: relative; z-index: 2; }
+.ejtabla .ejnom { width: 100%; min-height: 40px; padding: 8px 10px; font-weight: 600; }
+.ejtabla .ejnom.cambiado { border-color: var(--accent); background: #FDF1E9; }
 
 /* Carpetas de equipos en la lista de alumnos */
 #a-list { display: flex; flex-direction: column; gap: 10px; }

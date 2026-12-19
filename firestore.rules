@@ -141,6 +141,18 @@ service cloud.firestore {
                         || request.auth.uid in resource.data.get('entrenadores', []));
     }
 
+    // Nombres cambiados de ejercicios de la base: mismo criterio que baseOculta.
+    match /baseNombres/{id} {
+      allow create, update: if request.auth != null
+                    && request.resource.data.entrenador == request.auth.uid
+                    && id == request.auth.uid + '_' + request.resource.data.base
+                    && request.resource.data.nombre is string
+                    && request.auth.uid in request.resource.data.entrenadores;
+      allow read, delete: if request.auth != null
+                    && (resource.data.entrenador == request.auth.uid
+                        || request.auth.uid in resource.data.get('entrenadores', []));
+    }
+
     // Resto de la biblioteca (plantillas de series, bloques, programas, cuestionarios,
     // combos de hábitos y grupos o equipos de alumnos): cada entrenador ve y edita solo lo suyo.
     match /{coleccion}/{id} {
