@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 17-12-2026 (eliminar alumnos, carpetas por equipo y sesiones adaptadas)
+> Última actualización: 19-12-2026 (los 100 Shorts del canal suman ejercicios a la base)
 
 ## 1. Qué es
 
@@ -208,6 +208,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 14-12-2026 | El Inicio del entrenador es un panel con todos sus alumnos (`js/panel.js`): arriba, cuántos están entrenando ahora, no pudieron, empezaron y no terminaron, tienen pendiente, ya hicieron o no tienen rutina hoy (tocando uno se filtra). Cada alumno es una tarjeta con su estado de hoy (series hechas mientras entrena; minutos, esfuerzo, carga y comentario si terminó; motivo si no pudo), la semana en puntos de colores, el bienestar de hoy con lo que dio mal, y avisos de lesión, sin cuenta o sesiones pasadas sin marcar. Al costado, los últimos reportes de los 7 días. Se toma "entrenando ahora" si arrancó hace menos de 3 horas. La pantalla se actualiza sola cada 2 minutos. Tocar un alumno abre su calendario. Solo lee datos: no cambia las reglas. |
 | 14-12-2026 | Al crear un alumno, el entrenador pone solo el nombre (y, si quiere, con quién lo comparte). Edad, estatura, peso, teléfono, mail, objetivo y deporte los completa el alumno en la pantalla de la invitación, al crear su cuenta (son obligatorios salvo el deporte). Después los puede corregir desde "Mis datos"; si le falta alguno, en su inicio le aparece "Completá tus datos". El entrenador los sigue pudiendo editar en la ficha. Se suma el campo `deporte` a la ficha. Las reglas dejan que el alumno con cuenta cambie solo esos campos de su ficha. |
 | 17-12-2026 | Rediseño visual "premium" sin cambiar cómo funciona: tipografía Inter en minúscula, superficies con profundidad, campos y botones más finos, barra de abajo translúcida, días libres del calendario más callados y animaciones cortas al cambiar de pantalla. Los colores del logo no cambian. |
+| 19-12-2026 | Los 100 Shorts del canal de YouTube (@fuerzadecalidad) pasan a la base de la app con su video: 92 ejercicios nuevos y 8 que ya estaban (Press Pallof, Movilidad torácica en cuadrupedia, Rueda abdominal, Drop jump, Salto horizontal a un pie, Dominadas, Sentadilla con barra y Caminata del granjero) reciben su video. La base queda en 170. Todos llevan la etiqueta "Canal de YouTube"; las sesiones y promos, además, "Sesión"; los dos educativos, "Educativo"; los 4 videos sin título, "Sin título"; y los de título genérico, "Revisar nombre". Están en `CANAL` y `VIDEO_BASE` de `js/biblioteca.js`. La ficha de un ejercicio de la base ahora muestra su video y sus etiquetas. |
 | 17-12-2026 | La app pasa a tema claro cálido: fondo crema, tarjetas blancas y texto carbón, con los colores del logo. También cambian a claro el color de la barra del celular, el de la app instalada y la pantalla sin conexión. |
 
 ## 11. Estado de la app

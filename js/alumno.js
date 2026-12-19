@@ -1,8 +1,8 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261218-1114';
-import * as Chat from './chat.js?v=20261218-1114';
-import * as Ins from './instalar.js?v=20261218-1114';
+import * as Bib from './biblioteca.js?v=20261219-1759';
+import * as Chat from './chat.js?v=20261219-1759';
+import * as Ins from './instalar.js?v=20261219-1759';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }

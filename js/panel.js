@@ -1,6 +1,6 @@
 // Panel del entrenador (Inicio): cómo está cada alumno hoy y en la semana, de un vistazo.
 // Lee las sesiones (asignaciones) y el wellness de cada alumno; no guarda nada.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261218-1114';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261219-1759';
 
 let C;
 export function initPanel(ctx) { C = ctx; }

@@ -41,6 +41,106 @@ const VARS = { carga: ['Carga', 'kg'], pct: ['% del máximo', '%'], rpe: ['RPE',
   tempo: ['Tempo', ''], tiempo: ['Tiempo', 's'], dist: ['Distancia', 'm'] };
 const BLOQUES_SUGERIDOS = ['Entrada en calor', 'Activación', 'Movilidad', 'Bloque principal', 'Bloque complementario', 'Core', 'Vuelta a la calma'];
 
+// Ejercicios del canal de YouTube de Fuerza de Calidad (Shorts): nombre, agrupación, tipo, equipamiento,
+// id del video y etiquetas. Se suman a la base con su video.
+const CANAL = [
+  ['Plataformas de fuerza', '', 'Otros', 'Peso corporal', '7skR1UEaL7A', ["Canal de YouTube", "Sesión"]],
+  ['Video del canal del 05-11-2026', '', 'Otros', 'Peso corporal', 'kwStVg66WZc', ["Canal de YouTube", "Sin título"]],
+  ['Peso muerto: técnica', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos', 'EbbKjKKtKaU', ["Canal de YouTube", "Educativo"]],
+  ['Mito o verdad: abdominales y grasa abdominal', '', 'Otros', 'Peso corporal', '5xdw3og_fu4', ["Canal de YouTube", "Educativo"]],
+  ['Drills de velocidad en hockey', '', 'Carrera y cambios de dirección', 'Conos', 'V8AfjJzjioA', ["Canal de YouTube", "Sesión"]],
+  ['Sesión de fuerza máxima de tren superior', 'Empuje de miembros superiores', 'Empuje horizontal', 'Barra y discos', '5L2ezYzXdpE', ["Canal de YouTube", "Sesión"]],
+  ['Full body mujeres', '', 'Otros', 'Mancuernas', 'DL3PK9rlGbg', ["Canal de YouTube", "Sesión"]],
+  ['Video del canal del 21-10-2026', '', 'Otros', 'Peso corporal', 'xVF2R8ullyQ', ["Canal de YouTube", "Sin título"]],
+  ['Micro sesiones de aceleración y velocidad', '', 'Carrera y cambios de dirección', 'Conos', 'H6I-2LETvSk', ["Canal de YouTube", "Sesión"]],
+  ['Sesión de potencia hockey sub 19', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'fNo203DxnFU', ["Canal de YouTube", "Sesión"]],
+  ['Sesión de entrenamiento de vóley', '', 'Otros', 'Peso corporal', '9q4Z_QKcj9Y', ["Canal de YouTube", "Sesión"]],
+  ['Glúteos de acero', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos', 'uvG_N5iMYKc', ["Canal de YouTube", "Sesión"]],
+  ['Caminata valija', 'Zona media', 'Acarreos', 'Kettlebell', 'p2U8e_gf12Q', ["Canal de YouTube"]],
+  ['Plancha frontal dinámica con toques', 'Zona media', 'Zona media: anti-extensión', 'Peso corporal', 'aZxVKa5NQVY', ["Canal de YouTube"]],
+  ['Sentadilla búlgara en déficit con barra', 'Rodilla dominante un pie', 'Unilateral', 'Barra y discos', 'k7-1Ql47pys', ["Canal de YouTube"]],
+  ['Sentadilla en déficit con kettlebell', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Kettlebell', '6JTb3OhpvJc', ["Canal de YouTube"]],
+  ['Patada lateral en polea', 'Cadera dominante un pie', 'Unilateral', 'Máquina de poleas', 'tKWxa0knmWQ', ["Canal de YouTube"]],
+  ['Sesión de sprint', '', 'Carrera y cambios de dirección', 'Conos', 'B4IlU_LT1JA', ["Canal de YouTube", "Sesión"]],
+  ['Rutina de fuerza máxima', '', 'Otros', 'Barra y discos', 'Mfuvt1fGdG4', ["Canal de YouTube", "Sesión"]],
+  ['Entrenamiento personalizado para futbolistas', '', 'Otros', 'Peso corporal', 'XIJon9YHTWo', ["Canal de YouTube", "Sesión"]],
+  ['Video del canal del 22-07-2026', '', 'Otros', 'Peso corporal', 'gFL3NLIFwSE', ["Canal de YouTube", "Sin título"]],
+  ['Rotación torácica en posición de peso muerto', 'Movilidad de tórax', 'Movilidad articular', 'Peso corporal', 'x1wb-13BOzk', ["Canal de YouTube"]],
+  ['Video del canal: fuerza y estética', '', 'Otros', 'Peso corporal', '9_j9v8QGyIA', ["Canal de YouTube", "Sin título"]],
+  ['Entrenamiento para deportistas de hockey', '', 'Otros', 'Peso corporal', 'y79jnhI8Vfs', ["Canal de YouTube", "Sesión"]],
+  ['Rock back: movilidad de cadera', 'Movilidad de cadera', 'Movilidad articular', 'Peso corporal', 'ieNoq15svZg', ["Canal de YouTube"]],
+  ['Rock back a una pierna', 'Movilidad de cadera', 'Movilidad articular', 'Peso corporal', '_F47LYhmZQA', ["Canal de YouTube"]],
+  ['Entrenamiento a basquetbolista profesional', '', 'Otros', 'Peso corporal', 'kpCmOSwTKj8', ["Canal de YouTube", "Sesión"]],
+  ['Arranque de potencia colgado', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'CzMzGVM__Y0', ["Canal de YouTube"]],
+  ['Drill de pared lateral con cambio', '', 'Carrera y cambios de dirección', 'Peso corporal', 'xiiS7vLbI9w', ["Canal de YouTube"]],
+  ['Triple amenaza a un pie con fitball', 'Cadera dominante un pie', 'Unilateral', 'Fitball', 'rNvgu2p6toA', ["Canal de YouTube"]],
+  ['Movilidad de tobillo con cajón', 'Movilidad de tobillo', 'Movilidad articular', 'Cajón de salto', 'o6VuDZ7n3F8', ["Canal de YouTube"]],
+  ['Drill de pared con 2 cambios', '', 'Carrera y cambios de dirección', 'Peso corporal', 'p6gGunu43OQ', ["Canal de YouTube"]],
+  ['Físico-técnico de arqueras', '', 'Otros', 'Peso corporal', '4ohc3w5LGSg', ["Canal de YouTube", "Sesión"]],
+  ['Puente de glúteos con marcha', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal', 'wKEOAtu8wsw', ["Canal de YouTube"]],
+  ['Drill de carrera en pared isométrico', '', 'Carrera y cambios de dirección', 'Peso corporal', '6lOyUiOfHgI', ["Canal de YouTube"]],
+  ['Sentadilla isométrica en pared', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Peso corporal', '5WKy5asla7o', ["Canal de YouTube"]],
+  ['Finalizador de cuádriceps y glúteos', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Peso corporal', 'RZyERRZgPOo', ["Canal de YouTube", "Revisar nombre"]],
+  ['Sentadilla skater', 'Rodilla dominante un pie', 'Unilateral', 'Peso corporal', 'Pkbn4rmhO-c', ["Canal de YouTube"]],
+  ['Sentadilla con trap bar', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Trap bar', 'kZIYbSekuMs', ["Canal de YouTube"]],
+  ['Saltos para potenciar el sprint', 'Potencia', 'Pliometría y saltos', 'Peso corporal', 'DEFd6Fx7d_M', ["Canal de YouTube", "Revisar nombre"]],
+  ['Potencia para la aceleración', 'Potencia', 'Pliometría y saltos', 'Peso corporal', 'BKLfFlQ0Mmw', ["Canal de YouTube", "Revisar nombre"]],
+  ['Ejercicio para posteriores', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal', 'VnN50SV81m4', ["Canal de YouTube", "Revisar nombre"]],
+  ['Finalizador de abdominales', 'Zona media', 'Zona media: flexión', 'Peso corporal', 'ZYdkhWRKyTc', ["Canal de YouTube", "Revisar nombre"]],
+  ['Circuito de abdominales', 'Zona media', 'Zona media: flexión', 'Peso corporal', 'tVz89Uu_qbI', ["Canal de YouTube", "Revisar nombre"]],
+  ['Tríceps en polea', 'Empuje de miembros superiores', 'Otros', 'Máquina de poleas', 'E5lFUPkkFi0', ["Canal de YouTube"]],
+  ['Cuádriceps sin cargar el tendón rotuliano', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Peso corporal', 'oQ7p3sBUS6k', ["Canal de YouTube", "Revisar nombre"]],
+  ['Fortalecimiento de isquiotibiales', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal', 'X9ANwyddzss', ["Canal de YouTube", "Revisar nombre"]],
+  ['Hipertrofia de dorsales', 'Tracción de miembros superiores', 'Tracción vertical', 'Máquina de poleas', 'J2i1QNOi37Y', ["Canal de YouTube", "Revisar nombre"]],
+  ['Ejercicio de bíceps', 'Tracción de miembros superiores', 'Otros', 'Mancuernas', '75MOhH142uM', ["Canal de YouTube", "Revisar nombre"]],
+  ['Press Larsen', 'Empuje de miembros superiores', 'Empuje horizontal', 'Barra y discos', 'gEAxJgHcUA0', ["Canal de YouTube"]],
+  ['Remo en máquina horizontal', 'Tracción de miembros superiores', 'Tracción horizontal', 'Máquina de poleas', 'Ua4s2TfIzQg', ["Canal de YouTube"]],
+  ['Face pull en polea', 'Tracción de miembros superiores', 'Tracción horizontal', 'Máquina de poleas', 'oyDweHgki58', ["Canal de YouTube"]],
+  ['Estocada atrás con déficit', 'Rodilla dominante un pie', 'Unilateral', 'Peso corporal', 'J9fGNjYD6CE', ["Canal de YouTube"]],
+  ['Plancha Copenhague con apoyo en el tobillo', 'Zona media', 'Zona media: anti-flexión lateral', 'Banco plano', 'EMBGF9sGtZU', ["Canal de YouTube"]],
+  ['Plancha Copenhague fácil', 'Zona media', 'Zona media: anti-flexión lateral', 'Banco plano', 'sVUy_4IvXLA', ["Canal de YouTube"]],
+  ['Peso muerto Zercher', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos', '5RRFsygKtoY', ["Canal de YouTube"]],
+  ['Plancha en fitball serrucho', 'Zona media', 'Zona media: anti-extensión', 'Fitball', 'LQrKY7iVXUI', ["Canal de YouTube"]],
+  ['Sentadilla landmine', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Barra y discos', 'idy2VcinhYU', ["Canal de YouTube"]],
+  ['Dominadas neutras', 'Tracción de miembros superiores', 'Tracción vertical', 'Barra de dominadas', 'UwTPfctVbDQ', ["Canal de YouTube"]],
+  ['Peso muerto con punto fijo en muslos', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos', 'iT_pa40erAo', ["Canal de YouTube"]],
+  ['Caminata lateral con bandas', 'Cadera dominante un pie', 'Unilateral', 'Bandas', 'iI9inqJbVAk', ["Canal de YouTube"]],
+  ['Saltos con barra desde media sentadilla', 'Balísticos', 'Potencia y olímpicos', 'Barra y discos', 'S7Xhalx_rys', ["Canal de YouTube"]],
+  ['Aperturas con mancuernas', 'Empuje de miembros superiores', 'Empuje horizontal', 'Mancuernas', 'VDZY9qZbd7c', ["Canal de YouTube"]],
+  ['Sentadilla pistola', 'Rodilla dominante un pie', 'Unilateral', 'Peso corporal', 'xjEL0IsvJmk', ["Canal de YouTube"]],
+  ['Patada de tríceps en polea', 'Empuje de miembros superiores', 'Otros', 'Máquina de poleas', 'SyrsIaEW8sM', ["Canal de YouTube"]],
+  ['Dragon flag a un pie', 'Zona media', 'Zona media: anti-extensión', 'Banco plano', 'Ol5Vcz0ZUN4', ["Canal de YouTube"]],
+  ['Peso muerto asimétrico con mancuernas', 'Cadera dominante dos pies', 'Dominante de cadera', 'Mancuernas', 'OKm2H6Q0nHg', ["Canal de YouTube"]],
+  ['Estocadas con rotación torácica', 'Movilidad general', 'Movilidad articular', 'Peso corporal', '1Jeew8IKeYA', ["Canal de YouTube"]],
+  ['Remo inclinado alternado con mancuernas', 'Tracción de miembros superiores', 'Tracción horizontal', 'Mancuernas', 'a7ui9TPk1ig', ["Canal de YouTube"]],
+  ['Peso muerto Zercher (video 2)', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos', 'FRSAHUipNeY', ["Canal de YouTube"]],
+  ['Jerk', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'U3w7cu6Yzr8', ["Canal de YouTube"]],
+  ['Press a un brazo con mancuerna', 'Empuje de miembros superiores', 'Empuje vertical', 'Mancuernas', 'X_VSKkn6ByQ', ["Canal de YouTube"]],
+  ['Peso muerto rumano 1 y 1/2', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos', 'rUUYzpA2T0o', ["Canal de YouTube"]],
+  ['Sentadilla frontal 1 y 1/2', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Barra y discos', 'svUz9AOwI8I', ["Canal de YouTube"]],
+  ['Step down cruzado atrás', 'Rodilla dominante un pie', 'Unilateral', 'Cajón de salto', 'aYoLMY3frgE', ["Canal de YouTube"]],
+  ['Press plano con mancuernas', 'Empuje de miembros superiores', 'Empuje horizontal', 'Mancuernas', 'xvFBbQP1LTs', ["Canal de YouTube"]],
+  ['Mountain climber', 'Zona media', 'Zona media: anti-extensión', 'Peso corporal', '9x2KWFyR2QY', ["Canal de YouTube"]],
+  ['Good morning', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos', 'xH3O2HnivMA', ["Canal de YouTube"]],
+  ['Segundo tiempo francés en landmine', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'nkpXAxjysaU', ["Canal de YouTube"]],
+  ['Peso muerto a una pierna con apoyo en la pared', 'Cadera dominante un pie', 'Unilateral', 'Peso corporal', 'qchQ5u6Xqe8', ["Canal de YouTube"]],
+  ['Press arrodillado con mancuerna', 'Empuje de miembros superiores', 'Empuje vertical', 'Mancuernas', 'w__updCsk6E', ["Canal de YouTube"]],
+  ['Remo en banco hyper', 'Tracción de miembros superiores', 'Tracción horizontal', 'Mancuernas', 'AqVSUIXUedg', ["Canal de YouTube"]],
+  ['Hang power clean', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'WTL_0D8xOBg', ["Canal de YouTube"]],
+  ['High power clean', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'Cr_TmkSsYFw', ["Canal de YouTube"]],
+  ['Pasaje de cargada', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'g3ubR6I7AJA', ["Canal de YouTube"]],
+  ['Hang power snatch', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'ouiItHSKym4', ["Canal de YouTube"]],
+  ['High power snatch', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'EW22SCaig8c', ["Canal de YouTube"]],
+  ['Snatch balance', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', '9cL7VFNtCiA', ["Canal de YouTube"]],
+  ['Sentadilla overhead', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Barra y discos', 'ukAf-ZrwULs', ["Canal de YouTube"]],
+  ['Peso muerto 210 kg (Lali)', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos', 'jP4fVHNs93Y', ["Canal de YouTube", "Sesión"]],
+  ['Seal row', 'Tracción de miembros superiores', 'Tracción horizontal', 'Barra y discos', 'vP6LqoYuiH4', ["Canal de YouTube"]],
+  ['Hiperextensión lumbar', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal', '9vBBUifSW0s', ["Canal de YouTube"]]
+];
+// Ejercicios que ya estaban en la base y tienen su Short en el canal: se les suma el video.
+const VIDEO_BASE = { 'Press Pallof': 'cTOvN-oV9zQ', 'Movilidad torácica en cuadrupedia': 'aFzGUvASSyg', 'Rueda abdominal': 'Uyg2xzq6RuA', 'Drop jump': 'TrtGSrIL7AQ', 'Salto horizontal a un pie': 'sb6dmTe8W0s', 'Dominadas': 'OXycGe8FoHM', 'Sentadilla con barra': 'BY1QHFX3AVY', 'Caminata del granjero': 'o_iAW-J0Rv8' };
+const SHORT = id => 'https://www.youtube.com/shorts/' + id;
+
 // Ejercicios base: vienen con la app, se pueden usar directo o copiar a "Míos" para editarlos.
 const BASE = [
   ['Sentadilla goblet', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Kettlebell'], ['Sentadilla con barra', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Barra y discos'],
@@ -84,8 +184,13 @@ const BASE = [
   ['Rodillo en gemelos', 'Automasajes', 'Autoliberación', 'Rodillo'], ['Rodillo en espalda alta', 'Automasajes', 'Autoliberación', 'Rodillo'],
   ['Pelota en glúteo', 'Automasajes', 'Autoliberación', 'Pelota de masaje'], ['Pelota en planta del pie', 'Automasajes', 'Autoliberación', 'Pelota de masaje'], ['Trote suave', '', 'Cardio', 'Peso corporal'],
   ['Bicicleta fija', '', 'Cardio', 'Peso corporal'], ['Soga', '', 'Cardio', 'Peso corporal'],
-  ['Burpees', '', 'Cardio', 'Peso corporal']
-].map(([nombre, cat, tipo, eq]) => ({ id: 'base-' + slug(nombre), base: true, nombre, categorias: cat ? [cat] : [], tipo, equipos: [eq], tags: [], video: '', visible: true }));
+  ['Burpees', '', 'Cardio', 'Peso corporal'],
+  ...CANAL
+].map(([nombre, cat, tipo, eq, video, tags]) => {
+  const v = video || VIDEO_BASE[nombre];
+  return { id: 'base-' + slug(nombre), base: true, nombre, categorias: cat ? [cat] : [], tipo, equipos: [eq],
+    tags: tags || (v ? ['Canal de YouTube'] : []), video: v ? SHORT(v) : '', visible: true };
+});
 
 // Catálogo de hábitos para armar combos.
 const CATALOGO_HABITOS = {
@@ -364,7 +469,9 @@ export async function viewEjercicio(id) {
     C.view.innerHTML = volver + C.head(e.nombre, 'Ejercicio de la base') + `
       <section class="panel">
         <p><b>Agrupación:</b> ${C.esc(gruposDe(e).join(', ') || SIN_GRUPO)}</p><p><b>Tipo:</b> ${C.esc(e.tipo)}</p><p><b>Equipamiento:</b> ${C.esc(e.equipos.join(', '))}</p>
-        <p class="hint">Los ejercicios de la base se pueden usar directo en bloques y rutinas. Para cambiarles algo o sumarles un video, copialos a tus ejercicios.</p>
+        ${e.tags?.length ? `<p><b>Etiquetas:</b> ${C.esc(e.tags.join(', '))}</p>` : ''}
+        ${videoHtml(e.video, e.nombre)}
+        <p class="hint">Los ejercicios de la base se pueden usar directo en bloques y rutinas. Para cambiarles algo${e.video ? '' : ' o sumarles un video'}, copialos a tus ejercicios.</p>
       </section>
       <button class="btn primary block" id="e-copiar" type="button">Copiar a mis ejercicios</button>`;
     C.$('#e-copiar').onclick = ev => C.busy(ev.target, async () => {
