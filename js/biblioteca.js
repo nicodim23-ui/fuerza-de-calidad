@@ -33,6 +33,23 @@ const TIPOS = ['Dominante de rodilla', 'Dominante de cadera', 'Empuje horizontal
   'Tracción vertical', 'Unilateral', 'Zona media: anti-extensión', 'Zona media: anti-rotación', 'Zona media: anti-flexión lateral',
   'Zona media: flexión', 'Pliometría y saltos', 'Carrera y cambios de dirección', 'Acarreos', 'Potencia y olímpicos',
   'Movilidad articular', 'Elongación', 'Autoliberación', 'Cardio', 'Otros'];
+// Filtro "Tipo de ejercicio" para elegir ejercicios al armar rutinas y sesiones:
+// por agrupación ("g:…") o por tipo ("t:…"). Solo muestra las opciones que tienen ejercicios.
+export function filtroEjHtml(id, ejLib, valor = '') {
+  const lib = ejLib.filter(x => x.nombre);
+  const gs = AGRUPACIONES.map(g => [g, lib.filter(e => gruposDe(e).includes(g)).length]).filter(([, n]) => n);
+  const ts = TIPOS.map(t => [t, lib.filter(e => e.tipo === t).length]).filter(([, n]) => n);
+  const op = (v, l, n) => `<option value="${C.esc(v)}" ${v === valor ? 'selected' : ''}>${C.esc(l)} (${n})</option>`;
+  return `<select id="${id}" data-filtro-ej><option value="">Todos (${new Set(lib.map(x => x.nombre)).size})</option>
+    ${gs.length ? `<optgroup label="Agrupación">${gs.map(([g, n]) => op('g:' + g, g, n)).join('')}</optgroup>` : ''}
+    ${ts.length ? `<optgroup label="Tipo">${ts.map(([t, n]) => op('t:' + t, t, n)).join('')}</optgroup>` : ''}</select>`;
+}
+export function nombresEjFiltrados(ejLib, valor = '') {
+  const [k, v] = [valor.slice(0, 2), valor.slice(2)];
+  const pasa = e => !valor || (k === 'g:' ? gruposDe(e).includes(v) : e.tipo === v);
+  return [...new Set(ejLib.filter(e => e.nombre && pasa(e)).map(x => x.nombre))].sort((a, b) => a.localeCompare(b, 'es'));
+}
+export const opcionesEj = nombres => nombres.map(x => `<option value="${C.esc(x)}">`).join('');
 const EQUIPOS = ['Peso corporal', 'Mancuernas', 'Barra y discos', 'Kettlebell', 'Bandas', 'Banda de suspensión', 'Banco plano',
   'Rack de sentadillas', 'Barra de dominadas', 'Cajón de salto', 'Balón medicinal', 'Fitball', 'Máquina de poleas',
   'Trap bar', 'Rodillo', 'Pelota de masaje', 'Conos', 'Escalera de coordinación'];
@@ -795,8 +812,8 @@ function editorBloques(estado) {
   // estado: { bloques, unico, semanas, plantillas, ejLib, bloquesLib, hoja, onCambio }
   const n = estado.semanas || 1;
   prepararBloques(estado.bloques, n);
-  const nombresEj = [...new Set(estado.ejLib.map(x => x.nombre))].sort((a, b) => a.localeCompare(b, 'es'));
-  const html = estado.bloques.map((b, bi) => `<section class="panel bloque">
+  const nombresEj = nombresEjFiltrados(estado.ejLib, estado.filtroEj || '');
+  const html = `<div class="field filtroej"><label for="r-filtro">Tipo de ejercicio (para buscar más fácil)</label>${filtroEjHtml('r-filtro', estado.ejLib, estado.filtroEj || '')}</div>` + estado.bloques.map((b, bi) => `<section class="panel bloque">
       ${tablaBloque(b, bi, n, { titulo: estado.unico ? 'Ejercicios' : '' })}
       <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Ejercicio</button>
         ${estado.unico ? '' : `<button type="button" class="btn small ghost" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
@@ -809,7 +826,7 @@ function editorBloques(estado) {
       ${estado.bloquesLib.length ? `<div class="field"><label for="r-lib">Sumar un bloque de tu biblioteca</label>
         <select id="r-lib" data-act="lib-b"><option value="">Elegir bloque…</option>${estado.bloquesLib.map(b => `<option value="${C.esc(b.id)}">${C.esc(b.nombre)}${b.carpeta ? ` (${C.esc(b.carpeta)})` : ''}</option>`).join('')}</select></div>` : ''}
     </div>`) + hojaEjercicio(estado) + `
-    <datalist id="lib-ejs">${nombresEj.map(x => `<option value="${C.esc(x)}">`).join('')}</datalist>
+    <datalist id="lib-ejs">${opcionesEj(nombresEj)}</datalist>
     <datalist id="r-bloques">${BLOQUES_SUGERIDOS.map(x => `<option value="${C.esc(x)}">`).join('')}</datalist>`;
   return html;
 }
@@ -840,6 +857,7 @@ function conectarEditor(f, estado, render) {
   });
   f.addEventListener('change', ev => {
     const t = ev.target, { act, b, e: ei } = t.dataset;
+    if (t.id === 'r-filtro') { estado.filtroEj = t.value; const dl = document.getElementById('lib-ejs'); if (dl) dl.innerHTML = opcionesEj(nombresEjFiltrados(estado.ejLib, t.value)); return; }
     if (t.dataset.k === 'nombre' && ei !== undefined) {
       const e = B[b].ejercicios[ei], lib = estado.ejLib.find(x => x.nombre.toLowerCase() === t.value.trim().toLowerCase());
       if (lib) { e.ejercicioId = lib.id; if (!e.video && lib.video) e.video = lib.video; } else delete e.ejercicioId;
