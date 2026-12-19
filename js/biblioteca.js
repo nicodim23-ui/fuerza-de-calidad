@@ -33,17 +33,27 @@ const TIPOS = ['Dominante de rodilla', 'Dominante de cadera', 'Empuje horizontal
   'Tracción vertical', 'Unilateral', 'Zona media: anti-extensión', 'Zona media: anti-rotación', 'Zona media: anti-flexión lateral',
   'Zona media: flexión', 'Pliometría y saltos', 'Carrera y cambios de dirección', 'Acarreos', 'Potencia y olímpicos',
   'Movilidad articular', 'Elongación', 'Autoliberación', 'Cardio', 'Otros'];
-// Filtro "Tipo de ejercicio" para elegir ejercicios al armar rutinas y sesiones:
-// por agrupación ("g:…") o por tipo ("t:…"). Solo muestra las opciones que tienen ejercicios.
+// Filtro "Tipo de ejercicio" para elegir ejercicios al armar rutinas y sesiones (por agrupación).
+// Solo muestra las agrupaciones que tienen ejercicios. El valor lleva "g:" adelante.
 export function filtroEjHtml(id, ejLib, valor = '') {
   const lib = ejLib.filter(x => x.nombre);
   const gs = AGRUPACIONES.map(g => [g, lib.filter(e => gruposDe(e).includes(g)).length]).filter(([, n]) => n);
-  const ts = TIPOS.map(t => [t, lib.filter(e => e.tipo === t).length]).filter(([, n]) => n);
-  const op = (v, l, n) => `<option value="${C.esc(v)}" ${v === valor ? 'selected' : ''}>${C.esc(l)} (${n})</option>`;
   return `<select id="${id}" data-filtro-ej><option value="">Todos (${new Set(lib.map(x => x.nombre)).size})</option>
-    ${gs.length ? `<optgroup label="Agrupación">${gs.map(([g, n]) => op('g:' + g, g, n)).join('')}</optgroup>` : ''}
-    ${ts.length ? `<optgroup label="Tipo">${ts.map(([t, n]) => op('t:' + t, t, n)).join('')}</optgroup>` : ''}</select>`;
+    ${gs.map(([g, n]) => `<option value="${C.esc('g:' + g)}" ${'g:' + g === valor ? 'selected' : ''}>${C.esc(g)} (${n})</option>`).join('')}</select>`;
 }
+// Casillero "Ejercicio": al tocarlo se vacía para que se vea la lista entera y se pueda elegir otro
+// sin borrar a mano. Si se sale sin elegir nada, vuelve el ejercicio que estaba.
+document.addEventListener('focusin', ev => {
+  const i = ev.target; if (!i.matches?.('input[list="lib-ejs"], input[list="cal-ejs"]') || !i.value) return;
+  i.dataset.antes = i.value; i.placeholder = i.value; i.value = '';
+  try { i.showPicker?.(); } catch (e) { /* algunos navegadores no abren la lista solos */ }
+});
+document.addEventListener('focusout', ev => {
+  const i = ev.target; if (i.dataset?.antes === undefined) return;
+  if (!i.value.trim()) i.value = i.dataset.antes;
+  i.placeholder = i.matches('[list="cal-ejs"]') ? 'Ej: Sentadilla goblet' : 'Ejercicio';
+  delete i.dataset.antes;
+});
 export function nombresEjFiltrados(ejLib, valor = '') {
   const [k, v] = [valor.slice(0, 2), valor.slice(2)];
   const pasa = e => !valor || (k === 'g:' ? gruposDe(e).includes(v) : e.tipo === v);
