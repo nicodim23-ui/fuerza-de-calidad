@@ -10,11 +10,11 @@ export const CATEGORIAS = ['Fuerza', 'Velocidad', 'Movilidad', 'Estabilidad', 'R
 // Agrupaciones de los ejercicios (reemplazan a las categorías Fuerza, Velocidad, etc.).
 // Se guardan en el campo "categorias" de cada ejercicio, que puede tener más de una.
 export const AGRUPACIONES = ['Rodilla dominante dos pies', 'Rodilla dominante un pie', 'Cadera dominante dos pies', 'Cadera dominante un pie',
-  'Tracción de miembros superiores', 'Empuje de miembros superiores', 'Zona media', 'Potencia', 'Balísticos', 'Lanzamientos',
+  'Tracción de miembros superiores', 'Empuje de miembros superiores', 'Auxiliares de miembros superiores', 'Auxiliares de miembros inferiores', 'Zona media', 'Potencia', 'Balísticos', 'Lanzamientos',
   'Movilidad de tobillo', 'Movilidad de cadera', 'Movilidad de tórax', 'Movilidad general', 'Flexibilidad', 'Automasajes'];
 const SIN_GRUPO = 'Sin agrupación';
 const COLOR_CAT = { 'Rodilla dominante dos pies': '#E66923', 'Rodilla dominante un pie': '#F2A06A', 'Cadera dominante dos pies': '#4FB286',
-  'Cadera dominante un pie': '#93D3B4', 'Tracción de miembros superiores': '#5B9BD5', 'Empuje de miembros superiores': '#A77BD6',
+  'Cadera dominante un pie': '#93D3B4', 'Tracción de miembros superiores': '#5B9BD5', 'Empuje de miembros superiores': '#A77BD6', 'Auxiliares de miembros superiores': '#4C8FA8', 'Auxiliares de miembros inferiores': '#B5653E',
   'Zona media': '#DBA74F', Potencia: '#E0605A', 'Balísticos': '#C77DBA', Lanzamientos: '#6FC3D0',
   'Movilidad de tobillo': '#D4B483', 'Movilidad de cadera': '#9FB8E8', 'Movilidad de tórax': '#E89FC0', 'Movilidad general': '#A8ADB4', Flexibilidad: '#B9A3E3', Automasajes: '#C9A27E', [SIN_GRUPO]: '#6F7174' };
 // Ejercicios cargados antes, con las categorías viejas: la agrupación se deduce del tipo.
@@ -166,6 +166,15 @@ const CANAL = [
 ];
 // Ejercicios que ya estaban en la base y tienen su Short en el canal: se les suma el video.
 const VIDEO_BASE = { 'Press Pallof': 'cTOvN-oV9zQ', 'Movilidad torácica en cuadrupedia': 'aFzGUvASSyg', 'Rueda abdominal': 'Uyg2xzq6RuA', 'Drop jump': 'TrtGSrIL7AQ', 'Salto horizontal a un pie': 'sb6dmTe8W0s', 'Dominadas': 'OXycGe8FoHM', 'Sentadilla con barra': 'BY1QHFX3AVY', 'Caminata del granjero': 'o_iAW-J0Rv8' };
+// Auxiliares: se suman como segunda agrupación, sin sacarles la que ya tenían.
+const AUXILIARES = {
+  'Tríceps en polea': 'Auxiliares de miembros superiores', 'Patada de tríceps en polea': 'Auxiliares de miembros superiores',
+  'Ejercicio de bíceps': 'Auxiliares de miembros superiores', 'Face pull en polea': 'Auxiliares de miembros superiores',
+  'Aperturas con mancuernas': 'Auxiliares de miembros superiores',
+  'Patada lateral en polea': 'Auxiliares de miembros inferiores', 'Caminata lateral con bandas': 'Auxiliares de miembros inferiores',
+  'Fortalecimiento de isquiotibiales': 'Auxiliares de miembros inferiores', 'Cuádriceps sin cargar el tendón rotuliano': 'Auxiliares de miembros inferiores',
+  'Finalizador de cuádriceps y glúteos': 'Auxiliares de miembros inferiores', 'Puente de glúteos con marcha': 'Auxiliares de miembros inferiores'
+};
 const SHORT = id => 'https://www.youtube.com/shorts/' + id;
 
 // Ejercicios base: vienen con la app (todos con su video del canal), se usan directo (desde el 19-12-2026 ya no hay "Míos" en la lista).
@@ -182,7 +191,7 @@ const BASE = [
   ...CANAL
 ].map(([nombre, cat, tipo, eq, video, tags]) => {
   const v = video || VIDEO_BASE[nombre];
-  return { id: 'base-' + slug(nombre), base: true, nombre, categorias: cat ? [cat] : [], tipo, equipos: [eq],
+  return { id: 'base-' + slug(nombre), base: true, nombre, categorias: [cat, AUXILIARES[nombre]].filter(Boolean), tipo, equipos: [eq],
     tags: tags || (v ? ['Canal de YouTube'] : []), video: v ? SHORT(v) : '', visible: true };
 });
 
