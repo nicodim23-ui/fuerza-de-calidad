@@ -3,6 +3,7 @@
 // Lo corre GitHub Actions: lo dispara cada 1 minuto un cronjob externo (cron-job.org); el horario propio de GitHub queda de respaldo.
 // Necesita el secreto FIREBASE_SA (cuenta de servicio del proyecto fuerza-de-calidad) en GitHub.
 const admin = require('firebase-admin');
+const { avisarSinRutina } = require('./avisos-rutinas.js');
 
 const URL_APP = 'https://nicodim23-ui.github.io/fuerza-de-calidad/';
 const corto = t => { t = String(t || ''); return t.length > 120 ? t.slice(0, 117) + '…' : t; };
@@ -37,6 +38,7 @@ async function main() {
     await c.ref.update({ pendEnt: false });
   }
   console.log(`${n} notificaciones de mensajes enviadas.`);
+  console.log(`${await avisarSinRutina(db, mandar)} avisos de alumnos sin rutina enviados.`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

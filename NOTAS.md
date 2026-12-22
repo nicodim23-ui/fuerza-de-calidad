@@ -220,6 +220,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 17-12-2026 | La app pasa a tema claro cálido: fondo crema, tarjetas blancas y texto carbón, con los colores del logo. También cambian a claro el color de la barra del celular, el de la app instalada y la pantalla sin conexión. |
 | 22-12-2026 | Alumnos → "Invitar con un link" (`#/invitar`), dos links. **Equipo** (`#/equipo/<código>`): cada integrante elige su nombre de la lista y crea su cuenta; los nombres con cuenta ya no se pueden elegir. Se guarda en `invitaciones` con `tipo: 'equipo'` y `jugadoras` (nombre y código de la invitación de cada una); el código queda en el grupo (`linkEquipo`) y la lista se actualiza sola al abrir Invitar. La app del club de hockey manda a este link, con la jugadora ya sugerida. **Gente de afuera** (`#/unirse/<uid del entrenador>/<nombre>`): la persona crea su propio perfil y su ficha queda a cargo de ese entrenador; no ve ninguna lista. No hacen falta reglas nuevas. |
 | 22-12-2026 | El link de equipo se puede poner en pausa desde Alumnos → Invitar (`linkPausado` en el grupo, `pronto` en la invitación del equipo): quien lo abre ve "PRÓXIMAMENTE…" y no puede crear su cuenta. El Unión queda en pausa hasta 2027; por ahora Fer suma solo a sus alumnos personalizados. |
+| 22-12-2026 | Aviso de alumnos que se quedan sin rutina: quien tuvo sesiones esta semana o la anterior y no tiene nada la semana que viene. En el Inicio aparece de jueves a domingo, con un botón al calendario de cada uno (los equipos, en una sola línea). Al celular llega jueves y viernes, una vez por día desde las 8 (`scripts/avisos-rutinas.js`, corre junto con los avisos de mensajes; la marca del día queda en `sistema/avisosRutinas`). |
+| 22-12-2026 | Mensajes por ejercicio: en el modo entrenamiento, cada ejercicio tiene "💬 Dejar un mensaje sobre este ejercicio" (también con la rutina terminada). Se guarda en `registro._msj` (por ejercicio: `t`, `ts`) y sale por el chat con el nombre del ejercicio y la fecha, así avisa al entrenador y se responde desde Mensajes. El entrenador lo ve bajo el ejercicio en la vista Día y en el historial. No hacen falta reglas nuevas. |
 
 ## 11. Estado de la app
 
@@ -253,6 +255,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Mensajes entre alumno y entrenadores | Hecha (15-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 | Notificaciones de mensajes al celular | Hecha (15-12-2026). `vapidKey` y secreto `FIREBASE_SA` cargados. Para que lleguen en 1 o 2 minutos con la app cerrada falta configurar el cronjob externo (ver "Avisos de mensajes rápidos") |
 | Sesiones adaptadas para una integrante de un grupo o equipo | Hecha (15-12-2026) |
+| Aviso de alumnos que se quedan sin rutina (Inicio y celular) | Hecha (22-12-2026) |
+| Mensajes del alumno en cada ejercicio | Hecha (22-12-2026) |
 | Instalar la app en celular y compu (PWA) | Hecha (15-12-2026) |
 | Cambiar nombres de ejercicios (Míos y base, compartido) | Hecha (19-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola: hasta entonces, cambiar nombres de la base da error |
 | Eliminar ejercicios propios desde la lista y quitar ejercicios de la base para los dos | Hecha (19-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola: hasta entonces, quitar de la base da error |

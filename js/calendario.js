@@ -4,8 +4,8 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261222-1458';
-import * as Bib from './biblioteca.js?v=20261222-1458';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261222-1507';
+import * as Bib from './biblioteca.js?v=20261222-1507';
 
 let C;
 let rutinaPre = null;
@@ -343,6 +343,9 @@ export async function viewCalendario(p1 = '', p2 = '') {
     const t = l.map(v => v?.ok || v?.kg || v?.reps ? `${v.kg ? `${v.kg} kg` : ''}${v.kg && v.reps ? '×' : ''}${v.reps ? (v.kg ? v.reps : `${v.reps} reps`) : ''}${v.ok ? '' : ' (sin marcar)'}` : '').filter(Boolean);
     return t.length ? `<span class="hizo">Hizo: ${C.esc(t.join(' · '))}</span>` : '';
   };
+  // Mensajes que dejó el alumno en ese ejercicio.
+  const msjDe = (s, e, bi, ei) => ((s.registro || {})._msj?.[e.id || `${bi}-${ei}`] || []).map(m => `<span class="msjal">💬 ${C.esc(m.t)}</span>`).join('');
+  const responderHtml = s => !esGrupo && Object.values((s.registro || {})._msj || {}).some(l => l?.length) ? `<div class="rowbtns"><a class="btn small" href="#/mensajes/${A}">💬 Te dejó mensajes en los ejercicios: responder</a></div>` : '';
   const reporteHtml = s => {
     const r = s.reporte; if (!r || esGrupo) return '';
     return `<p class="rep-al">${s.estado === 'hecha' ? '✓ Hecha' : s.estado === 'no hecha' ? '✗ No la hizo' : 'En curso'}${r.duracion ? ` · ${r.duracion} min` : ''}${r.rpe ? ` · esfuerzo ${r.rpe}/10 · carga ${r.carga}` : ''}${r.comentario ? ` · “${C.esc(r.comentario)}”` : ''}</p>`;
@@ -377,6 +380,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
         <input class="dsnom" data-snom="${k}" value="${C.esc(r.nombre || '')}" placeholder="Nombre de la sesión" aria-label="Nombre de la sesión" autocomplete="off">
         ${esGrupo ? `<span class="mini">${hechasTxt(s)}</span>` : `<select data-sest="${k}" aria-label="Estado de la sesión">${Object.entries(ESTADOS).map(([v, [t]]) => `<option value="${v}" ${s.estado === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`}</div>
       ${reporteHtml(s)}
+      ${responderHtml(s)}
       ${adaptHtml(s)}
       ${bloques.map((b, bi) => {
         const ejs = b.ejercicios || [], id = `${k}|${bi}`;
@@ -384,7 +388,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
           <summary><b>Bloque ${bi + 1}</b><span class="bnom">${C.esc(b.nombre || '')}</span><span class="mini">${ejs.length} ej.</span></summary>
           <ol class="dejs">${ejs.map((e, ei) => `<li class="dej${selActual && selActual.s === s && selActual.bi === bi && selActual.ei === ei ? ' sel' : ''}${e.junto ? ' junto' : ''}">
               ${miniatura(e, `${id}|${ei}`)}<button type="button" class="dejbtn" data-ej="${id}|${ei}"><span class="grow"><span class="en">${C.esc(e.nombre || 'Sin nombre')}</span>
-                <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span>${hizo(s, e, bi, ei)}${reps.get(nombreN(e)) ? `<span class="repe">↻ También el ${C.esc(reps.get(nombreN(e)).map(diaCorto).join(' y el '))}</span>` : ''}</span></button>
+                <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span>${hizo(s, e, bi, ei)}${msjDe(s, e, bi, ei)}${reps.get(nombreN(e)) ? `<span class="repe">↻ También el ${C.esc(reps.get(nombreN(e)).map(diaCorto).join(' y el '))}</span>` : ''}</span></button>
               <span class="dejmov"><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|-1" aria-label="Subir ${C.esc(e.nombre)}" ${ei ? '' : 'disabled'}>↑</button><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|1" aria-label="Bajar ${C.esc(e.nombre)}" ${ei < ejs.length - 1 ? '' : 'disabled'}>↓</button></span>
             </li>`).join('') || '<li class="hint">Sin ejercicios todavía.</li>'}</ol>
           <div class="bacc">
@@ -420,7 +424,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       <div class="dej">${miniatura(cur.e, `${C.esc(cur.s.key)}|${cur.bi}|${cur.ei}`)}<button type="button" class="dejbtn cur" data-ej="${C.esc(cur.s.key)}|${cur.bi}|${cur.ei}"><span class="grow"><span class="en">${C.esc(cur.e.nombre || 'Sin nombre')}</span><span class="ep">Bloque ${cur.bi + 1} · ${C.esc(presc(cur.e))}</span></span></button></div>
       <ol class="hist">${veces.map(({ s, e }) => { const [t, c] = ESTADOS[s.estado] || ESTADOS.pendiente; return `<li class="${s.fecha === S.ref ? 'hoy' : ''}">
         <button type="button" class="hfecha" data-dia="${s.fecha}">${C.esc(fechaCorta(s.fecha))}</button>
-        <span class="grow">${C.esc([presc(e), e.rpe && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}${hizo(s, e, ...idx(s, e))}</span><span class="pill ${c}">${t}</span></li>`; }).join('')}</ol>
+        <span class="grow">${C.esc([presc(e), e.rpe && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}${hizo(s, e, ...idx(s, e))}${msjDe(s, e, ...idx(s, e))}</span><span class="pill ${c}">${t}</span></li>`; }).join('')}</ol>
       ${veces.length > 1 ? '' : '<p class="hint">Es la primera vez que aparece en el calendario.</p>'}`;
   }
 

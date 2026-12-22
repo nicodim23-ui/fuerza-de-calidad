@@ -1139,3 +1139,10 @@ a.row:active { transform: scale(.985); }
 .eqlist .row:disabled { opacity: .6; cursor: default; }
 .pronto { text-align: center; }
 .pronto h2 { font-size: 1.7rem; letter-spacing: .04em; color: var(--accent-text, var(--accent)); }
+
+/* Mensajes del alumno en cada ejercicio y aviso de quiénes se quedan sin rutina */
+.enmsjs { display: flex; flex-direction: column; gap: 8px; }
+.enmsj { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(230, 105, 35, .09); font-size: .9rem; overflow-wrap: anywhere; }
+.enmsjb { align-self: flex-start; min-height: 44px; font-size: .9rem; }
+.msjal { display: block; margin-top: 4px; padding: 5px 8px; border-radius: 8px; background: rgba(230, 105, 35, .09); color: var(--accent-text); font-size: .82rem; font-weight: 550; overflow-wrap: anywhere; }
+.psinrut { border-left: 4px solid var(--accent); gap: 10px; }

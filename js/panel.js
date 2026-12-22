@@ -1,6 +1,6 @@
 // Panel del entrenador (Inicio): cómo está cada alumno hoy y en la semana, de un vistazo.
 // Lee las sesiones (asignaciones) y el wellness de cada alumno; no guarda nada.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261222-1458';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261222-1507';
 
 let C;
 export function initPanel(ctx) { C = ctx; }
@@ -79,6 +79,27 @@ function resumir({ a, asig, well }, hoy, ahora) {
   return { a, error: asig === null, deHoy, estado, dias, semSes: semSes.length, hechasSem, sinMarcar, proxima, wHoy, lesion };
 }
 
+// Se queda sin rutina: venía entrenando (tuvo sesiones esta semana o la anterior) y no tiene nada la semana que viene.
+// El mismo criterio usa scripts/avisos-rutinas.js para la notificación al celular.
+function seQuedaSinRutina(asig, hoy) {
+  const lun = lunesDe(hoy), prox = addDays(lun, 7);
+  return (asig || []).some(x => x.fecha >= addDays(lun, -7) && x.fecha < prox) && !asig.some(x => x.fecha >= prox && x.fecha < addDays(prox, 7));
+}
+// Aviso del Inicio, de jueves a domingo. Los equipos van en una sola línea.
+function avisoSinRutina(datos, equipos, enEquipo, hoy) {
+  const dia = parseISO(hoy).getDay(); if (![4, 5, 6, 0].includes(dia)) return '';
+  const faltan = datos.filter(d => seQuedaSinRutina(d.asig, hoy)).map(d => d.a); if (!faltan.length) return '';
+  const prox = addDays(lunesDe(hoy), 7);
+  const items = [...faltan.filter(a => !enEquipo.has(a.id)).map(a => [`#/calendario/${encodeURIComponent(a.id)}`, a.nombre]),
+    ...equipos.map(g => [g, faltan.filter(a => enEquipo.get(a.id) === g.id).length]).filter(([, n]) => n)
+      .map(([g, n]) => ['#/calendario/equipos', `${g.nombre} (${n})`])];
+  return `<section class="panel psinrut" aria-label="Se quedan sin rutina"><h2>⏰ Se quedan sin rutina la semana que viene</h2>
+    <p class="hint">No tienen nada cargado del ${C.esc(diaCorto(prox))} al ${C.esc(diaCorto(addDays(prox, 6)))}. Tocá el nombre para ir a su calendario.</p>
+    <div class="rowbtns">${items.map(([h, t]) => `<a class="btn small" href="${C.esc(h)}">${C.esc(t)}</a>`).join('')}</div></section>`;
+}
+const nMensajes = x => Object.values(x.registro?._msj || {}).reduce((t, l) => t + (l || []).length, 0);
+const msjTxt = x => { const n = nMensajes(x); return n ? ` · 💬 ${n} ${n === 1 ? 'mensaje' : 'mensajes'} en ejercicios` : ''; };
+
 function wellnessHtml(w) {
   if (!w) return '';
   const p = puntajeWellness(w);
@@ -92,12 +113,12 @@ function detalleSesion(s) {
   const x = s.x, nom = C.esc(x.rutina?.nombre || 'Rutina'), r = x.reporte || {};
   if (s.e === 'hecha') {
     const datos = [r.duracion && `${r.duracion} min`, r.rpe && `esfuerzo ${r.rpe}/10`, r.carga && `carga ${r.carga}`].filter(Boolean).join(' · ');
-    return `<li><b>${nom}</b>${datos ? ` · ${C.esc(datos)}` : ''}${x.fin ? ` · terminó ${hora(x.fin)}` : ''}${r.comentario ? `<q>${C.esc(r.comentario)}</q>` : ''}</li>`;
+    return `<li><b>${nom}</b>${datos ? ` · ${C.esc(datos)}` : ''}${x.fin ? ` · terminó ${hora(x.fin)}` : ''}${msjTxt(x)}${r.comentario ? `<q>${C.esc(r.comentario)}</q>` : ''}</li>`;
   }
   if (s.e === 'nopudo') return `<li><b>${nom}</b> · no pudo entrenar${r.comentario ? `<q>${C.esc(r.comentario)}</q>` : ' (no dejó motivo)'}</li>`;
   if (s.e === 'entrenando' || s.e === 'sinterminar') {
     const t = seriesTotal(x), h = seriesHechas(x);
-    return `<li><b>${nom}</b> · arrancó ${hora(x.inicio)} · ${h}/${t} series
+    return `<li><b>${nom}</b> · arrancó ${hora(x.inicio)} · ${h}/${t} series${msjTxt(x)}
       <span class="pbar" aria-hidden="true"><i style="width:${t ? Math.min(100, h / t * 100) : 0}%"></i></span></li>`;
   }
   return `<li><b>${nom}</b> · todavía no empezó</li>`;
@@ -182,6 +203,7 @@ export async function viewPanel() {
       <button type="button" class="pf" data-f="" aria-pressed="${!filtro}"><b>${res.length}</b><span>Todos</span></button>
       ${ORDEN.map(k => `<button type="button" class="pf ${EST[k].c}" data-f="${k}" aria-pressed="${filtro === k}" ${cuenta(k) ? '' : 'disabled'}><b>${cuenta(k)}</b><span>${EST[k].f}</span></button>`).join('')}
     </div>
+    ${avisoSinRutina(datos, equipos, enEquipo, hoy)}
     ${sinMarcar ? `<p class="notice">${sinMarcar === 1 ? 'Un alumno tiene' : `${sinMarcar} alumnos tienen`} sesiones de días anteriores de esta semana sin marcar. Aparecen con el aviso “sin marcar”.</p>` : ''}
     <div class="playout">
       <section class="pmain">

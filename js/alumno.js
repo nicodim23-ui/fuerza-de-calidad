@@ -1,8 +1,8 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261222-1458';
-import * as Chat from './chat.js?v=20261222-1458';
-import * as Ins from './instalar.js?v=20261222-1458';
+import * as Bib from './biblioteca.js?v=20261222-1507';
+import * as Chat from './chat.js?v=20261222-1507';
+import * as Ins from './instalar.js?v=20261222-1507';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -399,7 +399,7 @@ async function viewEntrenar(asigId) {
   };
   const numero = v => { const m = String(v ?? '').replace(',', '.').match(/\d+(\.\d+)?/); return m ? m[0] : ''; };
   const total = () => bloques.reduce((t, b, bi) => t + (b.ejercicios || []).reduce((u, e, ei) => u + filasDe(e).length, 0), 0);
-  const hechas = () => Object.values(reg).reduce((t, l) => t + (l || []).filter(s => s?.ok).length, 0);
+  const hechas = () => Object.values(reg).reduce((t, l) => t + (Array.isArray(l) ? l.filter(s => s?.ok).length : 0), 0);
 
   let guardarT = null, pausaT = null;
   const estadoG = t => { const g = C.$('#en-g'); if (g) g.textContent = t; };
@@ -409,6 +409,28 @@ async function viewEntrenar(asigId) {
       .then(() => estadoG('Guardado ✓')).catch(e => { console.error(e); estadoG('No se pudo guardar: revisá internet'); }), 700);
   };
   const progreso = () => { const p = C.$('#en-p'), n = total(), h = hechas(); if (p) { p.querySelector('b').textContent = `${h}/${n} series`; p.querySelector('i').style.width = `${n ? h / n * 100 : 0}%`; } };
+
+  // Mensajes al entrenador sobre un ejercicio: quedan en registro._msj (por ejercicio) y salen también por el chat, que le avisa.
+  const msjHtml = (k, bi, ei, abierto = false) => {
+    const l = reg._msj?.[k] || [], id = `${bi}|${ei}`;
+    return `${l.map(m => `<p class="enmsj">💬 ${C.esc(m.t)}</p>`).join('')}
+      ${abierto ? `<label class="sr" for="mj-${bi}-${ei}">Mensaje sobre este ejercicio</label><textarea id="mj-${bi}-${ei}" class="short" maxlength="600" placeholder="Ej: me molestó la rodilla al bajar, ¿está bien la técnica?"></textarea>
+        <div class="rowbtns"><button type="button" class="btn small primary" data-menv="${id}">Enviar</button><button type="button" class="btn small ghost" data-mcan="${id}">Cancelar</button></div>`
+      : `<button type="button" class="linkbtn enmsjb" data-mabr="${id}">${l.length ? '💬 Agregar otro mensaje' : '💬 Dejar un mensaje sobre este ejercicio'}</button>`}`;
+  };
+  const dibujarMsj = (bi, ei, abierto) => { const c = C.view.querySelector(`[data-msj="${bi}|${ei}"]`); if (!c) return; c.innerHTML = msjHtml(clave(bloques[bi].ejercicios[ei], bi, ei), bi, ei, abierto); if (abierto) c.querySelector('textarea').focus(); };
+  const enviarMsj = async (bi, ei) => {
+    const e = bloques[bi].ejercicios[ei], k = clave(e, bi, ei), t = C.$(`#mj-${bi}-${ei}`).value.trim(); if (!t) return;
+    const previos = reg._msj?.[k] || [];
+    reg._msj = { ...(reg._msj || {}), [k]: [...previos, { t, ts: new Date().toISOString() }] };
+    clearTimeout(guardarT);
+    try { await C.store.updateAsignacion(user.alumnoId, { id: x.id, registro: JSON.parse(JSON.stringify(reg)) }); estadoG('Guardado ✓'); }
+    catch (er) { reg._msj[k] = previos; guardar(); throw er; }
+    const d = parseISO(x.fecha);
+    try { await C.store.chatEnviar(user.alumnoId, 'alumno', `📌 ${e.nombre} (${DIAS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}): ${t}`); C.toast('Mensaje enviado a tu entrenador'); }
+    catch (er) { console.error(er); C.toast('Quedó guardado en la rutina: tu entrenador lo ve ahí'); }
+    dibujarMsj(bi, ei, false);
+  };
 
   const ejHtml = (e, bi, ei) => {
     const k = clave(e, bi, ei), f = filasDe(e), r = reg[k] || [];
@@ -421,6 +443,7 @@ async function viewEntrenar(asigId) {
           <td><input data-k="${C.esc(k)}" data-i="${i}" data-c="kg" inputmode="decimal" value="${C.esc(v.kg ?? '')}" placeholder="${C.esc(numero(s.carga))}" aria-label="Kilos de la serie ${i + 1}" ${soloVer ? 'readonly' : ''}></td>
           <td><input data-k="${C.esc(k)}" data-i="${i}" data-c="reps" inputmode="numeric" value="${C.esc(v.reps ?? '')}" placeholder="${C.esc(numero(s.reps))}" aria-label="Repeticiones de la serie ${i + 1}" ${soloVer ? 'readonly' : ''}></td>
           <td><button type="button" class="okbtn" data-ok="${C.esc(k)}|${i}|${bi}|${ei}" aria-pressed="${!!v.ok}" aria-label="Serie ${i + 1} hecha" ${soloVer ? 'disabled' : ''}>✓</button></td></tr>`; }).join('')}</tbody></table>
+      <div class="enmsjs" data-msj="${bi}|${ei}">${msjHtml(k, bi, ei)}</div>
     </article>`;
   };
   const rep = x.reporte || {};
@@ -448,6 +471,12 @@ async function viewEntrenar(asigId) {
     if (!C.view.querySelector('.entab, #en-fin, .enbar')) { C.view.onclick = null; C.view.oninput = null; return; }
     const v = ev.target.closest('[data-vid]');
     if (v) { const [bi, ei] = v.dataset.vid.split('|').map(Number), e = bloques[bi]?.ejercicios?.[ei]; if (e) abrirVideo(e); return; }
+    const mj = ev.target.closest('[data-mabr], [data-mcan], [data-menv]');
+    if (mj) {
+      const [bi, ei] = (mj.dataset.mabr || mj.dataset.mcan || mj.dataset.menv).split('|').map(Number);
+      if (mj.dataset.menv) C.busy(mj, () => enviarMsj(bi, ei)); else dibujarMsj(bi, ei, !!mj.dataset.mabr);
+      return;
+    }
     const b = ev.target.closest('[data-ok]'); if (!b || soloVer) return;
     const [k, i, bi, ei] = b.dataset.ok.split('|'), e = bloques[Number(bi)].ejercicios[Number(ei)], ind = filasDe(e)[Number(i)];
     const l = reg[k] = reg[k] || [], s = l[i] = { ...(l[i] || {}) };
