@@ -1,10 +1,10 @@
-import { createStore, uid } from './store.js?v=20261222-1451';
-import * as Bib from './biblioteca.js?v=20261222-1451';
-import * as Cal from './calendario.js?v=20261222-1451';
-import * as Al from './alumno.js?v=20261222-1451';
-import * as Panel from './panel.js?v=20261222-1451';
-import * as Chat from './chat.js?v=20261222-1451';
-import * as Ins from './instalar.js?v=20261222-1451';
+import { createStore, uid } from './store.js?v=20261222-1458';
+import * as Bib from './biblioteca.js?v=20261222-1458';
+import * as Cal from './calendario.js?v=20261222-1458';
+import * as Al from './alumno.js?v=20261222-1458';
+import * as Panel from './panel.js?v=20261222-1458';
+import * as Chat from './chat.js?v=20261222-1458';
+import * as Ins from './instalar.js?v=20261222-1458';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -267,7 +267,7 @@ async function viewInvitar() {
   await Promise.all(equipos.filter(g => g.linkEquipo).map(async g => {
     try {
       const d = await store.getInvitacion(g.linkEquipo), hoy = de(g).map(a => [a.nombre, a.alumnoUid ? '' : a.invitacionToken || '-'].join('|'));
-      const igual = d && d.equipoNombre === g.nombre && (d.jugadoras || []).map(j => `${j.n}|${j.t}`).join('\n') === hoy.join('\n');
+      const igual = d && d.equipoNombre === g.nombre && !!d.pronto === !!g.linkPausado && (d.jugadoras || []).map(j => `${j.n}|${j.t}`).join('\n') === hoy.join('\n');
       if (!igual) g.linkEquipo = await store.crearLinkEquipo(g, de(g));
     } catch (e) { console.error(e); }
   }));
@@ -280,6 +280,8 @@ async function viewInvitar() {
       ${equipos.map(g => { const ls = de(g), con = ls.filter(a => a.alumnoUid).length;
         return `<div class="field"><b>${esc(g.nombre)}</b><span class="hint">${con} de ${ls.length} ya tienen cuenta</span>
           ${g.linkEquipo ? caja(Al.linkEquipo(g.linkEquipo), `¡Hola! Entrá a Fuerza de Calidad para ver tus rutinas: buscá tu nombre en la lista y creá tu cuenta.`)
+              + `<p class="hint">${g.linkPausado ? '<span class="pill gold">En pausa</span> Quien abre el link ve «Próximamente» y no puede crear su cuenta.' : '<span class="pill ok">Abierto</span> Quien abre el link ya puede elegir su nombre y crear su cuenta.'}</p>
+                <button class="btn block" type="button" data-pausa="${esc(g.id)}">${g.linkPausado ? 'Abrir el registro' : 'Pausar: mostrar «Próximamente»'}</button>`
             : `<button class="btn primary block" type="button" data-crear="${esc(g.id)}">Crear link del equipo</button>`}</div>`; }).join('')
         || '<p>Todavía no armaste ningún equipo. Se arman desde el Calendario, en Equipos.</p>'}
     </section>
@@ -291,6 +293,11 @@ async function viewInvitar() {
     try { await navigator.clipboard.writeText(b.dataset.copiar); toast('Link copiado'); }
     catch (e) { b.closest('.rowbtns').previousElementSibling.select(); toast('Seleccioné el link: copialo con Copiar'); }
   });
+  view.querySelectorAll('[data-pausa]').forEach(b => b.onclick = () => busy(b, async () => {
+    const g = equipos.find(x => x.id === b.dataset.pausa), pausar = !g.linkPausado;
+    await store.crearLinkEquipo({ ...g, linkPausado: pausar }, de(g));
+    toast(pausar ? 'Listo: ahora ven «Próximamente»' : 'Registro abierto'); await viewInvitar();
+  }));
   view.querySelectorAll('[data-crear]').forEach(b => b.onclick = () => busy(b, async () => {
     b.textContent = 'Creando…'; const g = equipos.find(x => x.id === b.dataset.crear);
     try { await store.crearLinkEquipo(g, de(g)); toast('Link del equipo listo'); await viewInvitar(); }

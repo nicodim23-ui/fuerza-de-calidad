@@ -1,8 +1,8 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261222-1451';
-import * as Chat from './chat.js?v=20261222-1451';
-import * as Ins from './instalar.js?v=20261222-1451';
+import * as Bib from './biblioteca.js?v=20261222-1458';
+import * as Chat from './chat.js?v=20261222-1458';
+import * as Ins from './instalar.js?v=20261222-1458';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -72,6 +72,14 @@ export async function viewEquipo(code, sugerida = '') {
   try { eq = await C.store.getInvitacion(code); } catch (e) { console.error(e); falla = true; }
   if (falla) { C.view.innerHTML = marca + `<section class="panel form"><h2>No se pudo cargar</h2><p>Revisá internet y probá de nuevo.</p><button class="btn primary block" type="button" id="eq-re">Reintentar</button></section>`; C.$('#eq-re').onclick = () => viewEquipo(code, sugerida); return; }
   if (!eq || eq.tipo !== 'equipo') { C.view.innerHTML = marca + `<section class="panel form"><h2>Link no válido</h2><p>Este link de equipo no existe o ya se reemplazó por otro. Pedile uno nuevo a tu entrenador.</p><a class="btn block" href="#/">Ir al ingreso</a></section>`; return; }
+  // Registro en pausa: todavía no se puede elegir nombre ni crear la cuenta.
+  if (eq.pronto) {
+    C.view.innerHTML = marca + `<section class="panel form pronto"><p class="hint">${C.esc(eq.equipoNombre || 'Tu equipo')}</p>
+      <h2>PRÓXIMAMENTE…</h2>
+      <p>Tu gimnasio va a estar acá. Todavía no hace falta que hagas nada: tu entrenador te avisa cuando puedas crear tu cuenta.</p>
+      <a class="linkbtn" href="#/">Ya tengo cuenta: ingresar</a></section>`;
+    return;
+  }
   const js = await Promise.all((eq.jugadoras || []).map(async j => {
     if (!j.t) return { ...j, libre: false };
     try { const i = await C.store.getInvitacion(j.t); return { ...j, libre: i?.estado === 'enviada', vieja: !i }; } catch (e) { return { ...j, libre: true }; }

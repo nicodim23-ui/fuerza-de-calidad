@@ -1137,3 +1137,5 @@ a.row:active { transform: scale(.985); }
 .eqlist { max-height: 52vh; overflow-y: auto; }
 .eqlist .row { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .eqlist .row:disabled { opacity: .6; cursor: default; }
+.pronto { text-align: center; }
+.pronto h2 { font-size: 1.7rem; letter-spacing: .04em; color: var(--accent-text, var(--accent)); }

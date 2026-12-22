@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261222-1451';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261222-1458';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -50,7 +50,7 @@ function localStore() {
     async crearLinkEquipo(g, alumnos) {
       load(); const code = g.linkEquipo || uid() + uid(), js = [];
       for (const a of alumnos) js.push({ n: a.nombre, t: a.alumnoUid ? '' : (a.invitacionToken || await this.crearInvitacion(a, a.email)) });
-      mem.invitaciones[code] = { tipo: 'equipo', equipoNombre: g.nombre, entrenador: 'prueba', entrenadorNombre: mem.user?.name || 'Tu entrenador', estado: 'enviada', jugadoras: js };
+      mem.invitaciones[code] = { tipo: 'equipo', equipoNombre: g.nombre, entrenador: 'prueba', entrenadorNombre: mem.user?.name || 'Tu entrenador', estado: 'enviada', pronto: !!g.linkPausado, jugadoras: js };
       save(); await this.saveLib('grupos', { ...g, linkEquipo: code }); return code;
     },
     async unirse(coach, { nombre, email, datos }) {
@@ -431,8 +431,8 @@ async function firebaseStore() {
         try { await F.deleteDoc(ref); } catch (e) { ref = F.doc(F.collection(db, 'invitaciones')); }
       }
       await F.setDoc(ref, { tipo: 'equipo', equipoNombre: g.nombre || '', alumnoId: alumnos[0].id, entrenador: m.uid, entrenadorNombre: m.displayName || 'Tu entrenador',
-        estado: 'enviada', jugadoras: js, creado: F.serverTimestamp() });
-      if (g.linkEquipo !== ref.id) await F.updateDoc(F.doc(db, 'grupos', g.id), { linkEquipo: ref.id });
+        estado: 'enviada', pronto: !!g.linkPausado, jugadoras: js, creado: F.serverTimestamp() });
+      await F.updateDoc(F.doc(db, 'grupos', g.id), { linkEquipo: ref.id, linkPausado: !!g.linkPausado });
       return ref.id;
     }),
     // Link abierto: la persona crea su cuenta y su propia ficha, que queda a cargo del entrenador que la invitó.
