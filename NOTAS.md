@@ -222,6 +222,10 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 22-12-2026 | El link de equipo se puede poner en pausa desde Alumnos → Invitar (`linkPausado` en el grupo, `pronto` en la invitación del equipo): quien lo abre ve "PRÓXIMAMENTE…" y no puede crear su cuenta. El Unión queda en pausa hasta 2027; por ahora Fer suma solo a sus alumnos personalizados. |
 | 22-12-2026 | Aviso de alumnos que se quedan sin rutina: quien tuvo sesiones esta semana o la anterior y no tiene nada la semana que viene. En el Inicio aparece de jueves a domingo, con un botón al calendario de cada uno (los equipos, en una sola línea). Al celular llega jueves y viernes, una vez por día desde las 8 (`scripts/avisos-rutinas.js`, corre junto con los avisos de mensajes; la marca del día queda en `sistema/avisosRutinas`). |
 | 22-12-2026 | Mensajes por ejercicio: en el modo entrenamiento, cada ejercicio tiene "💬 Dejar un mensaje sobre este ejercicio" (también con la rutina terminada). Se guarda en `registro._msj` (por ejercicio: `t`, `ts`) y sale por el chat con el nombre del ejercicio y la fecha, así avisa al entrenador y se responde desde Mensajes. El entrenador lo ve bajo el ejercicio en la vista Día y en el historial. No hacen falta reglas nuevas. |
+| 22-12-2026 | Tomado de Builder Pro (revisado por Fer): **Progresión**, cuarta vista del Calendario (ejercicios en filas, cinco semanas en columnas, peso más alto de cada semana y diferencia con la anterior; se filtra por día y tocando se abre ese día). **Estadísticas** (`#/estadisticas/<alumno>`): cumplimiento, carga por semana, duración, esfuerzo, wellness y kilos por ejercicio, en 4 semanas, 3 o 6 meses. No se usa la relación aguda/crónica. **Informe del mes** (`#/informe/<alumno>/<AAAA-MM>`): imagen con el resumen y un mensaje del entrenador, para compartir o descargar; no se manda nada solo. En el Inicio, los últimos 7 wellness de cada alumno. |
+| 22-12-2026 | **Zapping** (`#/zapping`, `js/zapping.js`): el entrenador carga en vivo las series de hasta 20 alumnos con rutina hoy y puede terminarles la rutina. Guarda por ejercicio en el mismo `registro` y escucha los cambios del alumno. |
+| 22-12-2026 | **Evaluaciones** (`#/evaluaciones`): plantillas de tests editables (vienen "Rendimiento" y "Medidas"), carga por fecha y comparación. Las evaluaciones van en la ficha (`evaluaciones`) y las plantillas en `usuarios/{uid}.plantillasEval`: cada entrenador tiene las suyas y no hacen falta reglas nuevas. Los tests de hockey siguen en la app del club. |
+| 22-12-2026 | "La última vez": al entrenar (y en Zapping) cada ejercicio muestra kilos y repeticiones de la vez anterior. Si la carga es "2 x 12 kg", al tocar ✓ se anotan 24 kg (antes anotaba 2), igual que en el volumen del calendario. |
 
 ## 11. Estado de la app
 
@@ -257,6 +261,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Sesiones adaptadas para una integrante de un grupo o equipo | Hecha (15-12-2026) |
 | Aviso de alumnos que se quedan sin rutina (Inicio y celular) | Hecha (22-12-2026) |
 | Mensajes del alumno en cada ejercicio | Hecha (22-12-2026) |
+| Progresión, Estadísticas, Informe del mes, Zapping, Evaluaciones y "La última vez" | Hecha (22-12-2026) |
 | Instalar la app en celular y compu (PWA) | Hecha (15-12-2026) |
 | Cambiar nombres de ejercicios (Míos y base, compartido) | Hecha (19-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola: hasta entonces, cambiar nombres de la base da error |
 | Eliminar ejercicios propios desde la lista y quitar ejercicios de la base para los dos | Hecha (19-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola: hasta entonces, quitar de la base da error |
@@ -269,6 +274,9 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 - `js/panel.js`: el Inicio del entrenador, con el resumen de todos los alumnos.
 - `js/alumno.js`: el lado del alumno (invitación para crear la cuenta y su pantalla de rutinas).
 - `js/biblioteca.js`: todas las pantallas de la biblioteca.
+- `js/seguimiento.js`: Estadísticas, Informe del mes y Evaluaciones.
+- `js/zapping.js`: carga en vivo de varios alumnos.
+- `js/registro.js`: lectura de lo que cargó el alumno (kilos, series, la última vez).
 - `js/instalar.js`: instalar la app (aviso, botón e instrucciones para iPhone).
 - `js/store.js`: guardado de datos (modo de prueba o Firebase).
 - `js/firebase-config.js`: configuración de Firebase.

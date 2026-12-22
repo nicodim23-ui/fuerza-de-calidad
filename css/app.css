@@ -1146,3 +1146,61 @@ a.row:active { transform: scale(.985); }
 .enmsjb { align-self: flex-start; min-height: 44px; font-size: .9rem; }
 .msjal { display: block; margin-top: 4px; padding: 5px 8px; border-radius: 8px; background: rgba(230, 105, 35, .09); color: var(--accent-text); font-size: .82rem; font-weight: 550; overflow-wrap: anywhere; }
 .psinrut { border-left: 4px solid var(--accent); gap: 10px; }
+
+/* La última vez, últimos wellness y atajos del Inicio */
+.ultvez { padding: 8px 12px; border-radius: 10px; background: rgba(219, 167, 79, .13); font-size: .9rem; color: var(--gold-text); font-variant-numeric: tabular-nums; }
+.patajos { display: flex; flex-wrap: wrap; gap: 8px; }
+.pw7 { display: flex; flex-direction: column; gap: 5px; }
+.pw7 > div { display: flex; gap: 5px; }
+.pw { flex: 0 1 42px; min-width: 0; padding: 4px 2px; border-radius: 8px; text-align: center; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.pw b { display: block; font-size: .88rem; font-weight: 650; } .pw small { font-size: .66rem; }
+.pw.ok { background: rgba(79, 178, 134, .2); color: var(--ok-text); }
+.pw.warn { background: rgba(224, 179, 65, .24); color: #6B4F05; }
+.pw.bad { background: rgba(224, 96, 90, .2); color: #962A25; }
+
+/* Progresión */
+.progdias { gap: 6px; } .chip-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: rgba(230, 105, 35, .5); color: #B4480F; }
+.progwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.prog { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+.prog th, .prog td { border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.prog tr:last-child > * { border-bottom: 0; }
+.prog thead th { padding: 10px 12px; font-size: .88rem; font-weight: 650; white-space: nowrap; }
+.prog thead small { display: block; color: var(--dim); font-weight: 500; font-size: .74rem; }
+.prog tr > :first-child { position: sticky; left: 0; z-index: 1; background: #FFFFFF; min-width: 124px; max-width: 220px; border-right: 1px solid var(--line); }
+.prog tbody th { padding: 12px; font-size: .88rem; font-weight: 600; box-shadow: inset 3px 0 0 var(--bc); overflow-wrap: anywhere; }
+.prog td { min-width: 116px; padding: 0; } .prog td.vacia { padding: 12px; color: var(--dim); }
+.prog .act { background: rgba(230, 105, 35, .06); }
+.prog td button { appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.prog td button b { font-weight: 650; } .prog td button span { font-size: .88rem; color: var(--muted); }
+.prog td em { font-style: normal; font-size: .76rem; font-weight: 600; padding: 2px 7px; border-radius: 999px; }
+.prog td em.sube { background: rgba(79, 178, 134, .16); color: var(--ok-text); } .prog td em.baja { background: rgba(32, 35, 42, .07); color: var(--muted); }
+.prog td small { font-size: .74rem; color: var(--dim); }
+@media (hover: hover) { .prog td button:hover { background: var(--surface-2); } }
+
+/* Estadísticas, evaluaciones e informe */
+.segtool { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; } .segtool .field { flex: 1 1 220px; max-width: 420px; }
+.graficos { display: grid; gap: 16px; } @media (min-width: 900px) { .graficos { grid-template-columns: 1fr 1fr; } .graficos .ancho { grid-column: 1 / -1; } }
+.graf { gap: 8px; min-width: 0; } .graf h2 { font-size: 1.05rem; }
+.graf .lee { min-height: 1.5em; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; } .graf .lee b { color: var(--text); }
+.graf svg { display: block; width: 100%; height: 190px; touch-action: pan-y; }
+.graf svg text { font: 500 11px var(--body); fill: var(--dim); } .graf svg .dl { font-weight: 650; fill: var(--text); }
+.graf details summary { cursor: pointer; font-size: .85rem; color: var(--dim); padding: 6px 0; }
+.tdatos { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.tdatos th, .tdatos td { padding: 8px 10px; border-top: 1px solid var(--line); text-align: left; } .tdatos thead th { border-top: 0; color: var(--dim); font-weight: 550; font-size: .82rem; white-space: nowrap; }
+.tdatos tbody th { font-weight: 550; } .tscroll { overflow-x: auto; }
+.wprom { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .wprom li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 34px; align-items: center; gap: 10px; font-size: .9rem; } .wprom b { text-align: right; font-variant-numeric: tabular-nums; }
+.camb { white-space: nowrap; font-weight: 600; } .camb.ok { color: var(--ok-text); } .camb.bad { color: var(--bad-text); }
+.evfila { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; align-items: center; } .evfila label { font-size: .95rem; }
+.plfila { display: grid; grid-template-columns: minmax(0, 1fr) 74px 46px; gap: 8px; } .plfila select { grid-column: 1 / 3; } .plfila { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+@media (min-width: 620px) { .plfila { grid-template-columns: minmax(0, 1fr) 90px 190px 46px; } .plfila select { grid-column: auto; } }
+.infimg { width: 100%; height: auto; display: block; border-radius: var(--r); border: 1px solid var(--line); box-shadow: var(--lift); }
+.infcols { display: grid; gap: 18px; } @media (min-width: 900px) { .infcols { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); align-items: start; } }
+
+/* Zapping */
+.zchips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; position: sticky; top: 0; z-index: 4; background: var(--bg); scrollbar-width: none; }
+.zchips .chip-btn { flex: none; min-height: 44px; } .zchips .chip-btn.fin { color: var(--ok-text); }
+.zgrid { display: grid; gap: 16px; } .zcard { min-width: 0; padding: 14px; } .zcard:not(.sel) { display: none; }
+.zcard .enej { padding: 12px; } .zcard .enhead h4 { margin: 0; font-size: 1rem; }
+.ztop { display: flex; align-items: center; gap: 10px; } .ztop .grow { min-width: 0; }
+.zfin { display: grid; gap: 12px; } .zelegir .chip input:disabled + span { opacity: .5; }
+@media (min-width: 900px) { .zchips { display: none; } .zgrid { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); align-items: start; } .zcard:not(.sel) { display: flex; } }

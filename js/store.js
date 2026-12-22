@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261222-1507';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261222-1802';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -90,7 +90,7 @@ function localStore() {
         a.entrenadoresInfo = { prueba: { nombre: 'Entrenador de prueba', email: '' } };
         mem.alumnos.push(a);
       }
-      else { const i = mem.alumnos.findIndex(x => x.id === a.id); if (i >= 0) mem.alumnos[i] = a; }
+      else { const i = mem.alumnos.findIndex(x => x.id === a.id); if (i >= 0) mem.alumnos[i] = { ...mem.alumnos[i], ...a }; }
       save(); return a;
     },
     // En modo de prueba cualquier mail válido "existe" como entrenador ficticio.
@@ -127,8 +127,14 @@ function localStore() {
     },
     async updateAsignacion(alumnoId, x) {
       load(); const list = mem.asignaciones[alumnoId] || [], i = list.findIndex(y => y.id === x.id);
-      if (i >= 0) list[i] = { ...list[i], ...x }; save(); return x;
+      // Igual que en Firebase: el registro se une por ejercicio, no se reemplaza entero.
+      if (i >= 0) list[i] = { ...list[i], ...x, ...(x.registro ? { registro: { ...(list[i].registro || {}), ...x.registro } } : {}) }; save(); return x;
     },
+    asignacionEscuchar: () => () => {},
+    // Plantillas de evaluación de este entrenador y evaluaciones de un alumno.
+    async getPlantillasEval() { return load().plantillasEval || null; },
+    async savePlantillasEval(l) { load().plantillasEval = l; save(); },
+    async saveEvaluaciones(id, fn) { const a = load().alumnos.find(y => y.id === id); if (!a) throw new Error('No se encontró ese alumno.'); a.evaluaciones = fn(a.evaluaciones || []); save(); return a.evaluaciones; },
     async deleteAsignacion(alumnoId, id) {
       load(); mem.asignaciones[alumnoId] = (mem.asignaciones[alumnoId] || []).filter(x => x.id !== id); save();
     },
@@ -279,7 +285,7 @@ async function firebaseStore() {
       }
       // La lista de entrenadores se cambia solo con addEntrenador/removeEntrenador,
       // así guardar la ficha nunca pisa a un entrenador que sumó el otro.
-      delete data.entrenadores; delete data.entrenadoresInfo; delete data.creado;
+      delete data.entrenadores; delete data.entrenadoresInfo; delete data.creado; delete data.evaluaciones;
       await F.setDoc(F.doc(db, 'alumnos', id), data, { merge: true });
       return a;
     }),
@@ -344,6 +350,16 @@ async function firebaseStore() {
       await F.setDoc(F.doc(db, 'alumnos', alumnoId, 'asignaciones', id), data, { merge: true });
       return x;
     }),
+    // Una sesión en vivo (Zapping): avisa cuando el alumno u otro entrenador carga algo.
+    asignacionEscuchar: (alumnoId, id, cb) => F.onSnapshot(F.doc(db, 'alumnos', alumnoId, 'asignaciones', id), d => { if (d.exists() && !d.metadata.hasPendingWrites) cb({ id: d.id, ...d.data() }); }, e => console.error(e)),
+    // Las plantillas de evaluación van en el perfil del entrenador (usuarios/{uid}.plantillasEval) y las
+    // evaluaciones en la ficha del alumno (campo "evaluaciones"), así no hacen falta reglas nuevas.
+    getPlantillasEval: wrap(async () => (await F.getDoc(F.doc(db, 'usuarios', me().uid))).data()?.plantillasEval || null),
+    savePlantillasEval: wrap(l => F.setDoc(F.doc(db, 'usuarios', me().uid), { plantillasEval: l }, { merge: true })),
+    saveEvaluaciones: wrap((id, fn) => F.runTransaction(db, async t => {
+      const ref = F.doc(db, 'alumnos', id), d = await t.get(ref), l = fn(d.data()?.evaluaciones || []);
+      t.update(ref, { evaluaciones: l }); return l;
+    })),
     deleteAsignacion: wrap((alumnoId, id) => F.deleteDoc(F.doc(db, 'alumnos', alumnoId, 'asignaciones', id))),
     // Biblioteca: cada entrenador ve y edita solo lo suyo (campo "entrenador").
     listLib: wrap(async col => {

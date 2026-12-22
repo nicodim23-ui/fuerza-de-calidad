@@ -4,8 +4,9 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261222-1507';
-import * as Bib from './biblioteca.js?v=20261222-1507';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261222-1802';
+import * as Bib from './biblioteca.js?v=20261222-1802';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt } from './registro.js?v=20261222-1802';
 
 let C;
 let rutinaPre = null;
@@ -35,7 +36,7 @@ const tipoDe = g => g.tipo || 'grupo';
 const REPETIR = [1, 2, 3, 4, 6, 8];
 
 // Lo que se elige se recuerda mientras la app está abierta.
-const S = { ref: null, vista: null, filtro: new Set(Object.keys(ESTADOS)), sel: 0, cerrados: new Set() };
+const S = { ref: null, vista: null, progDia: null, filtro: new Set(Object.keys(ESTADOS)), sel: 0, cerrados: new Set() };
 
 export function initCalendario(ctx) {
   C = ctx;
@@ -224,12 +225,16 @@ export async function viewCalendario(p1 = '', p2 = '') {
       const titulo = a.getMonth() === b.getMonth() ? `${a.getDate()} al ${b.getDate()} de ${MESES[b.getMonth()]}` : `${a.getDate()} de ${MESES[a.getMonth()].slice(0, 3)}. al ${b.getDate()} de ${MESES[b.getMonth()].slice(0, 3)}.`;
       return { ini, fin, mes: -1, titulo };
     }
+    if (S.vista === 'prog') {
+      const l = lunesDe(S.ref), ini = addDays(l, -14), fin = addDays(l, 20), a = parseISO(ini), b = parseISO(fin);
+      return { ini, fin, mes: -1, titulo: `${a.getDate()} ${MESES[a.getMonth()].slice(0, 3)} al ${b.getDate()} ${MESES[b.getMonth()].slice(0, 3)}` };
+    }
     const x = parseISO(S.ref), y = x.getFullYear(), m = x.getMonth();
     return { ini: lunesDe(toISO(new Date(y, m, 1))), fin: addDays(lunesDe(toISO(new Date(y, m + 1, 0))), 6), mes: m, titulo: `${cap(MESES[m])} ${y}` };
   }
   const mover = dir => {
     const x = parseISO(S.ref);
-    S.ref = S.vista === 'dia' ? addDays(S.ref, dir) : S.vista === 'semana' ? addDays(S.ref, 7 * dir) : toISO(new Date(x.getFullYear(), x.getMonth() + dir, 1));
+    S.ref = S.vista === 'dia' ? addDays(S.ref, dir) : S.vista === 'semana' || S.vista === 'prog' ? addDays(S.ref, 7 * dir) : toISO(new Date(x.getFullYear(), x.getMonth() + dir, 1));
   };
   const visibles = lista => lista.filter(s => S.filtro.has(s.estado));
   const hechasTxt = s => esGrupo ? `${s.hechas}/${s.refs.length} hechas` : '';
@@ -241,20 +246,20 @@ export async function viewCalendario(p1 = '', p2 = '') {
     const { ini, fin, titulo } = rango();
     const opciones = M === 'alumnos' ? alumnos.map(a => [a.id, a.nombre]) : misGrupos.map(g => [g.id, `${g.nombre} (${(g.alumnos || []).length})`]);
     const enRango = ses.filter(s => s.fecha >= ini && s.fecha <= fin);
-    const prevTxt = { dia: 'Día anterior', semana: 'Semana anterior', mes: 'Mes anterior' }[S.vista], nextTxt = { dia: 'Día siguiente', semana: 'Semana siguiente', mes: 'Mes siguiente' }[S.vista];
+    const prevTxt = { dia: 'Día anterior', semana: 'Semana anterior', prog: 'Una semana antes', mes: 'Mes anterior' }[S.vista], nextTxt = { dia: 'Día siguiente', semana: 'Semana siguiente', prog: 'Una semana después', mes: 'Mes siguiente' }[S.vista];
     const u = H.undo[H.undo.length - 1], r = H.redo[H.redo.length - 1];
     return tabs + `
       <div class="caltool">
         <div class="field calal"><label for="c-dest">${M === 'alumnos' ? 'Alumno' : cap(palabra)}</label><select id="c-dest">${opciones.map(([v, t]) => `<option value="${C.esc(v)}" ${v === d.id ? 'selected' : ''}>${C.esc(t)}</option>`).join('')}</select></div>
-        ${esGrupo ? `<div class="rowbtns"><button class="btn small" type="button" data-grupo="editar">Integrantes</button><button class="btn small ghost" type="button" data-grupo="nuevo">+ ${cap(palabra)}</button></div>` : ''}
+        ${esGrupo ? `<div class="rowbtns"><button class="btn small" type="button" data-grupo="editar">Integrantes</button><button class="btn small ghost" type="button" data-grupo="nuevo">+ ${cap(palabra)}</button></div>` : `<a class="btn small" href="#/estadisticas/${A}">Estadísticas</a>`}
         <div class="calnav"><button class="btn small ghost" type="button" id="c-prev" aria-label="${prevTxt}">‹</button>
           <h2>${C.esc(titulo)}</h2><button class="btn small ghost" type="button" id="c-next" aria-label="${nextTxt}">›</button>
           <button class="btn small" type="button" id="c-hoy">Hoy</button></div>
         <div class="deshacer"><button class="btn small ghost" type="button" data-hist="undo" ${u ? '' : 'disabled'} title="${u ? `Deshacer: ${C.esc(u.desc)}` : 'Nada para deshacer'}" aria-label="${u ? `Deshacer: ${C.esc(u.desc)}` : 'Deshacer'}">↶</button>
           <button class="btn small ghost" type="button" data-hist="redo" ${r ? '' : 'disabled'} title="${r ? `Rehacer: ${C.esc(r.desc)}` : 'Nada para rehacer'}" aria-label="${r ? `Rehacer: ${C.esc(r.desc)}` : 'Rehacer'}">↷</button></div>
-        <div class="seg" role="group" aria-label="Vista">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']].map(([v, t]) => `<button type="button" data-vista="${v}" aria-pressed="${S.vista === v}">${t}</button>`).join('')}</div>
+        <div class="seg" role="group" aria-label="Vista">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['prog', 'Progresión']].map(([v, t]) => `<button type="button" data-vista="${v}" aria-pressed="${S.vista === v}">${t}</button>`).join('')}</div>
       </div>
-      <fieldset class="filtros"><legend>Mostrar</legend>
+      <fieldset class="filtros"${S.vista === 'prog' ? ' hidden' : ''}><legend>Mostrar</legend>
         ${Object.entries(ESTADOS).map(([k, [t, c]]) => `<label class="chip"><input type="checkbox" data-filtro="${k}" ${S.filtro.has(k) ? 'checked' : ''}><span><i class="${c}"></i>${t} <b>${enRango.filter(s => s.estado === k).length}</b></span></label>`).join('')}
       </fieldset>
       ${preRut ? `<p class="notice">Para asignar <strong>${C.esc(preRut.nombre)}</strong>, tocá <b>Biblioteca</b> en el día en que arranca.</p>` : ''}`;
@@ -294,6 +299,45 @@ export async function viewCalendario(p1 = '', p2 = '') {
     return `<div class="dows" aria-hidden="true">${DOW.map(x => `<span>${x}</span>`).join('')}</div>
       <div class="panelcal ${S.vista}">${celdas}</div>
       ${maxB ? `<p class="legend bloques">${Array.from({ length: Math.min(maxB, BLOQUE_COLORES.length) }, (_, i) => `<span><i style="background:${colorB(i)}"></i>Bloque ${i + 1}</span>`).join('')}</p>` : ''}`;
+  }
+
+  /* ----- Progresión: ejercicios en filas, semanas en columnas ----- */
+  // En cada casillero va lo que levantó (si lo cargó) o lo indicado; la diferencia es contra la semana anterior que tenga kilos.
+  function progHtml() {
+    const lun = lunesDe(S.ref), sem = [-2, -1, 0, 1, 2].map(k => addDays(lun, 7 * k)), estaSem = lunesDe(hoyISO());
+    const enRango = ses.filter(s => s.fecha >= sem[0] && s.fecha <= addDays(sem[4], 6));
+    const dows = [...new Set(enRango.map(s => (parseISO(s.fecha).getDay() + 6) % 7))].sort();
+    if (S.progDia != null && !dows.includes(S.progDia)) S.progDia = null;
+    const filas = new Map();
+    enRango.filter(s => S.progDia == null || (parseISO(s.fecha).getDay() + 6) % 7 === S.progDia).forEach(s => {
+      const c = sem.indexOf(lunesDe(s.fecha));
+      hechoEn(s).forEach(h => {
+        if (!h.k) return;
+        const f = filas.get(h.k) || { nombre: h.nombre, orden: h.bi * 100 + h.ei, bi: h.bi, celdas: [] }; filas.set(h.k, f);
+        const real = maxKg(h.series), plan = seriesDe(h.e).reduce((m, x) => Math.max(m, kilosDe(x.carga)), 0), kg = real || plan;
+        const v = { fecha: s.fecha, e: h.e, kg, hecho: !!h.series.length, n: h.series.length, reps: h.series.map(x => x.reps).filter(Boolean) };
+        // Si lo hace más de una vez en la semana, queda el día con más kilos.
+        const y = f.celdas[c]; if (!y || (v.hecho && !y.hecho) || (v.hecho === y.hecho && v.kg > y.kg)) f.celdas[c] = v;
+      });
+    });
+    const lista = [...filas.values()].sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'));
+    const celda = (f, c) => {
+      const v = f.celdas[c]; if (!v) return '<td class="vacia">—</td>';
+      let prev = null; for (let k = c - 1; k >= 0; k--) if (f.celdas[k]?.kg) { prev = f.celdas[k]; break; }
+      const dif = v.kg && prev ? v.kg - prev.kg : 0, plan = presc({ ...v.e, carga: '' });
+      const txt = v.hecho ? (v.reps.length ? `${v.n}×${new Set(v.reps).size === 1 ? v.reps[0] : v.reps.join('-')}` : `${v.n} series`) : plan;
+      return `<td class="${sem[c] === estaSem ? 'act' : ''}"><button type="button" data-dia="${v.fecha}" aria-label="${C.esc(f.nombre)}, ${C.esc(fechaLarga(v.fecha))}: abrir el día">
+        <b>${C.esc(txt)}</b><span>${v.kg ? `${kgTxt(v.kg)} kg` : 'Sin peso'}</span>
+        ${dif ? `<em class="${dif > 0 ? 'sube' : 'baja'}">${dif > 0 ? '▲ +' : '▼ −'}${kgTxt(Math.abs(dif))} kg</em>` : ''}
+        <small>${v.hecho ? '✓ Lo hizo' : v.fecha < hoyISO() ? 'Sin cargar' : 'Indicado'}</small></button></td>`;
+    };
+    return `<div class="chips progdias" role="group" aria-label="Día de la semana"><button type="button" class="chip-btn" data-pdia="" aria-pressed="${S.progDia == null}">Toda la semana</button>
+        ${dows.map(k => `<button type="button" class="chip-btn" data-pdia="${k}" aria-pressed="${S.progDia === k}">${DOW[k]}</button>`).join('')}</div>
+      ${lista.length ? `<div class="progwrap" tabindex="0" role="region" aria-label="Progresión por semana"><table class="prog"><thead><tr><th scope="col">Ejercicio</th>
+        ${sem.map(l => { const n = Math.round((parseISO(l) - parseISO(estaSem)) / 6048e5), a = parseISO(l); return `<th scope="col" class="${n ? '' : 'act'}">${a.getDate()}/${a.getMonth() + 1}<small>${n === 0 ? 'Esta semana' : n > 0 ? `+${n} sem` : `−${-n} sem`}</small></th>`; }).join('')}</tr></thead>
+        <tbody>${lista.map(f => `<tr><th scope="row" style="--bc:${colorB(f.bi)}">${C.esc(f.nombre)}</th>${sem.map((_, c) => celda(f, c)).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="hint">Muestra el peso más alto de cada semana y cuánto cambió contra la anterior. Tocá un casillero para abrir ese día y ajustarlo.</p>`
+      : '<div class="panel"><p class="hint">No hay ejercicios en estas semanas. Movete con las flechas de arriba.</p></div>'}`;
   }
 
   /* ----- Día ----- */
@@ -555,7 +599,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
   /* ----- Dibujar ----- */
   function render(arriba = false) {
     const sy = scrollY;
-    const cuerpo = !d ? vacioHtml() : S.vista === 'dia' ? diaHtml() : gridHtml();
+    const cuerpo = !d ? vacioHtml() : S.vista === 'dia' ? diaHtml() : S.vista === 'prog' ? progHtml() : gridHtml();
     C.view.innerHTML = C.head('Calendario', d ? d.nombre : 'Rutinas por día') + C.demoNotice() + `<div class="calroot">${barraHtml()}${cuerpo}${hojaHtml()}</div>`;
     conectar();
     scrollTo(0, arriba ? 0 : sy);
@@ -623,6 +667,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       if (ds.vista) { S.vista = ds.vista; return render(true); }
       if (ds.hist) return moverHist(ds.hist, b);
       if (ds.dia) { S.ref = ds.dia; S.vista = 'dia'; S.sel = 0; return render(true); }
+      if ('pdia' in ds) { S.progDia = ds.pdia === '' ? null : Number(ds.pdia); return render(); }
       if (ds.hsel) { S.sel += Number(ds.hsel); return render(); }
       if (ds.bib) { hoja = { tipo: 'bib', fecha: ds.bib, rutinaId: preRut?.id }; return render(); }
       if (ds.copiar) { hoja = { tipo: 'copiar', key: ds.copiar }; return render(); }

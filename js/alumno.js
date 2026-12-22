@@ -1,8 +1,9 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261222-1507';
-import * as Chat from './chat.js?v=20261222-1507';
-import * as Ins from './instalar.js?v=20261222-1507';
+import * as Bib from './biblioteca.js?v=20261222-1802';
+import * as Chat from './chat.js?v=20261222-1802';
+import * as Ins from './instalar.js?v=20261222-1802';
+import { clave, filasDe, numero, kilos, ultimaVez, seriesTxt } from './registro.js?v=20261222-1802';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -14,6 +15,7 @@ const parseISO = iso => { const [y, m, d] = iso.split('-').map(Number); return n
 const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const fechaLarga = iso => { const d = parseISO(iso); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
+const fechaCortita = iso => { const d = parseISO(iso); return `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()}/${d.getMonth() + 1}`; };
 const COLB = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#9A9DA3'];
 
 export function linkInvitacion(token) { return `${location.origin}${location.pathname}#/invitacion/${encodeURIComponent(token)}`; }
@@ -191,7 +193,6 @@ const slotInstalar = () => {
   const quitar = Ins.alCambiar(() => { const s = C.$('#ins-slot'); if (!s) return quitar(); s.innerHTML = Ins.bloqueInstalar(); Ins.conectarBotones(s); });
 };
 const salir = () => { const b = C.$('#al-salir'); if (b) b.onclick = ev => C.busy(ev.target, () => C.store.signOut()); };
-const clave = (e, bi, ei) => e.id || `${bi}-${ei}`;
 
 // Wellness: cinco preguntas del 1 al 5, siempre 5 = lo mejor (ej.: sin dolor = 5).
 // "i" es el ícono de la pregunta y "c" las caritas de cada valor, del 1 al 5.
@@ -389,15 +390,6 @@ async function viewEntrenar(asigId) {
   let inicio = x.inicio || '';
   if (!soloVer && !inicio) { inicio = new Date().toISOString(); C.store.updateAsignacion(user.alumnoId, { id: x.id, inicio }).catch(e => console.error(e)); }
   const bloques = x.rutina?.bloques || [];
-  // Lo indicado por el entrenador, serie por serie.
-  const filasDe = e => {
-    if (e.filas?.length) return e.filas.map(f => ({ reps: f.reps ?? e.reps ?? '', carga: f.carga ?? '' }));
-    const n = Number(e.series) || Number(String(e.series || '').match(/x\s*(\d+)/i)?.[1]) || 1;
-    const partes = v => { const p = String(v ?? '').split('-').map(t => t.trim()); return p.length === n && n > 1 ? p : Array(n).fill(String(v ?? '')); };
-    const r = partes(e.reps), c = partes(e.carga);
-    return Array.from({ length: n }, (_, i) => ({ reps: r[i], carga: c[i] }));
-  };
-  const numero = v => { const m = String(v ?? '').replace(',', '.').match(/\d+(\.\d+)?/); return m ? m[0] : ''; };
   const total = () => bloques.reduce((t, b, bi) => t + (b.ejercicios || []).reduce((u, e, ei) => u + filasDe(e).length, 0), 0);
   const hechas = () => Object.values(reg).reduce((t, l) => t + (Array.isArray(l) ? l.filter(s => s?.ok).length : 0), 0);
 
@@ -433,14 +425,15 @@ async function viewEntrenar(asigId) {
   };
 
   const ejHtml = (e, bi, ei) => {
-    const k = clave(e, bi, ei), f = filasDe(e), r = reg[k] || [];
+    const k = clave(e, bi, ei), f = filasDe(e), r = reg[k] || [], uv = ultimaVez(asig, x, e);
     return `<article class="panel enej" style="--bc:${COLB[bi % COLB.length]}">
       <div class="enhead">${miniatura(e, `${bi}|${ei}`)}<div class="grow"><h3>${C.esc(e.nombre)}</h3><p class="ep">${C.esc(Bib.prescripcion(e))}</p>
         ${e.comentario ? `<p class="acom">${C.esc(e.comentario)}</p>` : ''}</div></div>
+      ${uv ? `<p class="ultvez"><b>La última vez</b> (${C.esc(fechaCortita(uv.fecha))}): ${C.esc(seriesTxt(uv.series))}</p>` : ''}
       <table class="entab"><thead><tr><th>Serie</th><th>Indicado</th><th>Kg</th><th>Reps</th><th><span class="sr">Hecha</span></th></tr></thead>
         <tbody>${f.map((s, i) => { const v = r[i] || {}; return `<tr class="${v.ok ? 'ok' : ''}">
           <td>${i + 1}</td><td class="ind">${C.esc([s.reps, s.carga].filter(Boolean).join(' · ') || '—')}</td>
-          <td><input data-k="${C.esc(k)}" data-i="${i}" data-c="kg" inputmode="decimal" value="${C.esc(v.kg ?? '')}" placeholder="${C.esc(numero(s.carga))}" aria-label="Kilos de la serie ${i + 1}" ${soloVer ? 'readonly' : ''}></td>
+          <td><input data-k="${C.esc(k)}" data-i="${i}" data-c="kg" inputmode="decimal" value="${C.esc(v.kg ?? '')}" placeholder="${kilos(s.carga) || ''}" aria-label="Kilos de la serie ${i + 1}" ${soloVer ? 'readonly' : ''}></td>
           <td><input data-k="${C.esc(k)}" data-i="${i}" data-c="reps" inputmode="numeric" value="${C.esc(v.reps ?? '')}" placeholder="${C.esc(numero(s.reps))}" aria-label="Repeticiones de la serie ${i + 1}" ${soloVer ? 'readonly' : ''}></td>
           <td><button type="button" class="okbtn" data-ok="${C.esc(k)}|${i}|${bi}|${ei}" aria-pressed="${!!v.ok}" aria-label="Serie ${i + 1} hecha" ${soloVer ? 'disabled' : ''}>✓</button></td></tr>`; }).join('')}</tbody></table>
       <div class="enmsjs" data-msj="${bi}|${ei}">${msjHtml(k, bi, ei)}</div>
@@ -484,7 +477,7 @@ async function viewEntrenar(asigId) {
     if (s.ok) {
       // Si no escribió nada, toma lo indicado.
       const tr = b.closest('tr'), kg = tr.querySelector('[data-c="kg"]'), rp = tr.querySelector('[data-c="reps"]');
-      if (!s.kg && numero(ind.carga)) { s.kg = numero(ind.carga); kg.value = s.kg; }
+      if (!s.kg && kilos(ind.carga)) { s.kg = String(kilos(ind.carga)); kg.value = s.kg; }
       if (!s.reps && numero(ind.reps)) { s.reps = numero(ind.reps); rp.value = s.reps; }
       pausa(Number(e.descanso) || 0);
     }

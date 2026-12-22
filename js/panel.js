@@ -1,6 +1,6 @@
 // Panel del entrenador (Inicio): cómo está cada alumno hoy y en la semana, de un vistazo.
 // Lee las sesiones (asignaciones) y el wellness de cada alumno; no guarda nada.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261222-1507';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261222-1802';
 
 let C;
 export function initPanel(ctx) { C = ctx; }
@@ -76,7 +76,7 @@ function resumir({ a, asig, well }, hoy, ahora) {
   const proxima = lista.find(x => x.fecha > hoy && x.estado !== 'hecha');
   const wHoy = (well || []).find(w => w.fecha === hoy) || null;
   const lesion = (a.lesiones || []).find(l => !l.alta);
-  return { a, error: asig === null, deHoy, estado, dias, semSes: semSes.length, hechasSem, sinMarcar, proxima, wHoy, lesion };
+  return { a, error: asig === null, deHoy, estado, dias, semSes: semSes.length, hechasSem, sinMarcar, proxima, wHoy, lesion, well };
 }
 
 // Se queda sin rutina: venía entrenando (tuvo sesiones esta semana o la anterior) y no tiene nada la semana que viene.
@@ -107,6 +107,13 @@ function wellnessHtml(w) {
   const c = p >= 18 ? 'ok' : p >= 13 ? 'warn' : 'bad';
   const nombres = { sueno: 'durmió mal', energia: 'poca energía', cansancio: 'mal recuperado/a', dolor: 'dolor muscular', estres: 'bajo ánimo' };
   return `<span class="pwell ${c}" title="Bienestar de hoy (5 a 25, más alto es mejor)">Bienestar ${p}/25</span>${malos.length ? `<span class="pmalos">${malos.map(q => nombres[q.k]).join(' · ')}</span>` : ''}`;
+}
+
+// Los últimos 7 wellness, del más viejo al más nuevo: el número es el bienestar (5 a 25) y abajo va el día.
+function ultimosWell(well, hoy) {
+  const l = (well || []).filter(w => w.fecha <= hoy).slice(-7); if (!l.length) return '';
+  return `<div class="pw7"><span class="psub">Últimos wellness</span><div>${l.map(w => { const p = puntajeWellness(w), d = parseISO(w.fecha);
+    return `<span class="pw ${p >= 18 ? 'ok' : p >= 13 ? 'warn' : 'bad'}" title="${C.esc(cap(diaCorto(w.fecha)))}/${d.getMonth() + 1}: bienestar ${p} de 25"><b>${p}</b><small>${DIAS[d.getDay()][0].toUpperCase()} ${d.getDate()}</small></span>`; }).join('')}</div></div>`;
 }
 
 function detalleSesion(s) {
@@ -143,6 +150,7 @@ function tarjeta(r, hoy) {
       ${cuerpo}
       <div class="pfoot"><div class="pweek" aria-label="Semana: ${r.hechasSem} de ${r.semSes} sesiones hechas">${puntos}</div>
         <span class="pcount">${r.hechasSem}/${r.semSes} en la semana</span></div>
+      ${ultimosWell(r.well, hoy)}
       ${r.wHoy ? `<div class="pwrow">${wellnessHtml(r.wHoy)}</div>` : ''}
     </a></li>`;
 }
@@ -199,6 +207,7 @@ export async function viewPanel() {
   if (filtro && !cuenta(filtro)) filtro = '';
 
   C.view.innerHTML = titulo + C.demoNotice() + `
+    <nav class="patajos" aria-label="Herramientas"><a class="btn small" href="#/zapping">⚡ Zapping</a><a class="btn small" href="#/estadisticas">📈 Estadísticas</a><a class="btn small" href="#/evaluaciones">📏 Evaluaciones</a></nav>
     <div class="pfiltros" role="group" aria-label="Filtrar por cómo están hoy">
       <button type="button" class="pf" data-f="" aria-pressed="${!filtro}"><b>${res.length}</b><span>Todos</span></button>
       ${ORDEN.map(k => `<button type="button" class="pf ${EST[k].c}" data-f="${k}" aria-pressed="${filtro === k}" ${cuenta(k) ? '' : 'disabled'}><b>${cuenta(k)}</b><span>${EST[k].f}</span></button>`).join('')}

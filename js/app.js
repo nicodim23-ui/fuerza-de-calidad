@@ -1,10 +1,12 @@
-import { createStore, uid } from './store.js?v=20261222-1507';
-import * as Bib from './biblioteca.js?v=20261222-1507';
-import * as Cal from './calendario.js?v=20261222-1507';
-import * as Al from './alumno.js?v=20261222-1507';
-import * as Panel from './panel.js?v=20261222-1507';
-import * as Chat from './chat.js?v=20261222-1507';
-import * as Ins from './instalar.js?v=20261222-1507';
+import { createStore, uid } from './store.js?v=20261222-1802';
+import * as Bib from './biblioteca.js?v=20261222-1802';
+import * as Cal from './calendario.js?v=20261222-1802';
+import * as Al from './alumno.js?v=20261222-1802';
+import * as Panel from './panel.js?v=20261222-1802';
+import * as Chat from './chat.js?v=20261222-1802';
+import * as Ins from './instalar.js?v=20261222-1802';
+import * as Seg from './seguimiento.js?v=20261222-1802';
+import * as Zap from './zapping.js?v=20261222-1802';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -352,7 +354,7 @@ async function viewFicha(id) {
       <header class="head"><span class="avatar big">${esc(initials(a.nombre))}</span>
         <div class="grow"><h1>${esc(a.nombre)}</h1><p class="hint">${esc(resumen || 'Sin datos físicos cargados')}</p></div>
         ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''}</header>
-      <div class="rowbtns fichabtns"><a class="btn" href="#/calendario/${esc(a.id)}">Ver calendario de rutinas</a><a class="btn" href="#/mensajes/${esc(encodeURIComponent(a.id))}">💬 Mensajes</a></div>
+      <div class="rowbtns fichabtns"><a class="btn" href="#/calendario/${esc(a.id)}">Ver calendario de rutinas</a><a class="btn" href="#/mensajes/${esc(encodeURIComponent(a.id))}">💬 Mensajes</a><a class="btn" href="#/estadisticas/${esc(encodeURIComponent(a.id))}">Estadísticas</a><a class="btn" href="#/evaluaciones/${esc(encodeURIComponent(a.id))}">Evaluaciones</a></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}${k === 'lesiones' && a.lesiones.length ? ` (${a.lesiones.length})` : ''}</button>`).join('')}</div>
       <section class="panel" id="tabpanel">${panel()}</section>`;
     view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; render(); });
@@ -531,6 +533,10 @@ async function route() {
     else if (a === 'habito' && b) await Bib.viewHabito(id);
     else if (a === 'sesion' && b && c && d) await Bib.viewSesion(id, c, decodeURIComponent(d));
     else if (a === 'calendario') await Cal.viewCalendario(b ? decodeURIComponent(b) : '', c ? decodeURIComponent(c) : '');
+    else if (a === 'estadisticas') await Seg.viewEstadisticas(id);
+    else if (a === 'informe' && b) await Seg.viewInforme(id, c || '');
+    else if (a === 'evaluaciones') await Seg.viewEvaluaciones(id);
+    else if (a === 'zapping') await Zap.viewZapping();
     else if (a === 'perfil') viewPerfil();
     else if (a === 'mensajes') await Chat.viewMensajes(id);
     else await viewInicio();
@@ -563,6 +569,8 @@ function entrar() {
   Cal.initCalendario({ store, view, $, esc, head, toast, busy, setNav, demoNotice, uid });
   Al.initAlumno({ store, view, nav, $, esc, head, toast, busy, demoNotice, hoyISO, getUser: () => user });
   Panel.initPanel({ store, view, $, esc, head, setNav, demoNotice, hoyISO, getUser: () => user });
+  Seg.initSeguimiento({ store, view, $, esc, head, toast, busy, setNav, demoNotice, hoyISO, uid, linkWhatsApp });
+  Zap.initZapping({ store, view, $, esc, head, toast, busy, setNav, demoNotice, hoyISO });
   Chat.initChat({ store, view, nav, $, esc, head, toast, busy, setNav, demoNotice, initials, getUser: () => user });
   window.addEventListener('hashchange', route);
   store.onAuth(u => { user = u; Chat.avisoEntrenador(u); route(); });
