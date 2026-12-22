@@ -218,6 +218,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 19-12-2026 | Al armar rutinas, bloques y sesiones del calendario hay un desplegable "Tipo de ejercicio" (por agrupación, con la cantidad de ejercicios) que achica las sugerencias del casillero "Ejercicio". En el calendario se recuerda el último elegido. Al tocar el casillero "Ejercicio" se vacía y abre la lista entera, para cambiar de ejercicio sin borrar a mano; si no se elige nada, vuelve el que estaba. |
 | 19-12-2026 | Dos agrupaciones nuevas: "Auxiliares de miembros superiores" (tríceps en polea, patada de tríceps, bíceps, face pull, aperturas) y "Auxiliares de miembros inferiores" (patada lateral en polea, caminata lateral con bandas, isquiotibiales, cuádriceps sin cargar el rotuliano, finalizador de cuádriceps y glúteos, puente de glúteos con marcha). En la base se suman como segunda agrupación (lista `AUXILIARES` en `biblioteca.js`), sin sacarles la que tenían. |
 | 17-12-2026 | La app pasa a tema claro cálido: fondo crema, tarjetas blancas y texto carbón, con los colores del logo. También cambian a claro el color de la barra del celular, el de la app instalada y la pantalla sin conexión. |
+| 22-12-2026 | Alumnos → "Invitar con un link" (`#/invitar`), dos links. **Equipo** (`#/equipo/<código>`): cada integrante elige su nombre de la lista y crea su cuenta; los nombres con cuenta ya no se pueden elegir. Se guarda en `invitaciones` con `tipo: 'equipo'` y `jugadoras` (nombre y código de la invitación de cada una); el código queda en el grupo (`linkEquipo`) y la lista se actualiza sola al abrir Invitar. La app del club de hockey manda a este link, con la jugadora ya sugerida. **Gente de afuera** (`#/unirse/<uid del entrenador>/<nombre>`): la persona crea su propio perfil y su ficha queda a cargo de ese entrenador; no ve ninguna lista. No hacen falta reglas nuevas. |
 
 ## 11. Estado de la app
 
@@ -232,6 +233,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |
 | Invitación al alumno por link (ficha → Cuenta) | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
 | El alumno completa sus datos al aceptar la invitación y en "Mis datos" | Hecha (14-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola |
+| Link de equipo (eligen su nombre) y link abierto (crean su perfil) | Hecha (22-12-2026) |
 | Invitación por WhatsApp al crear un alumno | Hecha (14-12-2026). Al guardar un alumno nuevo se crea el link y aparece "Enviar invitación por WhatsApp", que abre el chat con su número |
 | Biblioteca: rutinas por bloques con resumen (series, reps y tiempo) | Hecha |
 | Rutinas en formato planilla, por semanas, con ejercicios unidos | Hecha (03-12-2026) |

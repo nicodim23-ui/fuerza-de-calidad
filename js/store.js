@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261219-2221';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261222-1451';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -45,6 +45,17 @@ function localStore() {
       const u = { uid: 'alumno-' + i.alumnoId, name: nombre || i.alumnoNombre, email: email || '', rol: 'alumno', alumnoId: i.alumnoId };
       Object.assign(i, { estado: 'aceptada', aceptadaPor: u.uid });
       const x = mem.alumnos.find(y => y.id === i.alumnoId); if (x) { Object.assign(x, datosAlumno(datos)); x.alumnoUid = u.uid; x.cuentaEmail = u.email; }
+      mem.user = u; save(); listener(u); return u;
+    },
+    async crearLinkEquipo(g, alumnos) {
+      load(); const code = g.linkEquipo || uid() + uid(), js = [];
+      for (const a of alumnos) js.push({ n: a.nombre, t: a.alumnoUid ? '' : (a.invitacionToken || await this.crearInvitacion(a, a.email)) });
+      mem.invitaciones[code] = { tipo: 'equipo', equipoNombre: g.nombre, entrenador: 'prueba', entrenadorNombre: mem.user?.name || 'Tu entrenador', estado: 'enviada', jugadoras: js };
+      save(); await this.saveLib('grupos', { ...g, linkEquipo: code }); return code;
+    },
+    async unirse(coach, { nombre, email, datos }) {
+      load(); const id = uid(), u = { uid: 'alumno-' + id, name: nombre, email: email || '', rol: 'alumno', alumnoId: id };
+      mem.alumnos.push({ id, nombre, objetivo: '', implementos: [], notas: '', lesiones: [], ...datosAlumno(datos), alumnoUid: u.uid, cuentaEmail: u.email });
       mem.user = u; save(); listener(u); return u;
     },
     // Wellness diario del alumno: uno por fecha.
@@ -219,7 +230,15 @@ async function firebaseStore() {
   };
   const leerPerfil = async u => { try { const d = await F.getDoc(F.doc(db, 'usuarios', u.uid)); return d.exists() ? d.data() : null; } catch (e) { return null; } };
   const conRol = (u, perfil) => ({ ...mapUser(u), rol: perfil?.rol === 'alumno' ? 'alumno' : 'entrenador', alumnoId: perfil?.alumnoId || '' });
-  let authCb = () => {}, aceptando = false;
+  let authCb = () => {}, aceptando = false, intento = 0;
+  const crearInv = async (a, email) => {
+    const m = me();
+    const ref = await F.addDoc(F.collection(db, 'invitaciones'), { alumnoId: a.id, alumnoNombre: a.nombre, email: email || '',
+      entrenador: m.uid, entrenadorNombre: m.displayName || m.email, estado: 'enviada', creado: F.serverTimestamp() });
+    if (a.invitacionToken) { try { await F.deleteDoc(F.doc(db, 'invitaciones', a.invitacionToken)); } catch (e) { /* la puede haber creado otro entrenador */ } }
+    await F.updateDoc(F.doc(db, 'alumnos', a.id), { invitacionToken: ref.id, invitacionFecha: new Date().toISOString().slice(0, 10) });
+    return ref.id;
+  };
   return {
     demo: false,
     onAuth(cb) {
@@ -401,14 +420,55 @@ async function firebaseStore() {
     }),
     deleteLib: wrap((col, id) => F.deleteDoc(F.doc(db, col, id))),
     // Invitación del alumno: el link lleva el id del documento (token), que no se puede adivinar.
-    crearInvitacion: wrap(async (a, email) => {
-      const m = me();
-      const ref = await F.addDoc(F.collection(db, 'invitaciones'), { alumnoId: a.id, alumnoNombre: a.nombre, email: email || '',
-        entrenador: m.uid, entrenadorNombre: m.displayName || m.email, estado: 'enviada', creado: F.serverTimestamp() });
-      if (a.invitacionToken) { try { await F.deleteDoc(F.doc(db, 'invitaciones', a.invitacionToken)); } catch (e) { /* la puede haber creado otro entrenador */ } }
-      await F.updateDoc(F.doc(db, 'alumnos', a.id), { invitacionToken: ref.id, invitacionFecha: new Date().toISOString().slice(0, 10) });
+    crearInvitacion: wrap((a, email) => crearInv(a, email)),
+    // Link de un equipo: un documento en "invitaciones" con los nombres y el código de la invitación de cada integrante.
+    // Las reglas no dejan modificar una invitación: para actualizar la lista se borra y se crea con el mismo código.
+    crearLinkEquipo: wrap(async (g, alumnos) => {
+      const m = me(), js = [];
+      for (const a of alumnos) js.push({ n: a.nombre, t: a.alumnoUid ? '' : (a.invitacionToken || await crearInv(a, a.email)) });
+      let ref = g.linkEquipo ? F.doc(db, 'invitaciones', g.linkEquipo) : F.doc(F.collection(db, 'invitaciones'));
+      if (g.linkEquipo && (await F.getDoc(ref)).exists()) {
+        try { await F.deleteDoc(ref); } catch (e) { ref = F.doc(F.collection(db, 'invitaciones')); }
+      }
+      await F.setDoc(ref, { tipo: 'equipo', equipoNombre: g.nombre || '', alumnoId: alumnos[0].id, entrenador: m.uid, entrenadorNombre: m.displayName || 'Tu entrenador',
+        estado: 'enviada', jugadoras: js, creado: F.serverTimestamp() });
+      if (g.linkEquipo !== ref.id) await F.updateDoc(F.doc(db, 'grupos', g.id), { linkEquipo: ref.id });
       return ref.id;
     }),
+    // Link abierto: la persona crea su cuenta y su propia ficha, que queda a cargo del entrenador que la invitó.
+    unirse: async (coach, { nombre, email, pass, datos }) => {
+      aceptando = true; intento++;
+      const propio = t => Object.assign(new Error(t), { code: 'propio' });
+      try {
+        let u;
+        try { u = (await A.createUserWithEmailAndPassword(auth, email, pass)).user; }
+        catch (e) {
+          // Si se cortó a mitad de camino en un intento anterior, sigue con esa misma cuenta.
+          if (e.code !== 'auth/email-already-in-use') throw e;
+          try { u = (await A.signInWithEmailAndPassword(auth, email, pass)).user; } catch (x) { throw propio('Ya hay una cuenta con ese mail. Tocá "Ya tengo cuenta: ingresar".'); }
+        }
+        const perfil = await leerPerfil(u);
+        if (perfil?.rol === 'entrenador') throw propio('Ese mail es de una cuenta de entrenador. Usá otro mail para tu cuenta de alumno.');
+        const alumnoId = perfil?.alumnoId || F.doc(F.collection(db, 'alumnos')).id, ref = F.doc(db, 'alumnos', alumnoId);
+        let ficha = null;
+        if (perfil?.alumnoId) { try { ficha = (await F.getDoc(ref)).data() || null; } catch (e) { /* la ficha no se llegó a crear */ } }
+        if (ficha && !ficha.entrenadores.includes(u.uid)) throw propio('Ya tenés tu cuenta creada. Tocá "Ya tengo cuenta: ingresar".');
+        await A.updateProfile(u, { displayName: nombre });
+        await F.setDoc(F.doc(db, 'usuarios', u.uid), { nombre, email: u.email, rol: 'alumno', alumnoId }, { merge: true });
+        // Las reglas piden que quien crea la ficha figure en "entrenadores": se crea así y enseguida se saca.
+        if (!ficha) await F.setDoc(ref, { nombre, objetivo: '', implementos: [], notas: '', lesiones: [], ...datosAlumno(datos), alumnoUid: u.uid, cuentaEmail: u.email,
+          entrenadores: [coach.uid, u.uid], entrenadoresInfo: { [coach.uid]: { nombre: coach.nombre || 'Entrenador', email: '' } }, creado: F.serverTimestamp() });
+        await F.updateDoc(ref, { entrenadores: F.arrayRemove(u.uid) });
+        const usuario = { ...mapUser(u), name: nombre, rol: 'alumno', alumnoId };
+        aceptando = false; authCb(usuario); return usuario;
+      } catch (e) {
+        console.error(e);
+        // Queda sin sesión para que no entre con una cuenta a medio crear; el formulario sigue abierto para reintentar.
+        try { if (auth.currentUser) await A.signOut(auth); } catch (x) { /* sin conexión */ }
+        const n = intento; setTimeout(() => { if (n === intento) aceptando = false; }, 800);
+        throw e.code === 'propio' ? e : new Error(msg(e));
+      }
+    },
     getInvitacion: wrap(async token => {
       const d = await F.getDoc(F.doc(db, 'invitaciones', token));
       return d.exists() ? { token, ...d.data() } : null;

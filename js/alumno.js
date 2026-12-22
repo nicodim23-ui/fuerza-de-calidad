@@ -1,8 +1,8 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261219-2221';
-import * as Chat from './chat.js?v=20261219-2221';
-import * as Ins from './instalar.js?v=20261219-2221';
+import * as Bib from './biblioteca.js?v=20261222-1451';
+import * as Chat from './chat.js?v=20261222-1451';
+import * as Ins from './instalar.js?v=20261222-1451';
 
 let C;
 export function initAlumno(ctx) { C = ctx; }
@@ -48,12 +48,70 @@ function leerDatos() {
 
 const marca = `<div class="brand"><img src="img/logo.png" alt="Logo de Fuerza de Calidad"><h1>Fuerza <span>de Calidad</span></h1></div>`;
 
+// Link de un equipo (cada integrante elige su nombre) y link abierto (gente de afuera: crea su propio perfil).
+export function linkEquipo(code) { return `${location.origin}${location.pathname}#/equipo/${encodeURIComponent(code)}`; }
+export function linkAbierto(user) { return `${location.origin}${location.pathname}#/unirse/${encodeURIComponent(user.uid)}/${encodeURIComponent(user.name || '')}`; }
+
+// Cartel cuando alguien abre un link de invitación con otra cuenta ya abierta en ese dispositivo.
+function panelOtraCuenta(user) {
+  C.view.innerHTML = marca + `<section class="panel form"><h2>Ya hay una cuenta abierta</h2>
+    <p>En este dispositivo está abierta la cuenta de <b>${C.esc(user.name)}</b>${user.email ? ` (${C.esc(user.email)})` : ''}.</p>
+    <a class="btn primary block" href="#/">${user.rol === 'alumno' ? 'Ir a mis rutinas' : 'Seguir con esta cuenta'}</a>
+    <button class="btn block" type="button" id="i-salir">No es mi cuenta: cerrar sesión</button></section>`;
+  C.$('#i-salir').onclick = ev => C.busy(ev.target, () => C.store.signOut());
+}
+
+/* ---------- Link del equipo: la jugadora elige su nombre y crea su cuenta ---------- */
+// "sugerida" es el código de su invitación: lo manda la app del club, que ya sabe quién es.
+export async function viewEquipo(code, sugerida = '') {
+  C.nav.hidden = true; C.view.className = 'view login';
+  const user = C.getUser();
+  if (user) return panelOtraCuenta(user);
+  C.view.innerHTML = marca + `<p class="hint">Cargando el equipo…</p>`;
+  let eq = null, falla = false;
+  try { eq = await C.store.getInvitacion(code); } catch (e) { console.error(e); falla = true; }
+  if (falla) { C.view.innerHTML = marca + `<section class="panel form"><h2>No se pudo cargar</h2><p>Revisá internet y probá de nuevo.</p><button class="btn primary block" type="button" id="eq-re">Reintentar</button></section>`; C.$('#eq-re').onclick = () => viewEquipo(code, sugerida); return; }
+  if (!eq || eq.tipo !== 'equipo') { C.view.innerHTML = marca + `<section class="panel form"><h2>Link no válido</h2><p>Este link de equipo no existe o ya se reemplazó por otro. Pedile uno nuevo a tu entrenador.</p><a class="btn block" href="#/">Ir al ingreso</a></section>`; return; }
+  const js = await Promise.all((eq.jugadoras || []).map(async j => {
+    if (!j.t) return { ...j, libre: false };
+    try { const i = await C.store.getInvitacion(j.t); return { ...j, libre: i?.estado === 'enviada', vieja: !i }; } catch (e) { return { ...j, libre: true }; }
+  }));
+  const elegir = t => { viewInvitacion(t, { volver: () => viewEquipo(code, sugerida) }); window.scrollTo(0, 0); };
+  const sug = js.find(j => j.t && j.t === sugerida && j.libre);
+  C.view.innerHTML = marca + `<section class="panel form">
+      <h2>${C.esc(eq.equipoNombre || 'Tu equipo')}</h2>
+      <p>Elegí tu nombre para crear tu cuenta. Es una sola vez.</p>
+      ${sug ? `<button class="btn primary block" type="button" data-soy="${C.esc(sug.t)}">Soy ${C.esc(sug.n)}</button><p class="hint">Si no sos vos, buscate en la lista.</p>` : ''}
+      <div class="field"><label for="eq-q">Buscá tu nombre</label><input id="eq-q" type="search" autocomplete="off" placeholder="Nombre o apellido"></div>
+      <ul class="list eqlist">${js.map(j => `<li><button type="button" class="row" ${j.libre ? `data-soy="${C.esc(j.t)}"` : 'disabled'}><span class="grow"><span class="name">${C.esc(j.n)}</span></span>${j.libre ? '<span class="chev" aria-hidden="true">›</span>' : `<span class="pill">${j.vieja ? 'Pedí un link nuevo' : 'Ya tiene cuenta'}</span>`}</button></li>`).join('')}</ul>
+      <p class="hint" id="eq-nada" hidden>No encontramos ese nombre. Avisale a tu entrenador para que te sume al equipo.</p>
+      <a class="btn block" href="#/">Ya tengo cuenta: ingresar</a>
+    </section>`;
+  C.view.querySelectorAll('[data-soy]').forEach(b => b.onclick = () => elegir(b.dataset.soy));
+  const plano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  C.$('#eq-q').oninput = ev => {
+    const ps = plano(ev.target.value).split(/\s+/).filter(Boolean); let n = 0;
+    C.view.querySelectorAll('.eqlist li').forEach(li => { const t = plano(li.querySelector('.name').textContent); li.hidden = !ps.every(p => t.includes(p)); if (!li.hidden) n++; });
+    C.$('#eq-nada').hidden = !!n;
+  };
+}
+
+/* ---------- Link abierto: gente de afuera que crea su propio perfil ---------- */
+export function viewUnirse(uid, nombre) {
+  const user = C.getUser();
+  if (user) { C.nav.hidden = true; C.view.className = 'view login'; return panelOtraCuenta(user); }
+  return viewInvitacion('', { abierto: { uid, nombre } });
+}
+
 /* ---------- Invitación: el alumno abre el link y crea su cuenta ---------- */
-export async function viewInvitacion(token) {
+// volver: vuelve a la lista del equipo · abierto: { uid, nombre } del entrenador, sin ficha previa.
+export async function viewInvitacion(token, { volver = null, abierto = null } = {}) {
   C.nav.hidden = true; C.view.className = 'view login';
   C.view.innerHTML = marca + `<p class="hint">Cargando la invitación…</p>`;
   let inv = null;
-  try { inv = await C.store.getInvitacion(token); } catch (e) { console.error(e); }
+  if (abierto) inv = { estado: 'enviada', alumnoNombre: '', entrenadorNombre: abierto.nombre };
+  else try { inv = await C.store.getInvitacion(token); } catch (e) { console.error(e); }
+  if (inv?.tipo === 'equipo') { location.hash = `#/equipo/${encodeURIComponent(token)}`; return; }
   const user = C.getUser();
   const panel = html => { C.view.innerHTML = marca + `<section class="panel form">${html}</section>`; };
   if (!inv) return panel(`<h2>Link no válido</h2><p>Este link de invitación no existe o ya se reemplazó por otro. Pedile uno nuevo a tu entrenador.</p><a class="btn block" href="#/">Ir al ingreso</a>`);
@@ -69,9 +127,10 @@ export async function viewInvitacion(token) {
   let existente = false, datos = {};
   function render() {
     C.view.innerHTML = marca + `<form class="panel form" id="f-inv" novalidate>
-      <h2>¡Hola, ${C.esc(inv.alumnoNombre.split(' ')[0])}!</h2>
+      <h2>${abierto ? 'Creá tu perfil' : volver ? C.esc(inv.alumnoNombre) : `¡Hola, ${C.esc(inv.alumnoNombre.split(' ')[0])}!`}</h2>
+      ${volver ? '<button class="linkbtn" type="button" id="i-volver">No soy yo: volver a la lista</button>' : ''}
       <p><b>${C.esc(inv.entrenadorNombre || 'Tu entrenador')}</b> te invitó a Fuerza de Calidad para que veas tus rutinas.</p>
-      ${existente ? '' : `<div class="field"><label for="i-nom">Tu nombre</label><input id="i-nom" autocomplete="name" value="${C.esc(inv.alumnoNombre)}" required></div>`}
+      ${existente ? '' : `<div class="field"><label for="i-nom">${abierto ? 'Nombre y apellido' : 'Tu nombre'}</label><input id="i-nom" autocomplete="name" value="${C.esc(inv.alumnoNombre)}" required></div>`}
       <div class="field"><label for="i-mail">Mail</label><input id="i-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${C.esc(inv.email || '')}" required></div>
       <div class="field"><label for="i-pass">${existente ? 'Contraseña' : 'Elegí una contraseña'}</label><input id="i-pass" type="password" autocomplete="${existente ? 'current-password' : 'new-password'}" minlength="6" required>
         ${existente ? '' : '<p class="hint">Al menos 6 caracteres.</p>'}</div>
@@ -80,12 +139,13 @@ export async function viewInvitacion(token) {
       ${datosHtml(datos)}
       <p class="error" id="i-err" hidden></p>
       <button class="btn primary block" type="submit">${existente ? 'Ingresar y aceptar' : 'Crear mi cuenta'}</button>
-      <button class="linkbtn" type="button" id="i-switch">${existente ? 'No tengo cuenta, quiero crearla' : 'Ya tengo cuenta de alumno'}</button>
+      ${abierto ? '<a class="btn block" href="#/">Ya tengo cuenta: ingresar</a>' : `<button class="linkbtn" type="button" id="i-switch">${existente ? 'No tengo cuenta, quiero crearla' : 'Ya tengo cuenta de alumno'}</button>`}
       ${C.store.demo ? '<p class="hint">Modo de prueba: no se crea una cuenta de verdad; vas a ver la app como ese alumno en este dispositivo.</p>' : ''}
     </form>`;
     // Al cambiar entre "crear" e "ya tengo cuenta" no se pierde lo que escribió.
     const guardarTipeo = () => { datos = { edad: C.$('#da-edad').value, estatura: C.$('#da-estatura').value, peso: C.$('#da-peso').value, telefono: C.$('#da-tel').value, objetivo: C.$('#da-obj').value, deporte: C.$('#da-dep').value }; };
-    C.$('#i-switch').onclick = () => { guardarTipeo(); existente = !existente; render(); };
+    if (volver) C.$('#i-volver').onclick = volver;
+    if (C.$('#i-switch')) C.$('#i-switch').onclick = () => { guardarTipeo(); existente = !existente; render(); };
     C.$('#f-inv').onsubmit = ev => {
       ev.preventDefault();
       const err = C.$('#i-err'), fail = t => { err.textContent = t; err.hidden = false; };
@@ -95,7 +155,8 @@ export async function viewInvitacion(token) {
       const r = leerDatos(); if (r.error) return fail(r.error);
       err.hidden = true;
       const btn = ev.target.querySelector('[type=submit]'); btn.disabled = true;
-      C.store.aceptarInvitacion(token, { nombre, email, pass, existente, datos: { ...r.datos, email } })
+      (abierto ? C.store.unirse(abierto, { nombre, email, pass, datos: { ...r.datos, email } })
+        : C.store.aceptarInvitacion(token, { nombre, email, pass, existente, datos: { ...r.datos, email } }))
         .then(() => { C.toast('¡Listo! Ya tenés tu cuenta'); location.hash = '#/'; })
         .catch(e => fail(e.message || 'Algo falló. Probá de nuevo.'))
         .finally(() => { btn.disabled = false; });

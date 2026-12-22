@@ -1132,3 +1132,8 @@ a.row:active { transform: scale(.985); }
 .notice strong { color: var(--gold-text); }
 .velo { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
 .hoja { box-shadow: 0 -16px 50px -20px rgba(32, 35, 42, .35); }
+
+/* Link del equipo: lista para elegir el nombre */
+.eqlist { max-height: 52vh; overflow-y: auto; }
+.eqlist .row { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.eqlist .row:disabled { opacity: .6; cursor: default; }

@@ -1,10 +1,10 @@
-import { createStore, uid } from './store.js?v=20261219-2221';
-import * as Bib from './biblioteca.js?v=20261219-2221';
-import * as Cal from './calendario.js?v=20261219-2221';
-import * as Al from './alumno.js?v=20261219-2221';
-import * as Panel from './panel.js?v=20261219-2221';
-import * as Chat from './chat.js?v=20261219-2221';
-import * as Ins from './instalar.js?v=20261219-2221';
+import { createStore, uid } from './store.js?v=20261222-1451';
+import * as Bib from './biblioteca.js?v=20261222-1451';
+import * as Cal from './calendario.js?v=20261222-1451';
+import * as Al from './alumno.js?v=20261222-1451';
+import * as Panel from './panel.js?v=20261222-1451';
+import * as Chat from './chat.js?v=20261222-1451';
+import * as Ins from './instalar.js?v=20261222-1451';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -135,7 +135,8 @@ async function viewAlumnos() {
     <div class="field"><label for="a-buscar">Buscar</label><input id="a-buscar" type="search" placeholder="Nombre del alumno"></div>
     ${barra}
     ${alumnos.length ? `<div id="a-list">${sueltos.length ? `<ul class="list">${sueltos.map(fila).join('')}</ul>` : ''}${carpetas}</div>` : `<div class="empty"><p>Todavía no cargaste alumnos.</p></div>`}
-    <a class="btn primary block" href="#/alumnos/nuevo">Agregar alumno</a>`;
+    <a class="btn primary block" href="#/alumnos/nuevo">Agregar alumno</a>
+    <a class="btn block" href="#/invitar">Invitar con un link</a>`;
   view.querySelectorAll('details.carpeta').forEach(dt => dt.addEventListener('toggle', () => { dt.open ? carpetasAbiertas.add(dt.dataset.carpeta) : carpetasAbiertas.delete(dt.dataset.carpeta); }));
   $('#a-buscar').oninput = e => {
     const q = e.target.value.trim().toLowerCase();
@@ -252,6 +253,49 @@ async function viewNuevo() {
     } catch (ex) { fail(ex.message || 'Algo falló. Probá de nuevo.'); }
     finally { btn.disabled = false; }
   };
+}
+
+/* ---------- Invitar: link del equipo (eligen su nombre) y link abierto (crean su perfil) ---------- */
+async function viewInvitar() {
+  setNav('alumnos'); view.className = 'view';
+  const top = `<a class="back" href="#/alumnos">‹ Alumnos</a>` + head('Invitar');
+  view.innerHTML = top + `<p class="hint">Cargando…</p>`;
+  const [alumnos, grupos] = await Promise.all([store.listAlumnos(), store.listLib('grupos').catch(() => [])]);
+  const de = g => alumnos.filter(a => (g.alumnos || []).includes(a.id));
+  const equipos = grupos.filter(g => g.tipo === 'equipo' && de(g).length).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+  // Si cambió el equipo (alguien nuevo, otro nombre, otra invitación), se actualiza la lista del link sola.
+  await Promise.all(equipos.filter(g => g.linkEquipo).map(async g => {
+    try {
+      const d = await store.getInvitacion(g.linkEquipo), hoy = de(g).map(a => [a.nombre, a.alumnoUid ? '' : a.invitacionToken || '-'].join('|'));
+      const igual = d && d.equipoNombre === g.nombre && (d.jugadoras || []).map(j => `${j.n}|${j.t}`).join('\n') === hoy.join('\n');
+      if (!igual) g.linkEquipo = await store.crearLinkEquipo(g, de(g));
+    } catch (e) { console.error(e); }
+  }));
+  const caja = (link, msg) => `<input readonly aria-label="Link" value="${esc(link)}">
+    <div class="rowbtns"><button class="btn primary" type="button" data-copiar="${esc(link)}">Copiar link</button>
+      <a class="btn" href="https://wa.me/?text=${encodeURIComponent(`${msg} ${link}`)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>`;
+  view.innerHTML = top + demoNotice() + `
+    <section class="panel"><h2>Equipos</h2>
+      <p class="hint">Un solo link para todo el equipo: cada integrante busca su nombre en la lista y crea su cuenta. Quien tenga el link ve los nombres del equipo, así que mandalo solo a su grupo.</p>
+      ${equipos.map(g => { const ls = de(g), con = ls.filter(a => a.alumnoUid).length;
+        return `<div class="field"><b>${esc(g.nombre)}</b><span class="hint">${con} de ${ls.length} ya tienen cuenta</span>
+          ${g.linkEquipo ? caja(Al.linkEquipo(g.linkEquipo), `¡Hola! Entrá a Fuerza de Calidad para ver tus rutinas: buscá tu nombre en la lista y creá tu cuenta.`)
+            : `<button class="btn primary block" type="button" data-crear="${esc(g.id)}">Crear link del equipo</button>`}</div>`; }).join('')
+        || '<p>Todavía no armaste ningún equipo. Se arman desde el Calendario, en Equipos.</p>'}
+    </section>
+    <section class="panel"><h2>Gente de afuera</h2>
+      <p class="hint">Para quien no está en ningún equipo: abre el link, pone su nombre y sus datos, crea su propio perfil y te aparece solo en Alumnos. No ve la lista de nadie. El mismo link sirve para todos.</p>
+      ${caja(Al.linkAbierto(user), '¡Hola! Te invito a Fuerza de Calidad. Desde este link creás tu perfil y después ves tus rutinas:')}
+    </section>`;
+  view.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copiar); toast('Link copiado'); }
+    catch (e) { b.closest('.rowbtns').previousElementSibling.select(); toast('Seleccioné el link: copialo con Copiar'); }
+  });
+  view.querySelectorAll('[data-crear]').forEach(b => b.onclick = () => busy(b, async () => {
+    b.textContent = 'Creando…'; const g = equipos.find(x => x.id === b.dataset.crear);
+    try { await store.crearLinkEquipo(g, de(g)); toast('Link del equipo listo'); await viewInvitar(); }
+    finally { b.textContent = 'Crear link del equipo'; }
+  }));
 }
 
 // Después de guardar un alumno nuevo: mandarle la invitación por WhatsApp, mail o copiando el link.
@@ -460,12 +504,15 @@ function viewPerfil() {
 async function route() {
   const [, a, b, c, d] = location.hash.split('/');
   if (a === 'invitacion' && b) return Al.viewInvitacion(decodeURIComponent(b));
+  if (a === 'equipo' && b) return Al.viewEquipo(decodeURIComponent(b), c ? decodeURIComponent(c) : '');
+  if (a === 'unirse' && b) return Al.viewUnirse(decodeURIComponent(b), c ? decodeURIComponent(c) : '');
   if (!user) return viewLogin();
   if (user.rol === 'alumno') { try { await Al.routeAlumno(a, b ? decodeURIComponent(b) : ''); } catch (e) { console.error(e); } window.scrollTo(0, 0); entrar(); return; }
   const id = b ? decodeURIComponent(b) : '';
   try {
     if (a === 'alumnos' && b === 'nuevo') await viewNuevo();
     else if (a === 'alumnos') await viewAlumnos();
+    else if (a === 'invitar') await viewInvitar();
     else if (a === 'alumno' && b) await viewFicha(decodeURIComponent(b));
     else if (a === 'biblioteca') await Bib.viewBiblioteca(id);
     else if (a === 'rutina' && b) await Bib.viewRutina(id, c);
