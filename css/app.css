@@ -1309,3 +1309,44 @@ button, a, label, summary { touch-action: manipulation; }
 .armar #r-res .stat, .armar #s-res .stat { padding: 0; } .armar #r-res .stat b, .armar #s-res .stat b { font-size: 1.05rem; }
 .armar #f-ses > .panel:first-child .field:has(#s-rep) { flex-direction: row; align-items: center; gap: 10px; }
 .armar #s-rep { flex: 1; min-width: 0; }
+
+/* Calendario compacto: controles en renglones finos y ejercicios más bajos */
+.view.calcomp { gap: 8px; }
+.calcomp .head { margin: 0; } .calcomp .head > img { display: none; }
+.calcomp .head .grow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.calcomp .head h1 { font-size: 1.25rem; order: -1; } .calcomp .head .eyebrow { margin: 0; font-size: .84rem; }
+.calcomp .modos a { min-height: 36px; padding: 4px 12px; font-size: .88rem; }
+.calcomp .caltool { gap: 6px; align-items: center; }
+.calcomp .calal label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.calcomp .calal select { min-height: 40px; padding-block: 6px; }
+.calcomp .caltool .btn { min-height: 38px; }
+.calcomp .calnav { gap: 4px; } .calcomp .calnav .btn.ghost, .calcomp .deshacer .btn { min-width: 38px; min-height: 38px; padding: 4px 8px; }
+.calcomp .calnav h2 { font-size: 1rem; text-wrap: balance; }
+.calcomp .seg button { min-height: 34px; padding: 4px 12px; font-size: .86rem; }
+.calcomp fieldset.filtros { gap: 6px; }
+.calcomp fieldset.filtros .chip span { min-height: 32px; padding: 3px 10px; font-size: .82rem; }
+.calcomp .diapanel, .calcomp .dmid { gap: 10px; } .calcomp .dsesiones { gap: 8px; }
+.calcomp .dses { padding: 10px; gap: 8px; }
+.calcomp .dstop input, .calcomp .dstop select { min-height: 38px; padding-block: 4px; } .calcomp .dsnom { font-size: 1rem; }
+.calcomp .dstop select { padding-left: 10px; }
+.calcomp .dbloque summary { min-height: 36px; padding: 4px 10px; } .calcomp .dbloque summary b { font-size: .95rem; }
+.calcomp .dejs { padding: 0 6px 4px; gap: 0; }
+.calcomp .dej + .dej { border-top: 1px solid var(--line); border-radius: 0; }
+.calcomp .dejs .thumb, .calcomp .dejs .dthumb .thumb { width: 34px; height: 34px; }
+.calcomp .dejs .dejbtn { min-height: 42px; padding: 3px 4px; gap: 8px; line-height: 1.25; } .calcomp .dejs .en { font-size: .94rem; }
+.calcomp .dejmov { flex-direction: row; gap: 3px; } .calcomp .dejmov .btn.mini { min-height: 34px; min-width: 32px; }
+.calcomp .bacc { flex-wrap: nowrap; gap: 4px; padding: 2px 6px 6px; }
+.calcomp .bacc .btn.mini { flex: none; min-height: 34px; min-width: 30px; padding: 2px 8px; } .calcomp .bacc .bnominp { flex: 1 1 60px; min-height: 34px; padding: 3px 8px; }
+.calcomp .dsesiones .rowbtns { gap: 6px; } .calcomp .dsesiones .rowbtns .btn.small { min-height: 34px; padding: 3px 10px; font-size: .84rem; }
+.calcomp .dcol.panel, .calcomp .dmid > .panel { padding: 12px; gap: 10px; }
+.calcomp .dia.libre { padding-block: 6px; }
+@media (max-width: 899px) {
+  .calcomp .calal { flex: 1 1 160px; min-width: 0; }
+  .calcomp .calnav { flex: 1 1 100%; }
+  .calcomp .seg { flex: 1 1 200px; min-width: 0; order: 2; } .calcomp .seg button { flex: 1 1 auto; padding: 4px 6px; }
+  .calcomp .deshacer { order: 3; }
+  .calcomp fieldset.filtros legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .calcomp .dstop select { max-width: 128px; padding-right: 28px; }
+  .calcomp fieldset.filtros .chip span { padding: 3px 8px; }
+}
+@media (min-width: 900px) { .view.calcomp { padding-top: 16px; } }

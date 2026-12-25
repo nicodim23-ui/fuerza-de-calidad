@@ -4,9 +4,9 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261225-1946';
-import * as Bib from './biblioteca.js?v=20261225-1946';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt } from './registro.js?v=20261225-1946';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261225-1949';
+import * as Bib from './biblioteca.js?v=20261225-1949';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt } from './registro.js?v=20261225-1949';
 
 let C;
 let rutinaPre = null;
@@ -190,7 +190,7 @@ async function accActualizar(s, cambios, desc) {
 
 /* ---------- Pantalla ---------- */
 export async function viewCalendario(p1 = '', p2 = '') {
-  C.setNav('calendario'); C.view.className = 'view wide';
+  C.setNav('calendario'); C.view.className = 'view wide calcomp';
   C.view.innerHTML = C.head('Calendario') + `<p class="hint">Cargando…</p>`;
   const [alumnos, rutinas, grupos, apoyo] = await Promise.all([
     C.store.listAlumnos(), C.store.listRutinas(), C.store.listLib('grupos').catch(() => []), Bib.cargarApoyo().catch(() => ({ ejLib: [] }))]);
@@ -440,7 +440,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
             <input class="bnominp" data-bnom="${id}" value="${C.esc(b.nombre || '')}" placeholder="Nombre del bloque" aria-label="Nombre del bloque ${bi + 1}" autocomplete="off">
             <button class="btn mini ghost" type="button" data-movb="${id}|-1" aria-label="Subir bloque ${bi + 1}" ${bi ? '' : 'disabled'}>↑</button>
             <button class="btn mini ghost" type="button" data-movb="${id}|1" aria-label="Bajar bloque ${bi + 1}" ${bi < bloques.length - 1 ? '' : 'disabled'}>↓</button>
-            <button class="btn mini ghost" type="button" data-delb="${id}">Quitar bloque</button>
+            <button class="btn mini ghost" type="button" data-delb="${id}" aria-label="Quitar bloque ${bi + 1}">Quitar</button>
           </div>
         </details>`;
       }).join('')}
