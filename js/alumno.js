@@ -1,10 +1,10 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261225-1933';
-import * as Chat from './chat.js?v=20261225-1933';
-import * as Ins from './instalar.js?v=20261225-1933';
-import * as Resp from './respaldo.js?v=20261225-1933';
-import { clave, filasDe, numero, kilos, ultimaVez, seriesTxt } from './registro.js?v=20261225-1933';
+import * as Bib from './biblioteca.js?v=20261225-1939';
+import * as Chat from './chat.js?v=20261225-1939';
+import * as Ins from './instalar.js?v=20261225-1939';
+import * as Resp from './respaldo.js?v=20261225-1939';
+import { clave, filasDe, numero, kilos, ultimaVez, seriesTxt } from './registro.js?v=20261225-1939';
 
 let C;
 export function initAlumno(ctx) {
@@ -468,11 +468,41 @@ async function viewEntrenar(asigId) {
     dibujarMsj(bi, ei, false);
   };
 
+  // La rutina es una lista compacta: cada ejercicio es un renglón y solo está abierto el que toca hacer.
+  // Los ejercicios unidos (superserie, circuito) se abren y se cierran juntos.
+  const grupos = []; // [[bi, ei], ...] por grupo
+  bloques.forEach((b, bi) => (b.ejercicios || []).forEach((e, ei) => { if (ei && e.junto) grupos[grupos.length - 1].push([bi, ei]); else grupos.push([[bi, ei]]); }));
+  const grupoDe = (bi, ei) => grupos.findIndex(g => g.some(([a, c]) => a === bi && c === ei));
+  const listo = (bi, ei) => { const e = bloques[bi].ejercicios[ei], r = reg[clave(e, bi, ei)] || []; return filasDe(e).every((_, i) => r[i]?.ok); };
+  const grupoListo = g => grupos[g].every(([bi, ei]) => listo(bi, ei));
+  const avance = (e, bi, ei) => {
+    const l = (reg[clave(e, bi, ei)] || []).filter(r => r?.ok), n = filasDe(e).length;
+    return l.length ? `${l.length >= n ? '✓' : `${l.length}/${n} ·`} ${seriesTxt(l) || (l.length === 1 ? '1 serie' : `${l.length} series`)}` : '';
+  };
+  const artDe = (bi, ei) => C.view.querySelector(`[data-ej="${bi}|${ei}"]`);
+  const abrir = (g, si) => grupos[g].forEach(([bi, ei]) => { const a = artDe(bi, ei); if (!a) return; a.classList.toggle('abierto', si); a.querySelector('.encu').hidden = !si; a.querySelector('[data-abr]').setAttribute('aria-expanded', si); });
+  const pintarAvance = (bi, ei) => { const a = artDe(bi, ei), p = a?.querySelector('.enav'); if (!p) return; const t = avance(bloques[bi].ejercicios[ei], bi, ei); p.textContent = t; p.hidden = !t; a.classList.toggle('listo', listo(bi, ei)); };
+  // Al completar un ejercicio se cierra y se abre el siguiente que falta.
+  let sigueT = null;
+  const seguir = g => {
+    clearTimeout(sigueT);
+    sigueT = setTimeout(() => {
+      if (!grupoListo(g) || !artDe(...grupos[g][0])) return;
+      let n = grupos.findIndex((_, i) => i > g && !grupoListo(i)); if (n < 0) n = grupos.findIndex((_, i) => !grupoListo(i));
+      abrir(g, false); if (n >= 0) abrir(n, true);
+      (n >= 0 ? artDe(...grupos[n][0]) : C.$('#en-fin'))?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }, 700);
+  };
+  const primero = soloVer ? -1 : grupos.findIndex((_, i) => !grupoListo(i));
+
   const ejHtml = (e, bi, ei) => {
     const k = clave(e, bi, ei), f = filasDe(e), r = reg[k] || [], uv = ultimaVez(asig, x, e);
-    return `<article class="panel enej" style="--bc:${COLB[bi % COLB.length]}">
-      <div class="enhead">${miniatura(e, `${bi}|${ei}`)}<div class="grow"><h3>${C.esc(e.nombre)}</h3><p class="ep">${C.esc(Bib.prescripcion(e))}</p>
-        ${e.comentario ? `<p class="acom">${C.esc(e.comentario)}</p>` : ''}</div></div>
+    const g = grupoDe(bi, ei), ab = g === primero, av = avance(e, bi, ei);
+    return `<article class="panel enej${ab ? ' abierto' : ''}${listo(bi, ei) ? ' listo' : ''}${ei && e.junto ? ' unido' : ''}" data-ej="${bi}|${ei}" style="--bc:${COLB[bi % COLB.length]}">
+      <div class="enhead">${miniatura(e, `${bi}|${ei}`)}<h3><button type="button" class="enabr" data-abr="${g}" aria-expanded="${ab}" aria-controls="ec-${bi}-${ei}">
+        <span class="grow"><span class="ennom">${C.esc(e.nombre)}</span><span class="ep">${C.esc(Bib.prescripcion(e))}</span><span class="enav" ${av ? '' : 'hidden'}>${C.esc(av)}</span></span><span class="chev" aria-hidden="true">›</span></button></h3></div>
+      <div class="encu" id="ec-${bi}-${ei}" ${ab ? '' : 'hidden'}>
+      ${e.comentario ? `<p class="acom">${C.esc(e.comentario)}</p>` : ''}
       ${uv ? `<p class="ultvez"><b>La última vez</b> (${C.esc(fechaCortita(uv.fecha))}): ${C.esc(seriesTxt(uv.series))}</p>` : ''}
       <table class="entab"><thead><tr><th>Serie</th><th>Indicado</th><th>Kg</th><th>Reps</th><th><span class="sr">Hecha</span></th></tr></thead>
         <tbody>${f.map((s, i) => { const v = r[i] || {}; return `<tr class="${v.ok ? 'ok' : ''}">
@@ -480,13 +510,13 @@ async function viewEntrenar(asigId) {
           <td><input data-k="${C.esc(k)}" data-i="${i}" data-c="kg" inputmode="decimal" value="${C.esc(v.kg ?? '')}" placeholder="${kilos(s.carga) || ''}" aria-label="Kilos de la serie ${i + 1}" ${soloVer ? 'readonly' : ''}></td>
           <td><input data-k="${C.esc(k)}" data-i="${i}" data-c="reps" inputmode="numeric" value="${C.esc(v.reps ?? '')}" placeholder="${C.esc(numero(s.reps))}" aria-label="Repeticiones de la serie ${i + 1}" ${soloVer ? 'readonly' : ''}></td>
           <td><button type="button" class="okbtn" data-ok="${C.esc(k)}|${i}|${bi}|${ei}" aria-pressed="${!!v.ok}" aria-label="Serie ${i + 1} hecha" ${soloVer ? 'disabled' : ''}>✓</button></td></tr>`; }).join('')}</tbody></table>
-      <div class="enmsjs" data-msj="${bi}|${ei}">${msjHtml(k, bi, ei)}</div>
+      <div class="enmsjs" data-msj="${bi}|${ei}">${msjHtml(k, bi, ei)}</div></div>
     </article>`;
   };
   const rep = x.reporte || {};
   C.view.innerHTML = volver + C.head(x.rutina?.nombre || 'Rutina', cap(fechaLarga(x.fecha))) + `
     <div class="enbar" id="en-p"><span class="barra"><i style="width:0"></i></span><b></b><span class="mini" id="en-g">${soloVer ? 'Rutina terminada' : ''}</span></div>
-    ${soloVer ? `<div class="panel"><p><b>Terminada.</b> ${rep.duracion ? `${rep.duracion} min · ` : ''}esfuerzo ${rep.rpe || '—'}/10${rep.comentario ? ` · “${C.esc(rep.comentario)}”` : ''}</p></div>` : '<p class="hint">Cargá los kilos y las repeticiones que hiciste y tocá ✓ en cada serie. Si hiciste lo indicado, con tocar ✓ alcanza. Se guarda solo.</p>'}
+    ${soloVer ? `<div class="panel"><p><b>Terminada.</b> ${rep.duracion ? `${rep.duracion} min · ` : ''}esfuerzo ${rep.rpe || '—'}/10${rep.comentario ? ` · “${C.esc(rep.comentario)}”` : ''}</p></div>` : '<p class="hint">Tocá ✓ en cada serie. Si cambiaste los kilos o las repeticiones, escribilos. Se guarda solo.</p>'}
     ${bloques.map((b, bi) => `<section class="enbloque" style="--bc:${COLB[bi % COLB.length]}"><h2 class="sec">${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h2>
       ${(b.ejercicios || []).map((e, ei) => ejHtml(e, bi, ei)).join('')}</section>`).join('') || '<div class="empty"><p>Esta rutina no tiene ejercicios.</p></div>'}
     ${soloVer ? '' : '<button class="btn primary block" type="button" id="en-fin">Terminar rutina</button>'}
@@ -513,12 +543,13 @@ async function viewEntrenar(asigId) {
   C.view.oninput = ev => {
     const t = ev.target; if (!t.dataset?.k || soloVer) return;
     const l = reg[t.dataset.k] = reg[t.dataset.k] || [], i = Number(t.dataset.i);
-    l[i] = { ...(l[i] || {}), [t.dataset.c]: t.value }; guardar(t.dataset.k);
+    l[i] = { ...(l[i] || {}), [t.dataset.c]: t.value }; guardar(t.dataset.k); pintarAvance(...t.closest('[data-ej]').dataset.ej.split('|').map(Number));
   };
   C.view.onclick = ev => {
     if (!C.view.querySelector('.entab, #en-fin, .enbar')) { C.view.onclick = null; C.view.oninput = null; return; }
     const v = ev.target.closest('[data-vid]');
     if (v) { const [bi, ei] = v.dataset.vid.split('|').map(Number), e = bloques[bi]?.ejercicios?.[ei]; if (e) abrirVideo(e); return; }
+    const ab = ev.target.closest('[data-abr]'); if (ab) { clearTimeout(sigueT); return abrir(Number(ab.dataset.abr), ab.getAttribute('aria-expanded') !== 'true'); }
     const mj = ev.target.closest('[data-mabr], [data-mcan], [data-menv]');
     if (mj) {
       const [bi, ei] = (mj.dataset.mabr || mj.dataset.mcan || mj.dataset.menv).split('|').map(Number);
@@ -537,7 +568,8 @@ async function viewEntrenar(asigId) {
       pausa(Number(e.descanso) || 0);
     }
     b.setAttribute('aria-pressed', s.ok); b.closest('tr').classList.toggle('ok', s.ok);
-    progreso(); guardar(k);
+    progreso(); guardar(k); pintarAvance(Number(bi), Number(ei));
+    const g = grupoDe(Number(bi), Number(ei)); if (s.ok && grupoListo(g)) seguir(g);
   };
   const fin = C.$('#en-fin');
   if (fin) fin.onclick = () => {

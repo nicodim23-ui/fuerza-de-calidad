@@ -1220,3 +1220,33 @@ a.row:active { transform: scale(.985); }
 .view.login { padding-bottom: 140px; }
 .hoja { overscroll-behavior: contain; }
 button, a, label, summary { touch-action: manipulation; }
+
+/* Rutina compacta del alumno: un renglón por ejercicio y abierto solo el que toca (Zapping no cambia). */
+.enbloque { gap: 6px; }
+.enbloque > h2.sec { margin: 6px 0 2px; }
+.enbloque .enej { gap: 6px; padding: 8px 10px; margin: 0; scroll-margin: 56px 0 90px; box-shadow: none; }
+.enbloque .enej.abierto { box-shadow: var(--lift); }
+.enbloque .enej.unido { margin-top: -6px; border-top-left-radius: 0; border-top-right-radius: 0; }
+.enbloque .enej:has(+ .unido) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.enbloque .enhead { gap: 10px; align-items: center; }
+.enbloque .enhead h3 { flex: 1; min-width: 0; margin: 0; font-size: 1rem; }
+.enbloque .enhead .thumb, .enbloque .enhead .dthumb .thumb { width: 44px; height: 44px; }
+.enabr { appearance: none; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.enabr .grow { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.ennom { font-weight: 650; overflow-wrap: anywhere; }
+.enabr .ep { font-size: .84rem; font-weight: 400; }
+.enav { font-size: .84rem; font-weight: 600; color: var(--ok-text); font-variant-numeric: tabular-nums; }
+.enabr .enav[hidden], .encu[hidden] { display: none; }
+.enabr .chev { transition: transform .18s var(--ease); }
+.enabr[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.enej.listo:not(.abierto) { background: color-mix(in srgb, var(--ok) 7%, var(--surface)); }
+.encu { display: flex; flex-direction: column; gap: 6px; }
+.encu .ultvez { margin: 0; padding: 5px 10px; font-size: .84rem; } .encu .acom { margin: 0; }
+.encu .entab th { padding: 2px 4px; } .encu .entab td { padding: 3px 4px; }
+.encu .entab input, .encu .okbtn { min-height: 40px; }
+.encu .enmsjb { min-height: 36px; padding: 4px 0; font-size: .84rem; }
+.enabr .grow { flex: 1; }
+.encu .entab .ind { white-space: nowrap; font-size: .8rem; }
+.encu .entab input { min-width: 44px; padding: 4px; } .encu .okbtn { width: 44px; }
+.encu .entab td:first-child { width: 26px; }
+@media (max-width: 359px) { .encu .entab .ind { white-space: normal; } .encu .entab th { letter-spacing: 0; font-size: .64rem; } }
