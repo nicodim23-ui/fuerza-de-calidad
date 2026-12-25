@@ -118,7 +118,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Hecho / no pudo | Verde / rojo | `#3E9F74` / `#D4534D` (textos `#22684A` / `#A9322D`) |
 
 - Tema claro cálido desde el 17-12-2026 (antes era oscuro, con fondo `#20232A`), con el naranja reservado para lo importante. Los textos de color usan la versión oscura de cada color (`--accent-text`, `--gold-text`, etc.) para que se lean sobre claro.
-- Tipografía: Inter (títulos y texto), en minúscula; sin mayúsculas en etiquetas ni chapitas (desde 17-12-2026).
+- Tipografía: Barlow Condensed para títulos y números, Inter para el texto (desde 25-12-2026), en minúscula; sin mayúsculas en etiquetas ni chapitas (desde 17-12-2026).
 - Superficies con profundidad suave en vez de bordes marcados; chapitas con fondo tenue del color; la pestaña o sección elegida va en naranja tenue. Las reglas están al final de `css/app.css` ("Capa premium").
 - El logo va en la pantalla de ingreso, la cabecera y el ícono de la app.
 
@@ -231,6 +231,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 25-12-2026 | Rutina compacta en el modo entrenamiento: cada ejercicio es un renglón (miniatura, nombre, lo indicado y lo que hizo) y queda abierto solo el que toca. Al completar sus series se cierra y se abre el siguiente; tocando cualquiera se abre o se cierra. Los ejercicios unidos (superserie, circuito) se abren y cierran juntos. Zapping no cambia. |
 | 25-12-2026 | Armado compacto (rutinas, bloques y sesiones en planilla; clase `armar`): la planilla aparece casi arriba de todo. Nombre y semanas van en un renglón; descripción, carpeta y etiquetas quedan plegadas en "más datos" (se ve lo cargado); el resumen y el tipo de ejercicio van en un renglón cada uno; las filas y los botones de cada bloque son más bajos y el nombre del ejercicio tiene más lugar. En el celular la letra de los casilleros sigue en 16 px para que el iPhone no haga zoom. |
 | 25-12-2026 | Calendario compacto (clase `calcomp`): título, alumno, fecha, vista y filtros en renglones finos; en la vista Día, los ejercicios son más bajos y las flechas de subir y bajar van una al lado de la otra. Funciona igual que antes. |
+| 25-12-2026 | Estética "acero y carbón" (`css/premium.css`, se carga después de `app.css`; para volver a lo anterior alcanza con sacarlo de `index.html`, salvo los bloques nuevos del Inicio). Un bloque de acero oscuro, como el escudo, es el protagonista de cada pantalla: la rutina de hoy (alumno), cómo viene el día (entrenador), la barra de avance y la pausa. El naranja queda para lo que se toca o está en curso. Títulos y números en Barlow Condensed (libre, guardada en `fonts/`); textos en Inter. Los emojis de botones y títulos pasan a íconos de línea propios (`js/iconos.js`); las caritas del wellness quedan. El alumno ve su semana en una tira y la sesión de hoy primero. Referencias miradas (solo ideas, nada copiado): Ladder, Hevy, Strong, WHOOP, Gentler Streak y Everfit. |
 
 ## 11. Estado de la app
 
@@ -283,6 +284,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 - `js/seguimiento.js`: Estadísticas, Informe del mes y Evaluaciones.
 - `js/zapping.js`: carga en vivo de varios alumnos.
 - `js/registro.js`: lectura de lo que cargó el alumno (kilos, series, la última vez).
+- `css/premium.css`: la capa visual (acero y carbón, tipografía, botones).
+- `js/iconos.js`: íconos de línea y anillo de avance.
 - `js/respaldo.js`: respaldo en el celular de lo que carga el alumno, hasta que llega a la nube.
 - `js/instalar.js`: instalar la app (aviso, botón e instrucciones para iPhone).
 - `js/store.js`: guardado de datos (modo de prueba o Firebase).

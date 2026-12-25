@@ -1,6 +1,7 @@
 // Panel del entrenador (Inicio): cómo está cada alumno hoy y en la semana, de un vistazo.
 // Lee las sesiones (asignaciones) y el wellness de cada alumno; no guarda nada.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261225-1949';
+import { ico, anillo } from './iconos.js?v=20261225-2001';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261225-2001';
 
 let C;
 export function initPanel(ctx) { C = ctx; }
@@ -93,12 +94,12 @@ function avisoSinRutina(datos, equipos, enEquipo, hoy) {
   const items = [...faltan.filter(a => !enEquipo.has(a.id)).map(a => [`#/calendario/${encodeURIComponent(a.id)}`, a.nombre]),
     ...equipos.map(g => [g, faltan.filter(a => enEquipo.get(a.id) === g.id).length]).filter(([, n]) => n)
       .map(([g, n]) => ['#/calendario/equipos', `${g.nombre} (${n})`])];
-  return `<section class="panel psinrut" aria-label="Se quedan sin rutina"><h2>⏰ Se quedan sin rutina la semana que viene</h2>
+  return `<section class="panel psinrut" aria-label="Se quedan sin rutina"><h2>${ico('reloj')} Se quedan sin rutina la semana que viene</h2>
     <p class="hint">No tienen nada cargado del ${C.esc(diaCorto(prox))} al ${C.esc(diaCorto(addDays(prox, 6)))}. Tocá el nombre para ir a su calendario.</p>
     <div class="rowbtns">${items.map(([h, t]) => `<a class="btn small" href="${C.esc(h)}">${C.esc(t)}</a>`).join('')}</div></section>`;
 }
 const nMensajes = x => Object.values(x.registro?._msj || {}).reduce((t, l) => t + (l || []).length, 0);
-const msjTxt = x => { const n = nMensajes(x); return n ? ` · 💬 ${n} ${n === 1 ? 'mensaje' : 'mensajes'} en ejercicios` : ''; };
+const msjTxt = x => { const n = nMensajes(x); return n ? ` · ${ico('chat')} ${n} ${n === 1 ? 'mensaje' : 'mensajes'} en ejercicios` : ''; };
 
 function wellnessHtml(w) {
   if (!w) return '';
@@ -192,7 +193,8 @@ export async function viewPanel() {
   const res = datos.map(d => resumir(d, hoy, ahora))
     .sort((p, q) => ORDEN.indexOf(p.estado) - ORDEN.indexOf(q.estado) || (p.a.nombre || '').localeCompare(q.a.nombre || '', 'es'));
   const cuenta = k => res.filter(r => r.estado === k).length;
-  const sinMarcar = res.filter(r => r.sinMarcar).length;
+  const sinMarcar = res.filter(r => r.sinMarcar).length, conRutina = res.length - cuenta('libre');
+  const hechasSem = res.reduce((t, r) => t + (r.hechasSem || 0), 0), totSem = res.reduce((t, r) => t + (r.semSes || 0), 0);
   const equipos = grupos.filter(g => g.tipo === 'equipo' && (g.alumnos || []).length).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
   const enEquipo = new Map(); equipos.forEach(g => (g.alumnos || []).forEach(id => { if (!enEquipo.has(id)) enEquipo.set(id, g.id); }));
   const sueltos = res.filter(r => !enEquipo.has(r.a.id));
@@ -201,13 +203,18 @@ export async function viewPanel() {
     const resumen = ORDEN.map(k => [k, ls.filter(r => r.estado === k).length]).filter(([, n]) => n)
       .map(([k, n]) => `<span class="pcchip ${EST[k].c}"><b>${n}</b> ${EST[k].f.toLowerCase()}</span>`).join('');
     return `<details class="carpeta pcarp" data-carpeta="${C.esc(g.id)}" ${carpetasAbiertas.has(g.id) ? 'open' : ''}>
-      <summary><span class="ico" aria-hidden="true">📁</span><span class="grow"><b>${C.esc(g.nombre)}</b><span class="sub">${ls.length} ${ls.length === 1 ? 'integrante' : 'integrantes'}</span><span class="pcres">${resumen}</span></span></summary>
+      <summary><span class="ico" aria-hidden="true">${ico('carpeta')}</span><span class="grow"><b>${C.esc(g.nombre)}</b><span class="sub">${ls.length} ${ls.length === 1 ? 'integrante' : 'integrantes'}</span><span class="pcres">${resumen}</span></span></summary>
       <ul class="pgrid">${ls.map(r => tarjeta(r, hoy)).join('')}</ul></details>`;
   }).join('');
   if (filtro && !cuenta(filtro)) filtro = '';
 
   C.view.innerHTML = titulo + C.demoNotice() + `
-    <nav class="patajos" aria-label="Herramientas"><a class="btn small" href="#/zapping">⚡ Zapping</a><a class="btn small" href="#/estadisticas">📈 Estadísticas</a><a class="btn small" href="#/evaluaciones">📏 Evaluaciones</a></nav>
+    <section class="acero pheroe" aria-label="Cómo viene el día">
+      <div class="hetop">${anillo(conRutina ? cuenta('hecha') / conRutina : 0, conRutina ? `${cuenta('hecha')}/${conRutina}` : '0', 'hoy', `${cuenta('hecha')} de ${conRutina} terminaron su rutina de hoy`)}
+        <div class="grow"><h2>${!conRutina ? 'Hoy nadie tiene rutina' : cuenta('hecha') === conRutina ? 'Entrenaron todos' : cuenta('entrenando') ? `${cuenta('entrenando')} entrenando ahora` : cuenta('pendiente') ? `${cuenta('pendiente')} por entrenar` : 'Así vino el día'}</h2>
+          <p>${conRutina ? `${conRutina} de ${res.length} con rutina hoy` : `${res.length} ${res.length === 1 ? 'alumno' : 'alumnos'} en tu lista`}<br>${hechasSem} de ${totSem} sesiones hechas en la semana</p></div></div>
+      <nav class="patajos" aria-label="Herramientas"><a href="#/zapping">${ico('rayo')} Zapping</a><a href="#/estadisticas">${ico('grafico')} Estadísticas</a><a href="#/evaluaciones">${ico('regla')} Evaluar</a></nav>
+    </section>
     <div class="pfiltros" role="group" aria-label="Filtrar por cómo están hoy">
       <button type="button" class="pf" data-f="" aria-pressed="${!filtro}"><b>${res.length}</b><span>Todos</span></button>
       ${ORDEN.map(k => `<button type="button" class="pf ${EST[k].c}" data-f="${k}" aria-pressed="${filtro === k}" ${cuenta(k) ? '' : 'disabled'}><b>${cuenta(k)}</b><span>${EST[k].f}</span></button>`).join('')}

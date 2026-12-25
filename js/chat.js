@@ -1,6 +1,7 @@
 // Mensajes entre el alumno y sus entrenadores (para avisar si le duele algo o preguntar algo de la rutina).
 // chats/{alumnoId}: resumen (último mensaje, sin leer de cada lado y la lista de entrenadores para buscar los chats).
 // chats/{alumnoId}/msgs/{id}: los mensajes. Se escuchan en vivo mientras la pantalla está abierta.
+import { ico } from './iconos.js?v=20261225-2001';
 let C;
 export function initChat(ctx) { C = ctx; }
 
@@ -38,11 +39,11 @@ function msgsHtml(ms, yo) {
 function avisosHtml(quien) {
   if (!('Notification' in window) || !('serviceWorker' in navigator)) return '';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
-  if (ios) return `<p class="hint">🔔 Para que te lleguen los avisos en el iPhone, agregá la app a la pantalla de inicio (Safari → Compartir → «Agregar a inicio») y abrila desde ahí.</p>`;
+  if (ios) return `<p class="hint">${ico('campana')} Para que te lleguen los avisos en el iPhone, agregá la app a la pantalla de inicio (Safari → Compartir → «Agregar a inicio») y abrila desde ahí.</p>`;
   if (Notification.permission === 'denied') return `<p class="hint">Bloqueaste las notificaciones de esta app: habilitalas en los ajustes del navegador para recibir avisos.</p>`;
   let tok = ''; try { tok = localStorage.getItem('fdc-aviso') || ''; } catch (e) { /* nada */ }
-  if (Notification.permission === 'granted' && (tok || !C.store.avisosClave?.())) return `<p class="hint">🔔 Los avisos de mensajes están activados en este dispositivo.</p>`;
-  return `<div class="rowbtns"><button class="btn small" type="button" id="ch-avisos">🔔 Avisarme cuando ${quien === 'alumno' ? 'mi entrenador me responde' : 'me escriben'}</button></div><p class="error" id="ch-av-err" hidden></p>`;
+  if (Notification.permission === 'granted' && (tok || !C.store.avisosClave?.())) return `<p class="hint">${ico('campana')} Los avisos de mensajes están activados en este dispositivo.</p>`;
+  return `<div class="rowbtns"><button class="btn small" type="button" id="ch-avisos">${ico('campana')} Avisarme cuando ${quien === 'alumno' ? 'mi entrenador me responde' : 'me escriben'}</button></div><p class="error" id="ch-av-err" hidden></p>`;
 }
 function conectarAvisos(redibujar) {
   const b = C.$('#ch-avisos'); if (!b) return;

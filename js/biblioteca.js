@@ -2,6 +2,7 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
+import { ico } from './iconos.js?v=20261225-2001';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; }
 
@@ -410,7 +411,7 @@ function barraElegir() {
     <p class="hint">${!base ? 'Se borran para siempre. Las rutinas, bloques y sesiones ya armadas no cambian, porque guardan su copia. Solo podés borrar los que cargaste vos.'
       : verQuitados ? 'Elegí los que quieras volver a ver en tu base.' : 'Al quitarlos dejan de aparecer para vos y para los entrenadores con los que compartís alumnos. Los pueden volver a mostrar desde "Ver quitados".'}</p>`;
   if (!ejDatos.fuente.length && !(base && (verQuitados || baseOculta.size))) return '';
-  return `<div class="rowbtns">${ejDatos.fuente.length && !verQuitados ? '<button class="btn small ghost" type="button" id="ej-nombres">✎ Cambiar nombres</button>' : ''}${ejDatos.fuente.length ? `<button class="btn small ghost" type="button" id="ej-elegir">${base ? (verQuitados ? 'Elegir para volver a mostrar' : 'Elegir para quitar') : 'Elegir para eliminar'}</button>` : ''}
+  return `<div class="rowbtns">${ejDatos.fuente.length && !verQuitados ? '<button class="btn small ghost" type="button" id="ej-nombres">' + ico('lapiz') + ' Cambiar nombres</button>' : ''}${ejDatos.fuente.length ? `<button class="btn small ghost" type="button" id="ej-elegir">${base ? (verQuitados ? 'Elegir para volver a mostrar' : 'Elegir para quitar') : 'Elegir para eliminar'}</button>` : ''}
     ${base && (verQuitados || baseOculta.size) ? `<button class="btn small ghost" type="button" id="ej-quitados">${verQuitados ? '‹ Volver a la base' : `Ver quitados (${baseOculta.size})`}</button>` : ''}</div>
     ${verQuitados ? '<p class="hint">Estos ejercicios se quitaron de la base, para vos y los entrenadores con los que compartís alumnos.</p>' : ''}`;
 }
@@ -1131,7 +1132,7 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
         return `<li style="--bc:${COLB[bi % COLB.length]}" class="${rep ? 'rep' : ''}"><span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(e.series !== '' && !isNaN(Number(e.series)) ? `${e.series}×${e.reps ?? ''}` : [e.series, e.reps].filter(Boolean).join(' '))}</span></li>`;
       })).join('') || '<li><span class="en">Sin ejercicios</span></li>'}</ul>`).join('')}</section>`).join('');
     return `<h3>El resto de la semana</h3>
-      ${otras.length ? `${n ? `<p class="aviso">⚠ ${n === 1 ? 'Un ejercicio se repite' : `${n} ejercicios se repiten`} con este día (en dorado).</p>` : '<p class="hint">Ningún ejercicio de este día se repite en la semana.</p>'}<div class="otros">${dias}</div>`
+      ${otras.length ? `${n ? `<p class="aviso">${ico('alerta')} ${n === 1 ? 'Un ejercicio se repite' : `${n} ejercicios se repiten`} con este día (en dorado).</p>` : '<p class="hint">Ningún ejercicio de este día se repite en la semana.</p>'}<div class="otros">${dias}</div>`
         : '<p class="hint">No hay otras sesiones esta semana.</p>'}`;
   };
   // Marca en dorado, en la planilla, los ejercicios que ya están otro día de la semana.

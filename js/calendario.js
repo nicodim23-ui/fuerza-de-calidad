@@ -4,9 +4,10 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261225-1949';
-import * as Bib from './biblioteca.js?v=20261225-1949';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt } from './registro.js?v=20261225-1949';
+import { ico } from './iconos.js?v=20261225-2001';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261225-2001';
+import * as Bib from './biblioteca.js?v=20261225-2001';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt } from './registro.js?v=20261225-2001';
 
 let C;
 let rutinaPre = null;
@@ -372,7 +373,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
     const nRep = dias.reduce((a, { lista }) => a + lista.reduce((b, s) => b + (s.rutina?.bloques || []).reduce((c, bl) => c + (bl.ejercicios || []).filter(e => hoyN.has(nombreN(e))).length, 0), 0), 0);
     return `<div class="histop"><h3>El resto de la semana</h3></div>
       <div class="tira">${tira}</div>
-      ${dias.length ? `${nRep ? `<p class="aviso">⚠ ${nRep} ${nRep === 1 ? 'ejercicio se repite' : 'ejercicios se repiten'} con este día (marcados en dorado).</p>` : '<p class="hint">Ningún ejercicio de este día se repite en el resto de la semana.</p>'}
+      ${dias.length ? `${nRep ? `<p class="aviso">${ico('alerta')} ${nRep} ${nRep === 1 ? 'ejercicio se repite' : 'ejercicios se repiten'} con este día (marcados en dorado).</p>` : '<p class="hint">Ningún ejercicio de este día se repite en el resto de la semana.</p>'}
         <div class="otros">${dias.map(({ fecha, lista }) => `<section class="odia">
           <button type="button" class="ofecha" data-dia="${fecha}">${C.esc(cap(diaCorto(fecha)))}<span class="mini">Abrir ›</span></button>
           ${lista.map(s => `${lista.length > 1 || s.rutina?.nombre ? `<p class="onom">${C.esc(s.rutina?.nombre || 'Sesión')}</p>` : ''}
@@ -388,8 +389,8 @@ export async function viewCalendario(p1 = '', p2 = '') {
     return t.length ? `<span class="hizo">Hizo: ${C.esc(t.join(' · '))}</span>` : '';
   };
   // Mensajes que dejó el alumno en ese ejercicio.
-  const msjDe = (s, e, bi, ei) => ((s.registro || {})._msj?.[e.id || `${bi}-${ei}`] || []).map(m => `<span class="msjal">💬 ${C.esc(m.t)}</span>`).join('');
-  const responderHtml = s => !esGrupo && Object.values((s.registro || {})._msj || {}).some(l => l?.length) ? `<div class="rowbtns"><a class="btn small" href="#/mensajes/${A}">💬 Te dejó mensajes en los ejercicios: responder</a></div>` : '';
+  const msjDe = (s, e, bi, ei) => ((s.registro || {})._msj?.[e.id || `${bi}-${ei}`] || []).map(m => `<span class="msjal">${ico('chat')} ${C.esc(m.t)}</span>`).join('');
+  const responderHtml = s => !esGrupo && Object.values((s.registro || {})._msj || {}).some(l => l?.length) ? `<div class="rowbtns"><a class="btn small" href="#/mensajes/${A}">${ico('chat')} Te dejó mensajes en los ejercicios: responder</a></div>` : '';
   const reporteHtml = s => {
     const r = s.reporte; if (!r || esGrupo) return '';
     return `<p class="rep-al">${s.estado === 'hecha' ? '✓ Hecha' : s.estado === 'no hecha' ? '✗ No la hizo' : 'En curso'}${r.duracion ? ` · ${r.duracion} min` : ''}${r.rpe ? ` · esfuerzo ${r.rpe}/10 · carga ${r.carga}` : ''}${r.comentario ? ` · “${C.esc(r.comentario)}”` : ''}</p>`;

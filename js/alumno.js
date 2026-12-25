@@ -1,10 +1,11 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261225-1949';
-import * as Chat from './chat.js?v=20261225-1949';
-import * as Ins from './instalar.js?v=20261225-1949';
-import * as Resp from './respaldo.js?v=20261225-1949';
-import { clave, filasDe, numero, kilos, ultimaVez, seriesTxt } from './registro.js?v=20261225-1949';
+import { ico, anillo } from './iconos.js?v=20261225-2001';
+import * as Bib from './biblioteca.js?v=20261225-2001';
+import * as Chat from './chat.js?v=20261225-2001';
+import * as Ins from './instalar.js?v=20261225-2001';
+import * as Resp from './respaldo.js?v=20261225-2001';
+import { clave, filasDe, numero, kilos, ultimaVez, seriesTxt, seriesTotal, seriesHechas } from './registro.js?v=20261225-2001';
 
 let C;
 export function initAlumno(ctx) {
@@ -249,7 +250,7 @@ const miniatura = (e, ref) => e.video
 export async function viewAlumnoHome() {
   const user = C.getUser();
   C.nav.hidden = true; C.view.className = 'view';
-  const cab = C.head(`Hola, ${(user.name || '').split(' ')[0]}`, 'Mis rutinas');
+  const cab = C.head(`Hola, ${(user.name || '').split(' ')[0]}`, cap(fechaLarga(C.hoyISO())));
   C.view.innerHTML = cab + `<p class="hint">Cargando…</p>`;
   const sinEnviar = await Resp.enviar(C.store, user.alumnoId); // lo que quedó sin mandar por falta de señal
   let datos; try { datos = await cargar(user); } catch (e) { console.error(e); return errorCarga(cab); }
@@ -272,6 +273,27 @@ export async function viewAlumnoHome() {
       ${x.estado === 'pendiente' ? `<button type="button" class="linkbtn" data-nopude="${C.esc(x.id)}">No pude entrenar</button>` : ''}
     </article>`;
   };
+  // La sesión de hoy es la protagonista: tarjeta de acero con el avance, los números y el botón.
+  const heroe = x => {
+    const xi = todas.push(x) - 1, bls = x.rutina?.bloques || [], ejs = bls.flatMap((b, bi) => (b.ejercicios || []).map((e, ei) => ({ e, bi, ei }))), tot = seriesTotal(x), hh = seriesHechas(x.registro);
+    const hecha = x.estado === 'hecha', no = x.estado === 'no hecha', enCurso = !hecha && !no && hh > 0, r = x.reporte || {}, dato = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
+    const conVideo = ejs.filter(j => j.e.video).slice(0, 5);
+    return `<article class="acero heroe asesion">
+      <div class="hetop"><div class="grow"><p class="heest ${hecha ? 'ok' : no ? 'bad' : ''}">${hecha ? `${ico('hecho')} Terminada` : no ? 'No pudiste entrenar' : enCurso ? 'En curso' : 'Tu rutina de hoy'}</p><h2>${C.esc(x.rutina?.nombre || 'Sesión')}</h2></div>
+        ${enCurso || hecha ? anillo(tot ? hh / tot : 0, `${hh}/${tot}`, 'series', `${hh} de ${tot} series hechas`) : ''}</div>
+      <div class="hedatos">${hecha ? dato(C.esc(r.duracion || '—'), 'minutos') + dato(r.rpe ? `${C.esc(r.rpe)}<i>/10</i>` : '—', 'esfuerzo') + dato(hh, 'series') : dato(ejs.length, ejs.length === 1 ? 'ejercicio' : 'ejercicios') + dato(tot, 'series') + dato(Bib.resumenRutina(x.rutina || { bloques: [] }).minutos, 'min aprox.')}</div>
+      ${conVideo.length ? `<div class="hevid">${conVideo.map(j => miniatura(j.e, `${xi}|${j.bi}|${j.ei}`)).join('')}</div>` : ''}
+      ${boton(x)}
+      <details class="aejs"><summary>Ver los ejercicios</summary>
+      ${bls.map((b, bi) => `<section class="abloque" style="--bc:${COLB[bi % COLB.length]}"><h3>${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h3><ol>${(b.ejercicios || []).map((e, ei) => ejHtml(e, bi, `${xi}|${bi}|${ei}`)).join('')}</ol></section>`).join('') || '<p class="hint">Todavía no tiene ejercicios.</p>'}</details>
+      ${x.estado === 'pendiente' ? `<button type="button" class="linkbtn" data-nopude="${C.esc(x.id)}">No pude entrenar</button>` : ''}
+    </article>`;
+  };
+  // La semana en una tira: qué días entrena y cómo le fue.
+  const tira = `<ol class="tira" aria-label="Tu semana">${Array.from({ length: 7 }, (_, k) => addDays(lunes, k)).map(f => {
+    const l = asig.filter(x => x.fecha === f), d = parseISO(f), k = !l.length ? '' : l.every(x => x.estado === 'hecha') ? 'ok' : l.some(x => x.estado === 'no hecha') ? 'bad' : f < hoy ? 'miss' : 'gold';
+    const t = { '': 'sin rutina', ok: 'hecha', bad: 'no pudiste', miss: 'sin marcar', gold: 'con rutina' }[k];
+    return `<li class="${k}${f === hoy ? ' hoy' : ''}"><span aria-hidden="true">${DIAS[d.getDay()][0].toUpperCase()}</span><b aria-hidden="true">${k === 'ok' ? ico('hecho') : d.getDate()}</b><span class="sr">${DIAS[d.getDay()]} ${d.getDate()}: ${t}</span></li>`; }).join('')}</ol>`;
   const semana = (ini, titulo, sinHoy) => {
     const dias = Array.from({ length: 7 }, (_, k) => addDays(ini, k)).filter(f => !(sinHoy && f === hoy));
     const conSes = dias.map(f => [f, asig.filter(x => x.fecha === f)]).filter(([, l]) => l.length);
@@ -282,11 +304,11 @@ export async function viewAlumnoHome() {
   C.view.innerHTML = cab + C.demoNotice() + `
     ${sinEnviar ? '<div class="panel awell" id="al-pend"><p><b>Hay un entrenamiento sin enviar.</b> Está guardado en este celular y se manda solo cuando vuelva la señal.</p></div>' : ''}
     ${ficha && faltanDatos(ficha) ? `<div class="panel awell"><p><b>Completá tus datos.</b> Tu entrenador necesita tu edad, estatura, peso, teléfono y objetivo para armarte las rutinas.</p><a class="btn primary block" href="#/datos">Completar mis datos</a></div>` : ''}
+    ${tira}
+    ${asig.filter(x => x.fecha === hoy).map(heroe).join('') || `<div class="panel descanso">${ico('luna')}<p><b>Hoy no tenés rutina.</b> ¡A descansar!</p></div>`}
     ${entrenaHoy ? (wHoy ? `<div class="panel awell ok"><p><b>Wellness de hoy ✓</b> Bienestar ${puntajeWellness(wHoy)}/25</p><a class="linkbtn" href="#/wellness">Cambiar</a></div>`
       : `<div class="panel awell"><p><b>Hoy entrenás.</b> Antes de empezar, contá cómo llegás: son 5 preguntas.</p><a class="btn primary block" href="#/wellness">Completar wellness</a></div>`) : ''}
-    <a class="panel achat" href="#/chat"><span class="achi" aria-hidden="true">💬</span><span class="grow"><b>Escribile a tu entrenador</b><span class="sub">¿Te duele algo o no entendés algo de la rutina?</span></span><b class="chb" id="al-chb" hidden></b></a>
-    <h2 class="sec">Hoy · ${C.esc(cap(fechaLarga(hoy)))}</h2>
-    ${asig.filter(x => x.fecha === hoy).map(sesHtml).join('') || '<div class="panel"><p>Hoy no tenés rutina. ¡A descansar!</p></div>'}
+    <a class="panel achat" href="#/chat"><span class="achi">${ico('chat')}</span><span class="grow"><b>Escribile a tu entrenador</b><span class="sub">¿Te duele algo o no entendés algo de la rutina?</span></span><b class="chb" id="al-chb" hidden></b></a>
     ${semana(lunes, 'Esta semana', true)}
     ${semana(addDays(lunes, 7), 'La semana que viene')}
     <p class="hint">Tocá la miniatura de un ejercicio para ver el video.</p>
@@ -363,7 +385,7 @@ async function viewWellness(siguiente) {
         <ul class="wres">${WELLNESS.map((p, i) => `<li><button type="button" class="wresb v${w[p.k]}" data-ir="${i}"><i aria-hidden="true">${p.c[w[p.k] - 1]}</i><span class="grow"><small>${C.esc(p.q)}</small><b>${C.esc(p.o[w[p.k] - 1])}</b></span><span class="chev" aria-hidden="true">›</span></button></li>`).join('')}</ul>
         <form class="form" id="f-well" novalidate>
           <div class="field"><label for="w-com">¿Algo para contarle a tu entrenador? (opcional)</label><textarea id="w-com" class="short" placeholder="Ej: me duele un poco la rodilla derecha">${C.esc(w.comentario || '')}</textarea></div>
-          <button class="btn primary block" type="submit">${siguiente ? 'Guardar y comenzar la rutina 💪' : 'Guardar ✓'}</button>
+          <button class="btn primary block" type="submit">${siguiente ? 'Guardar y comenzar la rutina' : 'Guardar ✓'}</button>
         </form>`;
       const f = C.$('#f-well');
       C.$('#w-com').oninput = e => { w.comentario = e.target.value; };
@@ -449,10 +471,10 @@ async function viewEntrenar(asigId) {
   // Mensajes al entrenador sobre un ejercicio: quedan en registro._msj (por ejercicio) y salen también por el chat, que le avisa.
   const msjHtml = (k, bi, ei, abierto = false) => {
     const l = reg._msj?.[k] || [], id = `${bi}|${ei}`;
-    return `${l.map(m => `<p class="enmsj">💬 ${C.esc(m.t)}</p>`).join('')}
+    return `${l.map(m => `<p class="enmsj">${ico('chat')} ${C.esc(m.t)}</p>`).join('')}
       ${abierto ? `<label class="sr" for="mj-${bi}-${ei}">Mensaje sobre este ejercicio</label><textarea id="mj-${bi}-${ei}" class="short" maxlength="600" placeholder="Ej: me molestó la rodilla al bajar, ¿está bien la técnica?"></textarea>
         <div class="rowbtns"><button type="button" class="btn small primary" data-menv="${id}">Enviar</button><button type="button" class="btn small ghost" data-mcan="${id}">Cancelar</button></div>`
-      : `<button type="button" class="linkbtn enmsjb" data-mabr="${id}">${l.length ? '💬 Agregar otro mensaje' : '💬 Dejar un mensaje sobre este ejercicio'}</button>`}`;
+      : `<button type="button" class="linkbtn enmsjb" data-mabr="${id}">${l.length ? ico('chat') + ' Agregar otro mensaje' : ico('chat') + ' Dejar un mensaje sobre este ejercicio'}</button>`}`;
   };
   const dibujarMsj = (bi, ei, abierto) => { const c = C.view.querySelector(`[data-msj="${bi}|${ei}"]`); if (!c) return; c.innerHTML = msjHtml(clave(bloques[bi].ejercicios[ei], bi, ei), bi, ei, abierto); if (abierto) c.querySelector('textarea').focus(); };
   const enviarMsj = async (bi, ei) => {

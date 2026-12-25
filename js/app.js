@@ -1,12 +1,13 @@
-import { createStore, uid } from './store.js?v=20261225-1949';
-import * as Bib from './biblioteca.js?v=20261225-1949';
-import * as Cal from './calendario.js?v=20261225-1949';
-import * as Al from './alumno.js?v=20261225-1949';
-import * as Panel from './panel.js?v=20261225-1949';
-import * as Chat from './chat.js?v=20261225-1949';
-import * as Ins from './instalar.js?v=20261225-1949';
-import * as Seg from './seguimiento.js?v=20261225-1949';
-import * as Zap from './zapping.js?v=20261225-1949';
+import { ico } from './iconos.js?v=20261225-2001';
+import { createStore, uid } from './store.js?v=20261225-2001';
+import * as Bib from './biblioteca.js?v=20261225-2001';
+import * as Cal from './calendario.js?v=20261225-2001';
+import * as Al from './alumno.js?v=20261225-2001';
+import * as Panel from './panel.js?v=20261225-2001';
+import * as Chat from './chat.js?v=20261225-2001';
+import * as Ins from './instalar.js?v=20261225-2001';
+import * as Seg from './seguimiento.js?v=20261225-2001';
+import * as Zap from './zapping.js?v=20261225-2001';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -126,7 +127,7 @@ async function viewAlumnos() {
   const carpetas = equipos.map(g => {
     const ls = alumnos.filter(a => enEquipo.get(a.id) === g.id); if (!ls.length) return '';
     return `<details class="carpeta" data-carpeta="${esc(g.id)}" ${carpetasAbiertas.has(g.id) ? 'open' : ''}>
-      <summary><span class="ico" aria-hidden="true">📁</span><span class="grow"><b>${esc(g.nombre)}</b><span class="sub">${ls.length} ${ls.length === 1 ? 'integrante' : 'integrantes'}</span></span></summary>
+      <summary><span class="ico" aria-hidden="true">${ico('carpeta')}</span><span class="grow"><b>${esc(g.nombre)}</b><span class="sub">${ls.length} ${ls.length === 1 ? 'integrante' : 'integrantes'}</span></span></summary>
       <ul class="list">${ls.map(fila).join('')}</ul></details>`;
   }).join('');
   const barra = alumnos.length ? (elegirAlumnos
@@ -354,7 +355,7 @@ async function viewFicha(id) {
       <header class="head"><span class="avatar big">${esc(initials(a.nombre))}</span>
         <div class="grow"><h1>${esc(a.nombre)}</h1><p class="hint">${esc(resumen || 'Sin datos físicos cargados')}</p></div>
         ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''}</header>
-      <div class="rowbtns fichabtns"><a class="btn" href="#/calendario/${esc(a.id)}">Ver calendario de rutinas</a><a class="btn" href="#/mensajes/${esc(encodeURIComponent(a.id))}">💬 Mensajes</a><a class="btn" href="#/estadisticas/${esc(encodeURIComponent(a.id))}">Estadísticas</a><a class="btn" href="#/evaluaciones/${esc(encodeURIComponent(a.id))}">Evaluaciones</a></div>
+      <div class="rowbtns fichabtns"><a class="btn" href="#/calendario/${esc(a.id)}">Ver calendario de rutinas</a><a class="btn" href="#/mensajes/${esc(encodeURIComponent(a.id))}">${ico('chat')} Mensajes</a><a class="btn" href="#/estadisticas/${esc(encodeURIComponent(a.id))}">Estadísticas</a><a class="btn" href="#/evaluaciones/${esc(encodeURIComponent(a.id))}">Evaluaciones</a></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}${k === 'lesiones' && a.lesiones.length ? ` (${a.lesiones.length})` : ''}</button>`).join('')}</div>
       <section class="panel" id="tabpanel">${panel()}</section>`;
     view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; render(); });
