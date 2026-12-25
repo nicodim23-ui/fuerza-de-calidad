@@ -1,7 +1,7 @@
 // Seguimiento de cada alumno: Estadísticas, Informe del mes para mandarle y Evaluaciones (tests).
 // Todo sale de lo que ya se guarda (sesiones, reportes y wellness); lo único nuevo son las evaluaciones.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261222-1802';
-import { hechoEn, maxKg, kgTxt } from './registro.js?v=20261222-1802';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261225-1933';
+import { hechoEn, maxKg, kgTxt } from './registro.js?v=20261225-1933';
 
 let C;
 export function initSeguimiento(ctx) { C = ctx; }
@@ -150,7 +150,7 @@ export async function viewInforme(id, mes = '') {
         <button class="btn block" type="button" id="inf-baj">Descargar la imagen</button>
         <a class="btn block" id="inf-wa" target="_blank" rel="noopener">Mandar el resumen escrito por WhatsApp</a>
         <p class="hint">Desde el celular, «Compartir» abre WhatsApp y las demás apps con la imagen lista. No se le manda nada solo: lo enviás vos.</p></section></div>`;
-  const logo = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'img/logo.png'; });
+  const logo = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'img/logo.webp'; });
   try { await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 30px Inter`))); } catch (e) { /* usa la letra del sistema */ }
   let blob = null;
   const semMes = [...new Set(ses.map(x => lunesDe(x.fecha)))].sort().map(l => [l, suma(rep.filter(x => lunesDe(x.fecha) === l).map(x => Number(x.reporte.duracion)))]);

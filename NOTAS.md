@@ -3,7 +3,7 @@
 > Este archivo es la base común del proyecto. Cada uno se lo pasa a su Claude antes de trabajar,
 > y se actualiza cada vez que se toma una decisión nueva.
 >
-> Última actualización: 19-12-2026 (cambiar nombres de ejercicios)
+> Última actualización: 25-12-2026 (entrenar sin señal)
 
 ## 1. Qué es
 
@@ -114,7 +114,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Texto principal | Gris carbón (del escudo) | `#20232A` |
 | Acento: botón principal y lo importante | Naranja | `#E66923` (texto naranja chico: `#B4480F`) |
 | Pendiente, detalles y logros | Dorado | `#C9932F` (texto: `#7A5618`) |
-| Texto secundario | Gris medio | `#6F7174` |
+| Texto secundario | Gris medio | `#686A6E` |
 | Hecho / no pudo | Verde / rojo | `#3E9F74` / `#D4534D` (textos `#22684A` / `#A9322D`) |
 
 - Tema claro cálido desde el 17-12-2026 (antes era oscuro, con fondo `#20232A`), con el naranja reservado para lo importante. Los textos de color usan la versión oscura de cada color (`--accent-text`, `--gold-text`, etc.) para que se lean sobre claro.
@@ -226,6 +226,8 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 22-12-2026 | **Zapping** (`#/zapping`, `js/zapping.js`): el entrenador carga en vivo las series de hasta 20 alumnos con rutina hoy y puede terminarles la rutina. Guarda por ejercicio en el mismo `registro` y escucha los cambios del alumno. |
 | 22-12-2026 | **Evaluaciones** (`#/evaluaciones`): plantillas de tests editables (vienen "Rendimiento" y "Medidas"), carga por fecha y comparación. Las evaluaciones van en la ficha (`evaluaciones`) y las plantillas en `usuarios/{uid}.plantillasEval`: cada entrenador tiene las suyas y no hacen falta reglas nuevas. Los tests de hockey siguen en la app del club. |
 | 22-12-2026 | "La última vez": al entrenar (y en Zapping) cada ejercicio muestra kilos y repeticiones de la vez anterior. Si la carga es "2 x 12 kg", al tocar ✓ se anotan 24 kg (antes anotaba 2), igual que en el volumen del calendario. |
+| 25-12-2026 | **Entrenar sin señal** (`js/respaldo.js`): lo que carga el alumno se anota al instante en su celular (`localStorage`, `fdc-pend:<alumno>:<sesión>`) y se borra recién cuando la nube lo confirma. Si se corta internet o el celular cierra la app, se manda solo al volver la señal o al abrirla de nuevo (hasta 14 días). También sirve para "Terminar rutina". Para abrir la app sigue haciendo falta internet. Se manda solo lo que cambió el alumno, así no pisa lo que el entrenador carga desde Zapping. No hacen falta reglas nuevas. |
+| 25-12-2026 | Modo entrenamiento: la pantalla no se apaga mientras se entrena (si el celular lo permite); la pausa suma "+30 s" y al terminar se pone verde con "¡Dale!" unos segundos, porque el iPhone no vibra desde la web. Los títulos de los bloques van en texto oscuro con un cuadradito de color. El gris secundario (`--dim`) pasa de `#6F7174` a `#686A6E` para que se lea mejor. El logo de las pantallas usa `img/logo.webp` (55 KB en vez de 425 KB). |
 
 ## 11. Estado de la app
 
@@ -262,6 +264,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Aviso de alumnos que se quedan sin rutina (Inicio y celular) | Hecha (22-12-2026) |
 | Mensajes del alumno en cada ejercicio | Hecha (22-12-2026) |
 | Progresión, Estadísticas, Informe del mes, Zapping, Evaluaciones y "La última vez" | Hecha (22-12-2026) |
+| Entrenar sin señal: respaldo en el celular y envío automático | Hecha (25-12-2026) |
 | Instalar la app en celular y compu (PWA) | Hecha (15-12-2026) |
 | Cambiar nombres de ejercicios (Míos y base, compartido) | Hecha (19-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola: hasta entonces, cambiar nombres de la base da error |
 | Eliminar ejercicios propios desde la lista y quitar ejercicios de la base para los dos | Hecha (19-12-2026). Hay que pegar las reglas nuevas de `firestore.rules` en la consola: hasta entonces, quitar de la base da error |
@@ -277,6 +280,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 - `js/seguimiento.js`: Estadísticas, Informe del mes y Evaluaciones.
 - `js/zapping.js`: carga en vivo de varios alumnos.
 - `js/registro.js`: lectura de lo que cargó el alumno (kilos, series, la última vez).
+- `js/respaldo.js`: respaldo en el celular de lo que carga el alumno, hasta que llega a la nube.
 - `js/instalar.js`: instalar la app (aviso, botón e instrucciones para iPhone).
 - `js/store.js`: guardado de datos (modo de prueba o Firebase).
 - `js/firebase-config.js`: configuración de Firebase.

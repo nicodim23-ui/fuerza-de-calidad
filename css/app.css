@@ -13,7 +13,7 @@
   --line-strong: rgba(32, 35, 42, .18);
   --text: #20232A;
   --muted: #4E525A;
-  --dim: #6F7174;
+  --dim: #686A6E;
   --accent: #E66923;
   --accent-text: #B4480F;
   --accent-ink: #1B1206;
@@ -1204,3 +1204,19 @@ a.row:active { transform: scale(.985); }
 .ztop { display: flex; align-items: center; gap: 10px; } .ztop .grow { min-width: 0; }
 .zfin { display: grid; gap: 12px; } .zelegir .chip input:disabled + span { opacity: .5; }
 @media (min-width: 900px) { .zchips { display: none; } .zgrid { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); align-items: start; } .zcard:not(.sel) { display: flex; } }
+
+/* ---------- Mejoras del 25-12-2026: entrenamiento y detalles ---------- */
+.enhead .thumb.ph, .aej .thumb.ph { display: grid; }
+.enbloque > h2.sec { color: var(--text); font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+.enbloque > h2.sec::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--bc); flex: none; }
+.pausa { max-width: calc(100vw - 24px); white-space: nowrap; }
+.pausa.lista { background: #22684A; border-color: transparent; }
+.pausa.lista span, .pausa.lista b { color: #FFFFFF; }
+.aejs summary { min-height: 44px; display: flex; align-items: center; }
+.aejs summary::before { content: "›"; margin-right: 8px; transition: transform .18s var(--ease); }
+.aejs[open] summary::before { transform: rotate(90deg); }
+.aejs summary::-webkit-details-marker { display: none; }
+.panel > .pill { justify-self: start; align-self: flex-start; width: fit-content; }
+.view.login { padding-bottom: 140px; }
+.hoja { overscroll-behavior: contain; }
+button, a, label, summary { touch-action: manipulation; }

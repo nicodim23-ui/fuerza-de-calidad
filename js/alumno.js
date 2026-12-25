@@ -1,12 +1,19 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import * as Bib from './biblioteca.js?v=20261222-1802';
-import * as Chat from './chat.js?v=20261222-1802';
-import * as Ins from './instalar.js?v=20261222-1802';
-import { clave, filasDe, numero, kilos, ultimaVez, seriesTxt } from './registro.js?v=20261222-1802';
+import * as Bib from './biblioteca.js?v=20261225-1933';
+import * as Chat from './chat.js?v=20261225-1933';
+import * as Ins from './instalar.js?v=20261225-1933';
+import * as Resp from './respaldo.js?v=20261225-1933';
+import { clave, filasDe, numero, kilos, ultimaVez, seriesTxt } from './registro.js?v=20261225-1933';
 
 let C;
-export function initAlumno(ctx) { C = ctx; }
+export function initAlumno(ctx) {
+  C = ctx;
+  // Escape cierra la ventana abierta (video, "No pude entrenar" o el reporte final).
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') C.view.querySelector('[data-cvid], [data-cnp], [data-cfin]')?.click(); });
+  // Al volver la señal, se manda lo que quedó guardado en el celular.
+  addEventListener('online', () => { const u = C.getUser(); if (u?.rol === 'alumno') Resp.enviar(C.store, u.alumnoId).then(n => { if (!n) C.view.querySelector('#al-pend')?.remove(); }); });
+}
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -48,7 +55,7 @@ function leerDatos() {
   return { datos: d };
 }
 
-const marca = `<div class="brand"><img src="img/logo.png" alt="Logo de Fuerza de Calidad"><h1>Fuerza <span>de Calidad</span></h1></div>`;
+const marca = `<div class="brand"><img src="img/logo.webp" alt="Logo de Fuerza de Calidad"><h1>Fuerza <span>de Calidad</span></h1></div>`;
 
 // Link de un equipo (cada integrante elige su nombre) y link abierto (gente de afuera: crea su propio perfil).
 export function linkEquipo(code) { return `${location.origin}${location.pathname}#/equipo/${encodeURIComponent(code)}`; }
@@ -244,6 +251,7 @@ export async function viewAlumnoHome() {
   C.nav.hidden = true; C.view.className = 'view';
   const cab = C.head(`Hola, ${(user.name || '').split(' ')[0]}`, 'Mis rutinas');
   C.view.innerHTML = cab + `<p class="hint">Cargando…</p>`;
+  const sinEnviar = await Resp.enviar(C.store, user.alumnoId); // lo que quedó sin mandar por falta de señal
   let datos; try { datos = await cargar(user); } catch (e) { console.error(e); return errorCarga(cab); }
   const { asig, well, ficha } = datos, hoy = C.hoyISO(), lunes = lunesDe(hoy);
   const wHoy = well.find(w => w.fecha === hoy), entrenaHoy = asig.some(x => x.fecha === hoy);
@@ -272,6 +280,7 @@ export async function viewAlumnoHome() {
         ${l.map(sesHtml).join('')}</details>`).join('') : '<p class="hint">Sin rutinas.</p>'}`;
   };
   C.view.innerHTML = cab + C.demoNotice() + `
+    ${sinEnviar ? '<div class="panel awell" id="al-pend"><p><b>Hay un entrenamiento sin enviar.</b> Está guardado en este celular y se manda solo cuando vuelva la señal.</p></div>' : ''}
     ${ficha && faltanDatos(ficha) ? `<div class="panel awell"><p><b>Completá tus datos.</b> Tu entrenador necesita tu edad, estatura, peso, teléfono y objetivo para armarte las rutinas.</p><a class="btn primary block" href="#/datos">Completar mis datos</a></div>` : ''}
     ${entrenaHoy ? (wHoy ? `<div class="panel awell ok"><p><b>Wellness de hoy ✓</b> Bienestar ${puntajeWellness(wHoy)}/25</p><a class="linkbtn" href="#/wellness">Cambiar</a></div>`
       : `<div class="panel awell"><p><b>Hoy entrenás.</b> Antes de empezar, contá cómo llegás: son 5 preguntas.</p><a class="btn primary block" href="#/wellness">Completar wellness</a></div>`) : ''}
@@ -375,6 +384,20 @@ async function viewWellness(siguiente) {
   render();
 }
 
+// Mientras entrena, el celular no apaga la pantalla. Se suelta al salir (cuando "ancla" deja de estar en la página).
+function pantallaPrendida(ancla) {
+  if (!navigator.wakeLock) return;
+  let lock = null;
+  const pedir = async () => {
+    if (!ancla.isConnected) return soltar();
+    if (document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+    try { lock = await navigator.wakeLock.request('screen'); if (!ancla.isConnected) soltar(); } catch (e) { /* batería baja o sin permiso */ }
+  };
+  const mira = new MutationObserver(() => { if (!ancla.isConnected) soltar(); });
+  const soltar = () => { mira.disconnect(); document.removeEventListener('visibilitychange', pedir); lock?.release().catch(() => {}); lock = null; };
+  mira.observe(C.view, { childList: true }); document.addEventListener('visibilitychange', pedir); pedir();
+}
+
 /* ---------- Modo entrenamiento: ejercicios con sus series para ir cargando los pesos ---------- */
 async function viewEntrenar(asigId) {
   const user = C.getUser();
@@ -385,6 +408,9 @@ async function viewEntrenar(asigId) {
   try { asig = await C.store.listAsignaciones(user.alumnoId); } catch (e) { console.error(e); return errorCarga(volver); }
   const x = asig.find(y => y.id === asigId);
   if (!x) { C.view.innerHTML = volver + `<div class="empty"><p>No encontramos esa rutina.</p></div>`; return; }
+  // Si quedó algo sin mandar de esta sesión, se suma a lo que vino de la nube.
+  const pend = Resp.leer(user.alumnoId, asigId)?.datos;
+  if (pend) { const { registro, ...resto } = pend; Object.assign(x, resto); x.registro = { ...(x.registro || {}), ...(registro || {}) }; }
   const soloVer = x.estado === 'hecha';
   const reg = JSON.parse(JSON.stringify(x.registro || {}));
   let inicio = x.inicio || '';
@@ -395,11 +421,29 @@ async function viewEntrenar(asigId) {
 
   let guardarT = null, pausaT = null;
   const estadoG = t => { const g = C.$('#en-g'); if (g) g.textContent = t; };
-  const guardar = () => {
-    clearTimeout(guardarT); estadoG('Guardando…');
-    guardarT = setTimeout(() => C.store.updateAsignacion(user.alumnoId, { id: x.id, registro: JSON.parse(JSON.stringify(reg)) })
-      .then(() => estadoG('Guardado ✓')).catch(e => { console.error(e); estadoG('No se pudo guardar: revisá internet'); }), 700);
+  // Se manda solo lo que cambió el alumno ("sucio"), así no pisa lo que el entrenador carga a la vez desde Zapping.
+  // Queda anotado en el celular hasta que la nube confirma.
+  let sucio = pend?.registro || {}, vez = 0;
+  const copia = o => JSON.parse(JSON.stringify(o));
+  const mandar = async (extra = {}) => {
+    clearTimeout(guardarT); const n = ++vez, datos = { ...(Object.keys(sucio).length ? { registro: copia(sucio) } : {}), ...extra };
+    if (!Object.keys(datos).length) return;
+    Resp.anotar(user.alumnoId, x.id, datos);
+    await C.store.updateAsignacion(user.alumnoId, { id: x.id, ...datos });
+    if (n === vez) { sucio = {}; Resp.borrar(user.alumnoId, x.id); }
   };
+  const guardar = k => {
+    sucio[k] = reg[k]; vez++; clearTimeout(guardarT); estadoG('Guardando…');
+    Resp.anotar(user.alumnoId, x.id, { registro: copia(sucio) });
+    guardarT = setTimeout(async () => {
+      const envio = mandar(), n = vez;
+      try {
+        if (!await Resp.conEspera(envio, 6000)) { if (n === vez) estadoG('Sin señal: guardado en el celular'); await envio; }
+        if (n === vez) estadoG('Guardado ✓');
+      } catch (e) { console.error(e); estadoG('No se pudo enviar: guardado en el celular'); }
+    }, 700);
+  };
+  if (pend && !soloVer) mandar().catch(e => console.error(e));
   const progreso = () => { const p = C.$('#en-p'), n = total(), h = hechas(); if (p) { p.querySelector('b').textContent = `${h}/${n} series`; p.querySelector('i').style.width = `${n ? h / n * 100 : 0}%`; } };
 
   // Mensajes al entrenador sobre un ejercicio: quedan en registro._msj (por ejercicio) y salen también por el chat, que le avisa.
@@ -415,9 +459,9 @@ async function viewEntrenar(asigId) {
     const e = bloques[bi].ejercicios[ei], k = clave(e, bi, ei), t = C.$(`#mj-${bi}-${ei}`).value.trim(); if (!t) return;
     const previos = reg._msj?.[k] || [];
     reg._msj = { ...(reg._msj || {}), [k]: [...previos, { t, ts: new Date().toISOString() }] };
-    clearTimeout(guardarT);
-    try { await C.store.updateAsignacion(user.alumnoId, { id: x.id, registro: JSON.parse(JSON.stringify(reg)) }); estadoG('Guardado ✓'); }
-    catch (er) { reg._msj[k] = previos; guardar(); throw er; }
+    sucio._msj = reg._msj;
+    try { await mandar(); estadoG('Guardado ✓'); }
+    catch (er) { reg._msj[k] = previos; delete sucio._msj; if (Object.keys(sucio).length) guardar(Object.keys(sucio)[0]); else Resp.borrar(user.alumnoId, x.id); throw er; }
     const d = parseISO(x.fecha);
     try { await C.store.chatEnviar(user.alumnoId, 'alumno', `📌 ${e.nombre} (${DIAS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}): ${t}`); C.toast('Mensaje enviado a tu entrenador'); }
     catch (er) { console.error(er); C.toast('Quedó guardado en la rutina: tu entrenador lo ve ahí'); }
@@ -446,19 +490,30 @@ async function viewEntrenar(asigId) {
     ${bloques.map((b, bi) => `<section class="enbloque" style="--bc:${COLB[bi % COLB.length]}"><h2 class="sec">${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h2>
       ${(b.ejercicios || []).map((e, ei) => ejHtml(e, bi, ei)).join('')}</section>`).join('') || '<div class="empty"><p>Esta rutina no tiene ejercicios.</p></div>'}
     ${soloVer ? '' : '<button class="btn primary block" type="button" id="en-fin">Terminar rutina</button>'}
-    <div class="pausa" id="en-pausa" hidden><span>Pausa</span><b id="en-pt"></b><button type="button" class="btn small" id="en-ps">Saltar</button></div>`;
+    <div class="pausa" id="en-pausa" hidden><span>Pausa</span><b id="en-pt"></b><button type="button" class="btn small" id="en-mas" aria-label="Sumar 30 segundos">+30 s</button><button type="button" class="btn small" id="en-ps">Saltar</button></div>`;
   progreso();
   const pausa = seg => {
     clearInterval(pausaT); const box = C.$('#en-pausa'); if (!box || !seg) return;
-    let fin = Date.now() + seg * 1000; box.hidden = false;
-    const tic = () => { const r = Math.max(0, Math.round((fin - Date.now()) / 1000)); C.$('#en-pt').textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; if (!r) { clearInterval(pausaT); box.hidden = true; if (navigator.vibrate) navigator.vibrate(300); } };
-    tic(); pausaT = setInterval(tic, 500);
-    C.$('#en-ps').onclick = () => { clearInterval(pausaT); box.hidden = true; };
+    let fin = Date.now() + seg * 1000; box.hidden = false; box.classList.remove('lista');
+    const txt = box.querySelector('span'), mas = C.$('#en-mas'), salt = C.$('#en-ps'); txt.textContent = 'Pausa'; mas.hidden = false; salt.textContent = 'Saltar';
+    const cerrar = () => { clearInterval(pausaT); box.hidden = true; };
+    const tic = () => {
+      if (!box.isConnected) return clearInterval(pausaT); // salió de la pantalla
+      const falta = fin - Date.now(), r = Math.max(0, Math.ceil(falta / 1000));
+      C.$('#en-pt').textContent = r ? `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}` : '¡Dale!';
+      if (r) return;
+      // El iPhone no vibra desde la web: el aviso también se ve, y queda unos segundos.
+      if (!box.classList.contains('lista')) { box.classList.add('lista'); txt.textContent = 'Pausa cumplida'; mas.hidden = true; salt.textContent = 'Listo'; if (navigator.vibrate) navigator.vibrate(300); }
+      if (falta < -6000) cerrar();
+    };
+    tic(); pausaT = setInterval(tic, 250);
+    mas.onclick = () => { fin += 30000; tic(); }; salt.onclick = cerrar;
   };
+  if (!soloVer) pantallaPrendida(C.$('#en-p'));
   C.view.oninput = ev => {
     const t = ev.target; if (!t.dataset?.k || soloVer) return;
     const l = reg[t.dataset.k] = reg[t.dataset.k] || [], i = Number(t.dataset.i);
-    l[i] = { ...(l[i] || {}), [t.dataset.c]: t.value }; guardar();
+    l[i] = { ...(l[i] || {}), [t.dataset.c]: t.value }; guardar(t.dataset.k);
   };
   C.view.onclick = ev => {
     if (!C.view.querySelector('.entab, #en-fin, .enbar')) { C.view.onclick = null; C.view.oninput = null; return; }
@@ -482,7 +537,7 @@ async function viewEntrenar(asigId) {
       pausa(Number(e.descanso) || 0);
     }
     b.setAttribute('aria-pressed', s.ok); b.closest('tr').classList.toggle('ok', s.ok);
-    progreso(); guardar();
+    progreso(); guardar(k);
   };
   const fin = C.$('#en-fin');
   if (fin) fin.onclick = () => {
@@ -508,9 +563,18 @@ async function viewEntrenar(asigId) {
       if (!dur) { er.textContent = 'Poné cuántos minutos entrenaste.'; er.hidden = false; return; }
       if (!rpe) { er.textContent = 'Elegí el esfuerzo del 1 al 10.'; er.hidden = false; return; }
       C.busy(f.querySelector('[type=submit]'), async () => {
-        clearTimeout(guardarT); clearInterval(pausaT);
-        await C.store.updateAsignacion(user.alumnoId, { id: x.id, registro: JSON.parse(JSON.stringify(reg)), estado: 'hecha', fin: new Date().toISOString(),
+        clearInterval(pausaT);
+        const envio = mandar({ estado: 'hecha', fin: new Date().toISOString(),
           reporte: { duracion: dur, rpe, carga: dur * rpe, comentario: C.$('#fn-c').value.trim(), fecha: C.hoyISO() } });
+        let ok; try { ok = await Resp.conEspera(envio, 8000); }
+        catch (e) { if (Object.keys(sucio).length) Resp.anotar(user.alumnoId, x.id, { registro: copia(sucio) }); else Resp.borrar(user.alumnoId, x.id); throw e; }
+        if (!ok) {
+          // Sin señal: no se pierde nada. Queda en el celular y se manda al volver la conexión.
+          C.view.oninput = null; C.view.onclick = null;
+          C.view.innerHTML = volver + C.head('¡Bien ahí!', x.rutina?.nombre || 'Rutina') + `<div class="panel awell" id="en-espera" role="status"><p><b>Rutina terminada, falta enviarla.</b> No hay señal. Quedó guardada en este celular y se manda sola cuando vuelva; si cerrás la app, se manda la próxima vez que la abras.</p></div>`;
+          envio.then(() => { if (C.$('#en-espera')) { C.toast('Rutina enviada a tu entrenador'); location.hash = '#/'; } }).catch(e => { console.error(e); const p = C.$('#en-espera'); if (p) p.innerHTML = '<p><b>No se pudo enviar.</b> Sigue guardada en este celular. Volvé a abrir la app para probar de nuevo.</p>'; });
+          return;
+        }
         C.toast('¡Bien ahí! Rutina terminada'); location.hash = '#/';
       });
     };

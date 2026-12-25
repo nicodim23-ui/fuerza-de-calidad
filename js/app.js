@@ -1,12 +1,12 @@
-import { createStore, uid } from './store.js?v=20261222-1802';
-import * as Bib from './biblioteca.js?v=20261222-1802';
-import * as Cal from './calendario.js?v=20261222-1802';
-import * as Al from './alumno.js?v=20261222-1802';
-import * as Panel from './panel.js?v=20261222-1802';
-import * as Chat from './chat.js?v=20261222-1802';
-import * as Ins from './instalar.js?v=20261222-1802';
-import * as Seg from './seguimiento.js?v=20261222-1802';
-import * as Zap from './zapping.js?v=20261222-1802';
+import { createStore, uid } from './store.js?v=20261225-1933';
+import * as Bib from './biblioteca.js?v=20261225-1933';
+import * as Cal from './calendario.js?v=20261225-1933';
+import * as Al from './alumno.js?v=20261225-1933';
+import * as Panel from './panel.js?v=20261225-1933';
+import * as Chat from './chat.js?v=20261225-1933';
+import * as Ins from './instalar.js?v=20261225-1933';
+import * as Seg from './seguimiento.js?v=20261225-1933';
+import * as Zap from './zapping.js?v=20261225-1933';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -57,7 +57,7 @@ function setNav(name) {
 function demoNotice() {
   return store.demo ? `<p class="notice"><strong>Modo de prueba.</strong> Los datos se guardan solo en este dispositivo y los alumnos marcados como ejemplo son inventados. Al conectar Firebase pasan a guardarse en la nube.</p>` : '';
 }
-const head = (title, eyebrow) => `<header class="head"><img src="img/logo.png" alt=""><div class="grow">${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}<h1>${esc(title)}</h1></div></header>`;
+const head = (title, eyebrow) => `<header class="head"><img src="img/logo.webp" alt=""><div class="grow">${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}<h1>${esc(title)}</h1></div></header>`;
 async function busy(btn, fn) {
   btn.disabled = true;
   try { await fn(); } catch (e) { toast(e.message || 'Algo falló. Probá de nuevo.'); } finally { btn.disabled = false; }
@@ -70,7 +70,7 @@ function viewLogin(mode = 'ingresar') {
   const crear = mode === 'crear';
   view.innerHTML = `
     <div class="brand">
-      <img src="img/logo.png" alt="Logo de Fuerza de Calidad">
+      <img src="img/logo.webp" alt="Logo de Fuerza de Calidad">
       <h1>Fuerza <span>de Calidad</span></h1>
       <p class="hint">Rutinas, alumnos y seguimiento en un solo lugar.</p>
     </div>
