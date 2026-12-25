@@ -832,7 +832,7 @@ function editorBloques(estado) {
   const n = estado.semanas || 1;
   prepararBloques(estado.bloques, n);
   const nombresEj = nombresEjFiltrados(estado.ejLib, estado.filtroEj || '');
-  const html = `<div class="field filtroej"><label for="r-filtro">Tipo de ejercicio (para buscar más fácil)</label>${filtroEjHtml('r-filtro', estado.ejLib, estado.filtroEj || '')}</div>` + estado.bloques.map((b, bi) => `<section class="panel bloque">
+  const html = `<div class="field filtroej"><label for="r-filtro">Tipo de ejercicio</label>${filtroEjHtml('r-filtro', estado.ejLib, estado.filtroEj || '')}</div>` + estado.bloques.map((b, bi) => `<section class="panel bloque">
       ${tablaBloque(b, bi, n, { titulo: estado.unico ? 'Ejercicios' : '' })}
       <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Ejercicio</button>
         ${estado.unico ? '' : `<button type="button" class="btn small ghost" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
@@ -840,10 +840,10 @@ function editorBloques(estado) {
         <button class="btn small" type="button" data-act="guardar-b" data-b="${bi}">Guardar</button>
         <button class="btn small ghost" type="button" data-act="del-b" data-b="${bi}">Quitar</button>`}</div>
     </section>`).join('') + (estado.unico ? '' : `
-    <div class="panel">
-      <div class="rowbtns"><button class="btn" type="button" data-act="add-b">+ Bloque vacío</button></div>
+    <div class="panel sumar">
+      <div class="rowbtns"><button class="btn small" type="button" data-act="add-b">+ Bloque vacío</button></div>
       ${estado.bloquesLib.length ? `<div class="field"><label for="r-lib">Sumar un bloque de tu biblioteca</label>
-        <select id="r-lib" data-act="lib-b"><option value="">Elegir bloque…</option>${estado.bloquesLib.map(b => `<option value="${C.esc(b.id)}">${C.esc(b.nombre)}${b.carpeta ? ` (${C.esc(b.carpeta)})` : ''}</option>`).join('')}</select></div>` : ''}
+        <select id="r-lib" data-act="lib-b"><option value="">Bloque guardado…</option>${estado.bloquesLib.map(b => `<option value="${C.esc(b.id)}">${C.esc(b.nombre)}${b.carpeta ? ` (${C.esc(b.carpeta)})` : ''}</option>`).join('')}</select></div>` : ''}
     </div>`) + hojaEjercicio(estado) + `
     <datalist id="lib-ejs">${opcionesEj(nombresEj)}</datalist>
     <datalist id="r-bloques">${BLOQUES_SUGERIDOS.map(x => `<option value="${C.esc(x)}">`).join('')}</datalist>`;
@@ -942,8 +942,13 @@ export async function cargarApoyo() {
 }
 
 /* ---------- Bloque ---------- */
+// Lo que no hace falta para armar (descripción, carpeta, etiquetas) va plegado, con lo cargado a la vista.
+let masAbierto = false;
+const masDatos = (cargado, campos, vacio = 'Descripción, carpeta y etiquetas (opcional)') => `<details class="mas" ${masAbierto ? 'open' : ''}><summary>${C.esc(cargado.filter(Boolean).join(' · ') || vacio)}</summary><div class="form inner">${campos}</div></details>`;
+const conectarMas = () => { const d = C.view.querySelector('details.mas'); if (d) d.ontoggle = () => { masAbierto = d.open; }; };
+
 export async function viewBloque(id) {
-  C.setNav('biblioteca'); C.view.className = 'view';
+  C.setNav('biblioteca'); C.view.className = 'view armar';
   const volver = back('#/biblioteca/bloques', 'Bloques');
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   const apoyo = await cargarApoyo();
@@ -957,8 +962,8 @@ export async function viewBloque(id) {
       <form class="form" id="f-bl" novalidate>
         <section class="panel">
           <div class="field"><label for="bl-nombre">Nombre del bloque</label><input id="bl-nombre" value="${C.esc(b.nombre)}" list="r-bloques" placeholder="Ej: Activación tren inferior" autocomplete="off"></div>
-          <div class="grid2">${campoCarpeta(b, apoyo.bloquesLib)}${campoTags(b)}</div>
-          <div class="field"><label for="bl-nota">Indicaciones (opcional)</label><input id="bl-nota" value="${C.esc(b.nota)}" placeholder="Ej: en circuito, 3 vueltas" autocomplete="off"></div>
+          ${masDatos([b.nota, b.carpeta, tagsTxt(b.tags)], `<div class="field"><label for="bl-nota">Indicaciones (opcional)</label><input id="bl-nota" value="${C.esc(b.nota)}" placeholder="Ej: en circuito, 3 vueltas" autocomplete="off"></div>
+          <div class="grid2">${campoCarpeta(b, apoyo.bloquesLib)}${campoTags(b)}</div>`, 'Indicaciones, carpeta y etiquetas (opcional)')}
         </section>
         <div class="stats three" id="r-res" aria-live="polite">${resumenHtml()}</div>
         ${editorBloques(estado)}
@@ -968,7 +973,7 @@ export async function viewBloque(id) {
       </form>`;
     const f = C.$('#f-bl');
     ['#bl-nombre', '#bl-nota', '#g-carpeta', '#g-tags'].forEach(s => { C.$(s).oninput = () => { b.nombre = C.$('#bl-nombre').value; b.nota = C.$('#bl-nota').value; leerComunes(b); }; });
-    conectarEditor(f, estado, render);
+    conectarEditor(f, estado, render); conectarMas();
     f.onsubmit = ev => {
       ev.preventDefault();
       const n = { ...b, nombre: b.nombre.trim(), nota: (b.nota || '').trim(), ejercicios: cerrarEjs(b.ejercicios, 1, false) };
@@ -1038,7 +1043,7 @@ export async function viewRutina(id, modo) {
 
 /* ---------- Rutina: editor ---------- */
 async function editarRutina(id) {
-  C.setNav('biblioteca'); C.view.className = 'view';
+  C.setNav('biblioteca'); C.view.className = 'view armar';
   const volver = back(id === 'nueva' ? '#/biblioteca/rutinas' : `#/rutina/${id}`, id === 'nueva' ? 'Rutinas' : 'Detalle');
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   const nb = nombre => ({ id: C.uid(), nombre, ejercicios: [nuevoEj()] });
@@ -1056,10 +1061,10 @@ async function editarRutina(id) {
     C.view.innerHTML = volver + C.head(r.id ? 'Editar rutina' : 'Nueva rutina', 'Biblioteca') + `
       <form class="form" id="f-rut" novalidate>
         <section class="panel">
-          <div class="field"><label for="r-nombre">Nombre de la rutina</label><input id="r-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
-          <div class="field"><label for="r-desc">Descripción (opcional)</label><textarea id="r-desc" class="short" placeholder="Para quién es, qué se busca">${C.esc(r.descripcion)}</textarea></div>
-          <div class="grid2">${campoCarpeta(r, todas)}${campoTags(r)}</div>
-          <div class="field"><label for="r-sem">Semanas</label><select id="r-sem">${[1, 2, 3, 4, 5, 6, 8].map(k => `<option value="${k}" ${k === r.semanas ? 'selected' : ''}>${k === 1 ? '1 semana' : `${k} semanas`}</option>`).join('')}</select></div>
+          <div class="fila1"><div class="field"><label for="r-nombre">Nombre de la rutina</label><input id="r-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
+          <div class="field corto"><label for="r-sem">Semanas</label><select id="r-sem">${[1, 2, 3, 4, 5, 6, 8].map(k => `<option value="${k}" ${k === r.semanas ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
+          ${masDatos([r.descripcion, r.carpeta, tagsTxt(r.tags)], `<div class="field"><label for="r-desc">Descripción (opcional)</label><textarea id="r-desc" class="short" placeholder="Para quién es, qué se busca">${C.esc(r.descripcion)}</textarea></div>
+          <div class="grid2">${campoCarpeta(r, todas)}${campoTags(r)}</div>`)}
         </section>
         <div class="stats three" id="r-res" aria-live="polite">${resumenHtml()}</div>
         ${editorBloques(estado)}
@@ -1069,7 +1074,7 @@ async function editarRutina(id) {
       </form>`;
     const f = C.$('#f-rut');
     ['#r-nombre', '#r-desc', '#g-carpeta', '#g-tags'].forEach(s => { C.$(s).oninput = () => { r.nombre = C.$('#r-nombre').value; r.descripcion = C.$('#r-desc').value; leerComunes(r); }; });
-    conectarEditor(f, estado, render);
+    conectarEditor(f, estado, render); conectarMas();
     C.$('#r-sem').onchange = ev => { r.semanas = estado.semanas = Number(ev.target.value); const sy = scrollY; render(); scrollTo(0, sy); };
     f.onsubmit = ev => {
       ev.preventDefault();
@@ -1095,7 +1100,7 @@ const DIAS_L = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes',
 const fechaLargaB = iso => { const d = parseISO(iso); return `${DIAS_L[d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]}`; };
 
 export async function viewSesion(alumnoId, fechaIso, asigId) {
-  C.setNav('calendario'); C.view.className = 'view wide';
+  C.setNav('calendario'); C.view.className = 'view wide armar';
   const volverHref = `#/calendario/${encodeURIComponent(alumnoId)}`, volver = back(volverHref, 'Calendario');
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaIso || '')) { C.view.innerHTML = volver + `<div class="empty"><p>Fecha no válida.</p></div>`; return; }
@@ -1146,7 +1151,7 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
         <section class="panel">
           <div class="field"><label for="s-nombre">Nombre de la sesión</label><input id="s-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
           ${nueva ? `<div class="field"><label for="s-rep">Repetir</label><select id="s-rep">${[1, 2, 3, 4, 6, 8].map(k => `<option value="${k}" ${k === repetir ? 'selected' : ''}>${k === 1 ? 'Solo este día' : `El mismo día durante ${k} semanas`}</option>`).join('')}</select></div>` : ''}
-          <label class="check"><input type="checkbox" id="s-lib" ${aBiblioteca ? 'checked' : ''}><span>Guardarla también como rutina en mi biblioteca</span></label>
+          <label class="check"><input type="checkbox" id="s-lib" ${aBiblioteca ? 'checked' : ''}><span>Guardarla también en mi biblioteca</span></label>
         </section>
         <div class="stats three" id="s-res" aria-live="polite">${resumenHtml()}</div>
         ${editorBloques(estado)}

@@ -1250,3 +1250,62 @@ button, a, label, summary { touch-action: manipulation; }
 .encu .entab input { min-width: 44px; padding: 4px; } .encu .okbtn { width: 44px; }
 .encu .entab td:first-child { width: 26px; }
 @media (max-width: 359px) { .encu .entab .ind { white-space: normal; } .encu .entab th { letter-spacing: 0; font-size: .64rem; } }
+
+/* Armar rutinas, bloques y sesiones: primero la planilla; los datos y botones, en renglones finos. */
+.view.armar { gap: 8px; }
+.armar .back { min-height: 32px; padding-block: 4px; margin: 0; }
+.armar .head { margin: 0; }
+.armar .head > img { display: none; }
+.armar .head .grow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.armar .head h1 { font-size: 1.25rem; order: -1; } .armar .head .eyebrow { margin: 0; font-size: .84rem; }
+.armar .form { gap: 8px; }
+.armar .form > .panel { padding: 10px; gap: 8px; border-radius: 12px; }
+.armar .form > .panel.bloque { padding: 0; gap: 0; overflow: hidden; }
+.armar .panel input:not([type=checkbox]), .armar .panel select, .armar .form > .field select { min-height: 40px; padding: 6px 10px; }
+.armar .panel select, .armar .form > .field select { padding-right: 30px; }
+.armar .field { gap: 3px; } .armar .field label { font-size: .8rem; }
+.fila1 { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; }
+.mas summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--muted); font-size: .86rem; list-style: none; overflow-wrap: anywhere; }
+.mas summary::-webkit-details-marker { display: none; }
+.mas summary::before { content: "›"; margin-right: 8px; font-size: 1.1rem; transition: transform .18s var(--ease); }
+.mas[open] summary::before { transform: rotate(90deg); }
+.mas .form.inner { margin: 4px 0 0; }
+.armar .check { min-height: 32px; font-size: .9rem; }
+/* Resumen en un renglón */
+.armar .stats.three { display: flex; justify-content: flex-start; gap: 16px; padding: 0 4px; }
+.armar .stats.three .stat { display: flex; align-items: baseline; gap: 5px; padding: 0; background: none; border: 0; box-shadow: none; min-width: 0; }
+.armar .stats.three .stat b { font-size: 1.05rem; } .armar .stats.three .stat span { font-size: .8rem; }
+.armar .form > .field:has(#r-filtro) { flex-direction: row; align-items: center; gap: 10px; }
+.armar .form > .field:has(#r-filtro) label { flex: none; } .armar #r-filtro { flex: 1; min-width: 0; }
+/* Planilla */
+.armar .tablawrap { border: 0; border-radius: 0; border-bottom: 1px solid var(--line-strong); }
+.armar .panel .plan input { min-height: 34px; padding: 3px 2px; }
+.armar .panel .plan input.ejnom { padding-left: 0; } .armar .panel .plan input.bloque-nombre { min-height: 30px; padding: 2px 4px; }
+.armar .plan thead th { padding: 2px; }
+.armar .plan .fijo { max-width: none; }
+.armar .panel.bloque .rowbtns { padding: 5px 6px; gap: 4px; flex-wrap: nowrap; align-items: center; }
+.armar .panel.bloque .rowbtns .btn.small { min-height: 32px; min-width: 34px; padding: 2px 9px; font-size: .8rem; border-radius: 8px; box-shadow: none; }
+.armar .panel.sumar { flex-direction: row; align-items: center; }
+.armar .panel.sumar .rowbtns { flex: none; } .armar .panel.sumar .field { flex: 1; }
+.armar .panel.sumar .field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.armar .panel.sumar .btn { min-height: 40px; }
+.armar .form > .btn.block { min-height: 44px; }
+.armar .sesgrid { gap: 8px; } .armar .ssem { padding: 10px 12px; gap: 4px; }
+@media (max-width: 899px) {
+  .armar .plan td:not(.fijo) input { width: 48px; } .armar .plan td.ser input { width: 54px; }
+  .armar .plan .fijo { min-width: 190px; width: 100%; }
+  .armar .plan thead th { letter-spacing: 0; }
+}
+@media (min-width: 900px) {
+  .view.armar { padding-top: 16px; }
+  .armar .panel .plan input { min-height: 30px; font-size: .92rem; }
+  .armar .plan td:not(.fijo) input { width: 100%; min-width: 60px; }
+  .armar .plan td:not(.fijo) { width: 84px; } .armar .plan td.ser { width: 88px; }
+  .armar .panel input:not([type=checkbox]), .armar .panel select, .armar .form > .field select { min-height: 36px; font-size: .94rem; }
+  .fila1 { grid-template-columns: minmax(0, 1fr) 110px; }
+  .armar .form > .btn.block { width: auto; align-self: flex-start; min-width: 220px; }
+  .armar .form > .field:has(#r-filtro) { max-width: 560px; }
+}
+.armar #r-res .stat, .armar #s-res .stat { padding: 0; } .armar #r-res .stat b, .armar #s-res .stat b { font-size: 1.05rem; }
+.armar #f-ses > .panel:first-child .field:has(#s-rep) { flex-direction: row; align-items: center; gap: 10px; }
+.armar #s-rep { flex: 1; min-width: 0; }

@@ -1,8 +1,8 @@
 // Zapping: el entrenador carga en vivo, desde su pantalla, las rutinas de hasta 20 alumnos a la vez.
 // Guarda en el mismo "registro" que el modo entrenamiento del alumno, ejercicio por ejercicio, para no pisar lo que cargue él.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261225-1939';
-import { prescripcion } from './biblioteca.js?v=20261225-1939';
-import { clave, filasDe, numero, kilos, seriesTotal, seriesHechas, ultimaVez, seriesTxt } from './registro.js?v=20261225-1939';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261225-1946';
+import { prescripcion } from './biblioteca.js?v=20261225-1946';
+import { clave, filasDe, numero, kilos, seriesTotal, seriesHechas, ultimaVez, seriesTxt } from './registro.js?v=20261225-1946';
 
 let C;
 export function initZapping(ctx) { C = ctx; }
