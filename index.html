@@ -8,17 +8,44 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Fuerza de Calidad">
+<script>try{if(sessionStorage.getItem('fdc-intro'))document.documentElement.classList.add('sin-intro')}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=20261225-2001">
+<link rel="stylesheet" href="css/app.css?v=20261226-1420">
 <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/premium.css?v=20261225-2001">
+<link rel="stylesheet" href="css/premium.css?v=20261226-1420">
 </head>
 <body>
+<!-- Presentación al abrir la app: los personajes del logo se mueven unos segundos.
+     Se ve una vez por apertura; tocando se saltea. Capas en img/intro (fondo, corredora y levantador). -->
+<div id="intro" class="intro" aria-hidden="true">
+  <div class="intro-logo">
+    <img class="il-base" src="img/intro/base.webp?v=20261226-1420" alt="">
+    <img class="il-run" src="img/intro/corredora.webp?v=20261226-1420" alt="">
+    <img class="il-lift" src="img/intro/levantador.webp?v=20261226-1420" alt="">
+    <span class="il-shine"></span><i class="il-star s1"></i><i class="il-star s2"></i>
+  </div>
+  <p class="intro-name">Fuerza <b>de Calidad</b></p>
+</div>
+<script>
+(function () {
+  var el = document.getElementById('intro'); if (!el) return;
+  if (document.documentElement.classList.contains('sin-intro')) { el.remove(); return; }
+  try { sessionStorage.setItem('fdc-intro', '1'); } catch (e) {}
+  var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, fin = false;
+  function cerrar() { if (fin) return; fin = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 450); }
+  function arrancar() { if (el.classList.contains('go')) return; el.classList.add('go'); setTimeout(cerrar, quieto ? 900 : 2500); }
+  var imgs = el.querySelectorAll('img'), faltan = imgs.length;
+  imgs.forEach(function (i) { if (i.complete) faltan--; else i.addEventListener('load', function () { if (--faltan <= 0) arrancar(); }, { once: true }); });
+  if (faltan <= 0) arrancar(); else setTimeout(arrancar, 700);
+  el.addEventListener('click', cerrar);
+  setTimeout(cerrar, 4000);
+})();
+</script>
 <div id="app" class="app">
   <main id="view" class="view" tabindex="-1"></main>
   <nav id="nav" class="nav" hidden aria-label="Secciones">
@@ -33,6 +60,6 @@
   <p id="ver" class="ver" aria-hidden="true"></p>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script type="module" src="js/app.js?v=20261225-2001"></script>
+<script type="module" src="js/app.js?v=20261226-1420"></script>
 </body>
 </html>
