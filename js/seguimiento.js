@@ -1,7 +1,7 @@
 // Seguimiento de cada alumno: Estadísticas, Informe del mes para mandarle y Evaluaciones (tests).
 // Todo sale de lo que ya se guarda (sesiones, reportes y wellness); lo único nuevo son las evaluaciones.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261226-1427';
-import { hechoEn, maxKg, kgTxt } from './registro.js?v=20261226-1427';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261227-2240';
+import { hechoEn, maxKg, kgTxt } from './registro.js?v=20261227-2240';
 
 let C;
 export function initSeguimiento(ctx) { C = ctx; }

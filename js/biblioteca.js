@@ -2,7 +2,7 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261226-1427';
+import { ico } from './iconos.js?v=20261227-2240';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; }
 
@@ -62,7 +62,7 @@ export function nombresEjFiltrados(ejLib, valor = '') {
 }
 export const opcionesEj = nombres => nombres.map(x => `<option value="${C.esc(x)}">`).join('');
 const EQUIPOS = ['Peso corporal', 'Mancuernas', 'Barra y discos', 'Kettlebell', 'Bandas', 'Banda de suspensión', 'Banco plano',
-  'Rack de sentadillas', 'Barra de dominadas', 'Cajón de salto', 'Balón medicinal', 'Fitball', 'Máquina de poleas',
+  'Rack de sentadillas', 'Barra de dominadas', 'Cajón de salto', 'Balón medicinal', 'Fitball', 'Máquina de poleas', 'Máquina',
   'Trap bar', 'Rodillo', 'Pelota de masaje', 'Conos', 'Escalera de coordinación'];
 // Variables extra que se pueden sumar a una plantilla de series.
 const VARS = { carga: ['Carga', 'kg'], pct: ['% del máximo', '%'], rpe: ['RPE', ''], rir: ['RIR', ''], vel: ['Velocidad', 'm/s'],
@@ -165,6 +165,79 @@ const CANAL = [
   ['Seal row', 'Tracción de miembros superiores', 'Tracción horizontal', 'Barra y discos', 'vP6LqoYuiH4', ["Canal de YouTube"]],
   ['Hiperextensión lumbar', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal', '9vBBUifSW0s', ["Canal de YouTube"]]
 ];
+// Videos del canal filmados el 27-12-2026 (videos comunes, no Shorts). Agrupación y equipamiento pueden ser una lista.
+const CANAL_VIDEOS = [
+  ['Press plano barra', 'Empuje de miembros superiores', 'Empuje horizontal', ['Barra y discos', 'Banco plano'], '0BJBHEGpdI8'],
+  ['Press inclinado barra', 'Empuje de miembros superiores', 'Empuje horizontal', ['Barra y discos', 'Banco plano'], 'fYMuyFhv57Q'],
+  ['Press inclinado con mancuerna', 'Empuje de miembros superiores', 'Empuje horizontal', ['Mancuernas', 'Banco plano'], '8akhxAJ7PDU'],
+  ['Press inclinado a un brazo', 'Empuje de miembros superiores', 'Empuje horizontal', ['Mancuernas', 'Banco plano'], 'QyQaB6Yf9gQ'],
+  ['Press plano con 2 mancuernas', 'Empuje de miembros superiores', 'Empuje horizontal', ['Mancuernas', 'Banco plano'], 'S127Tk6F254'],
+  ['Press plano mancuerna un brazo', 'Empuje de miembros superiores', 'Empuje horizontal', ['Mancuernas', 'Banco plano'], 'Me_AlplMM9I'],
+  ['Aperturas con mancuerna', ['Empuje de miembros superiores', 'Auxiliares de miembros superiores'], 'Empuje horizontal', ['Mancuernas', 'Banco plano'], 'u3cZYEJTsG0'],
+  ['Press militar', 'Empuje de miembros superiores', 'Empuje vertical', 'Barra y discos', 't9Vc2-cYMCs'],
+  ['Flexiones de brazos', 'Empuje de miembros superiores', 'Empuje horizontal', 'Peso corporal', 'GjKVg0QzOys'],
+  ['Flexiones de brazos, rodillas', 'Empuje de miembros superiores', 'Empuje horizontal', 'Peso corporal', 'a7LVhkZJGv0'],
+  ['Flexiones de brazos con aplauso', ['Balísticos', 'Empuje de miembros superiores'], 'Empuje horizontal', 'Peso corporal', 'wWZX8PAzLco'],
+  ['Flexiones de brazos con banda, resistido', 'Empuje de miembros superiores', 'Empuje horizontal', ['Peso corporal', 'Bandas'], 'zBVKMsE_z1k'],
+  ['Empuje de fuerza con barra', 'Potencia', 'Potencia y olímpicos', 'Barra y discos', 'GDODY7EcpOI'],
+  ['Empuje de fuerza con 2 mancuernas', 'Potencia', 'Potencia y olímpicos', 'Mancuernas', '0CtSc33Jmak'],
+  ['Empuje de fuerza un brazo con una mancuerna', 'Potencia', 'Potencia y olímpicos', 'Mancuernas', 'lPxfmf1sQHY'],
+  ['Vuelos laterales', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', 'AR03JCVaivY'],
+  ['Vuelo lateral a un brazo', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', 'G6ILfeuOfGM'],
+  ['Vuelo lateral inclinado', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', 'BSAPtHUO9wQ'],
+  ['Vuelo lateral isométrico', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', 'gKzTuYxFHEM'],
+  ['Vuelos frontales', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', 'PXJhMmFH-_8'],
+  ['Vuelo frontal alterno', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', 'j9O-IpJhP6g'],
+  ['Vuelo frontal isométrico', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', '5iQagZJn4g0'],
+  ['Vuelo frontal a lateral', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', 'BPHNOBSOdZo'],
+  ['Vuelo lateral a frontal', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', 'UomyPkm4HvU'],
+  ['Vuelo frontal a un brazo', 'Auxiliares de miembros superiores', 'Otros', 'Mancuernas', 'D9-PPJVjNuA'],
+  ['Dorsalera al pecho, toma prona', 'Tracción de miembros superiores', 'Tracción vertical', 'Máquina de poleas', 'iP-zFDIurJE'],
+  ['Dorsalera al pecho, toma cerrada', 'Tracción de miembros superiores', 'Tracción vertical', 'Máquina de poleas', 'CPIn3LRZj14'],
+  ['Dorsalera supina', 'Tracción de miembros superiores', 'Tracción vertical', 'Máquina de poleas', 'mtfxpqqpf30'],
+  ['Dorsalera, toma neutra', 'Tracción de miembros superiores', 'Tracción vertical', 'Máquina de poleas', 'NwVFzZDuxcc'],
+  ['Dorsalera a un brazo', 'Tracción de miembros superiores', 'Tracción vertical', 'Máquina de poleas', 'R6KKtAH_elA'],
+  ['Dominadas prona', 'Tracción de miembros superiores', 'Tracción vertical', 'Barra de dominadas', 'BARnF4sK2sQ'],
+  ['Dominada supina', 'Tracción de miembros superiores', 'Tracción vertical', 'Barra de dominadas', 'V-iw8gwJgxY'],
+  ['Dominada comando', 'Tracción de miembros superiores', 'Tracción vertical', 'Barra de dominadas', 'gQ0TEbRihCw'],
+  ['Dominada horizontal, toma prona', 'Tracción de miembros superiores', 'Tracción horizontal', ['Peso corporal', 'Barra y discos'], 'AxOH2qhmYC0'],
+  ['Dominada horizontal, toma supina', 'Tracción de miembros superiores', 'Tracción horizontal', ['Peso corporal', 'Barra y discos'], 'QJfwdBJb3bc'],
+  ['Remo en máquina, toma abierta', 'Tracción de miembros superiores', 'Tracción horizontal', 'Máquina de poleas', 'Wbq1coSLgqs'],
+  ['Remo máquina, toma supina', 'Tracción de miembros superiores', 'Tracción horizontal', 'Máquina de poleas', 'XNTGETyRhI4'],
+  ['Remo máquina, toma neutra', 'Tracción de miembros superiores', 'Tracción horizontal', 'Máquina de poleas', 'AW0RrhsW0II'],
+  ['Remo máquina a un brazo', 'Tracción de miembros superiores', 'Tracción horizontal', 'Máquina de poleas', 'IZifrfX4-fs'],
+  ['Remo TRX horizontal', 'Tracción de miembros superiores', 'Tracción horizontal', 'Banda de suspensión', 'Agcc3Iwo1VI'],
+  ['Remo TRX un brazo', 'Tracción de miembros superiores', 'Tracción horizontal', 'Banda de suspensión', 'pBnbKXoYiXU'],
+  ['Remo parado un brazo', 'Tracción de miembros superiores', 'Tracción horizontal', 'Mancuernas', 'OWav-SHOPdw'],
+  ['Remo serrucho', 'Tracción de miembros superiores', 'Tracción horizontal', ['Mancuernas', 'Banco plano'], 'agw90ziotgw'],
+  ['Remo parado con barra, toma prona', 'Tracción de miembros superiores', 'Tracción horizontal', 'Barra y discos', 'T3mvsMfbdU8'],
+  ['Remo parado supino', 'Tracción de miembros superiores', 'Tracción horizontal', 'Barra y discos', 'M3goU-EOvDc'],
+  ['Sentadilla con barra atrás', 'Rodilla dominante dos pies', 'Dominante de rodilla', ['Barra y discos', 'Rack de sentadillas'], '50HOqp5LBIY'],
+  ['Peso muerto rumano', 'Cadera dominante dos pies', 'Dominante de cadera', 'Barra y discos', 'SRcjLxAEWSs'],
+  ['Estocadas alternas', 'Rodilla dominante un pie', 'Unilateral', 'Mancuernas', 'bM2pMXMSmUU'],
+  ['Subida al banco, mancuernas', 'Rodilla dominante un pie', 'Unilateral', ['Mancuernas', 'Cajón de salto'], 'shhZn6UbByU'],
+  ['Subida al banco, una mancuerna', 'Rodilla dominante un pie', 'Unilateral', ['Mancuernas', 'Cajón de salto'], 'vR7nctLu-rM'],
+  ['Step down atrás', 'Rodilla dominante un pie', 'Unilateral', 'Cajón de salto', 'EvuKsrHuCtk'],
+  ['Step down lateral', 'Rodilla dominante un pie', 'Unilateral', 'Cajón de salto', 'yPPNbf4lMsw'],
+  ['Gemelos barra', 'Auxiliares de miembros inferiores', 'Otros', 'Barra y discos', 'lku1XRfPcVA'],
+  ['Cuadricera a 2 pies', 'Auxiliares de miembros inferiores', 'Dominante de rodilla', 'Máquina', 'KPbYPbEzPGA'],
+  ['Cuadricera a 1 pie', 'Auxiliares de miembros inferiores', 'Unilateral', 'Máquina', '4xnu3yOfVKs'],
+  ['Cuadricera a 2 pies, bajo a 1', 'Auxiliares de miembros inferiores', 'Dominante de rodilla', 'Máquina', 'W9ieQQ1LN7M'],
+  ['Cuadricera 2 pies isométrica', 'Auxiliares de miembros inferiores', 'Dominante de rodilla', 'Máquina', '7pPMjfLv2w8'],
+  ['Cuadricera 1 pie isométrico', 'Auxiliares de miembros inferiores', 'Unilateral', 'Máquina', 'sRo8eX5qgYY'],
+  ['Gato bueno, gato malo', 'Movilidad general', 'Movilidad articular', 'Peso corporal', 'vmc4lOdG4MA'],
+  ['Rotación tórax cuadrupedia', 'Movilidad de tórax', 'Movilidad articular', 'Peso corporal', 'EvB743BQcR0'],
+  ['Extensión de tórax con rolo', 'Movilidad de tórax', 'Movilidad articular', 'Rodillo', 'MClQoQudpYM'],
+  ['Extensión de tórax, rolo, un brazo', 'Movilidad de tórax', 'Movilidad articular', 'Rodillo', 'YZ3B_sZcvu4'],
+  ['Rotación de tórax, rolo', 'Movilidad de tórax', 'Movilidad articular', 'Rodillo', 'iq26U3WUX_Q'],
+  ['Cadera 90-90', 'Movilidad de cadera', 'Movilidad articular', 'Peso corporal', 'tJuYGDSwIlI'],
+  ['Cadera 90-90 más inclinación', 'Movilidad de cadera', 'Movilidad articular', 'Peso corporal', 'IWgzduVMzbM'],
+  ['Rotación interna a una pierna', 'Movilidad de cadera', 'Movilidad articular', 'Peso corporal', 'fdEoVOpY4ds'],
+  ['Extensión de isquios AKE', 'Flexibilidad', 'Elongación', 'Peso corporal', 'TM4RWouCEAw'],
+  ['Bretzel solo pies', 'Movilidad general', 'Movilidad articular', 'Peso corporal', 'WRuvTnavj24'],
+  ['Bretzel tórax', 'Movilidad de tórax', 'Movilidad articular', 'Peso corporal', 'a79eCHbwb7U'],
+  ['Escorpión', 'Movilidad general', 'Movilidad articular', 'Peso corporal', 'R49xG2sEen8']
+];
 // Ejercicios que ya estaban en la base y tienen su Short en el canal: se les suma el video.
 const VIDEO_BASE = { 'Press Pallof': 'cTOvN-oV9zQ', 'Movilidad torácica en cuadrupedia': 'aFzGUvASSyg', 'Rueda abdominal': 'Uyg2xzq6RuA', 'Drop jump': 'TrtGSrIL7AQ', 'Salto horizontal a un pie': 'sb6dmTe8W0s', 'Dominadas': 'OXycGe8FoHM', 'Sentadilla con barra': 'BY1QHFX3AVY', 'Caminata del granjero': 'o_iAW-J0Rv8' };
 // Auxiliares: se suman como segunda agrupación, sin sacarles la que ya tenían.
@@ -189,11 +262,12 @@ const BASE = [
   ['Drop jump', 'Potencia', 'Pliometría y saltos', 'Cajón de salto'],
   ['Salto horizontal a un pie', 'Potencia', 'Pliometría y saltos', 'Peso corporal'],
   ['Movilidad torácica en cuadrupedia', 'Movilidad de tórax', 'Movilidad articular', 'Peso corporal'],
-  ...CANAL
+  ...CANAL,
+  ...CANAL_VIDEOS.map(([n, c, t, eq, v]) => [n, c, t, eq, 'https://www.youtube.com/watch?v=' + v, ['Canal de YouTube']])
 ].map(([nombre, cat, tipo, eq, video, tags]) => {
   const v = video || VIDEO_BASE[nombre];
-  return { id: 'base-' + slug(nombre), base: true, nombre, categorias: [cat, AUXILIARES[nombre]].filter(Boolean), tipo, equipos: [eq],
-    tags: tags || (v ? ['Canal de YouTube'] : []), video: v ? SHORT(v) : '', visible: true };
+  return { id: 'base-' + slug(nombre), base: true, nombre, categorias: [cat, AUXILIARES[nombre]].flat().filter(Boolean), tipo, equipos: [eq].flat(),
+    tags: tags || (v ? ['Canal de YouTube'] : []), video: !v ? '' : v.startsWith('http') ? v : SHORT(v), visible: true };
 });
 
 // Catálogo de hábitos para armar combos.
