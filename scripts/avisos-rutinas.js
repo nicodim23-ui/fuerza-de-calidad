@@ -1,7 +1,7 @@
 // Jueves y viernes: avisa al celular de cada entrenador qué alumnos no tienen rutina cargada para la semana que viene.
 // Lo llama avisos-mensajes.js en cada corrida; manda una sola vez por día, desde las 8 de la mañana de Argentina.
 // Mismo criterio que el aviso del Inicio (seQuedaSinRutina en js/panel.js).
-const URL_APP = 'https://nicodim23-ui.github.io/fuerza-de-calidad/';
+const URL_APP = 'https://fuerza-de-calidad.web.app/';
 const sumar = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 // Argentina está siempre en UTC-3. Devuelve null si no es momento de avisar.

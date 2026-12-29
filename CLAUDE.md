@@ -24,5 +24,7 @@ repositorio. Seguí estas reglas para no pisarse.
   navegadores bajen la última y no muestren una vieja guardada. Si agregás un archivo `.js` nuevo,
   importalo con `?v=` igual que los demás.
 - Subí los cambios a `main` con un mensaje claro en español (`git pull` antes del `git push`).
-- La app se publica sola con GitHub Pages: https://nicodim23-ui.github.io/fuerza-de-calidad/
-  Puede tardar uno o dos minutos en verse el cambio.
+- La app se publica sola en Firebase Hosting: https://fuerza-de-calidad.web.app
+  (workflow `.github/workflows/publicar-firebase.yml`). Puede tardar uno o dos minutos en verse el cambio.
+- La dirección vieja de GitHub Pages sigue activa solo para mandar a la nueva: no la desactives
+  y no saques la redirección del comienzo de `index.html`.

@@ -151,6 +151,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 11-11-2026 | Los entrenadores que comparten un alumno ven todo de ese alumno. |
 | 11-11-2026 | Las partes del trabajo se reparten sobre la marcha, de común acuerdo. |
 | 02-12-2026 | El repositorio es público y la app se publica con GitHub Pages. |
+| 29-12-2026 | La app se muda a https://fuerza-de-calidad.web.app (gratis, Firebase Hosting). La dirección de GitHub redirige sola a la nueva, conservando el destino del link. Al mudarse, cada uno vuelve a entrar con su cuenta y a activar los avisos. |
 | 02-12-2026 | Un alumno se comparte sumando al otro entrenador por su mail, desde la ficha. Para encontrarlo, tiene que haber creado su cuenta en la app. |
 | 02-12-2026 | Por ahora los bloques y ejercicios se cargan dentro de cada rutina. Los nombres de ejercicios ya usados aparecen como sugerencia. |
 | 02-12-2026 | Cada entrenador tiene su propia biblioteca de rutinas (`rutinas`, con el campo `entrenador`). |
@@ -242,8 +243,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Base: ingreso, menú y colores | Hecha |
 | Ficha de alumno (datos, objetivo, lesiones, implementos, notas) | Hecha |
 | Conexión con Firebase (cuentas y datos en la nube) | Hecha |
-| Publicación en GitHub Pages | Hecha: https://nicodim23-ui.github.io/fuerza-de-calidad/ |
-| Publicación en Firebase Hosting (https://fuerza-de-calidad.web.app) | En curso (29-12-2026): configurado `firebase.json` y `.github/workflows/publicar-firebase.yml`; falta dar permisos de Hosting a la cuenta de servicio de `FIREBASE_SA`. Después se redirige la dirección de GitHub a la nueva |
+| Publicación de la app | Hecha (29-12-2026): **https://fuerza-de-calidad.web.app** (Firebase Hosting, se publica sola con cada subida a main). La dirección vieja de GitHub Pages queda activa solo para redirigir a la nueva |
 | Compartir alumno con otro entrenador (pestaña Entrenadores de la ficha) | Hecha |
 | Elegir con quién compartir al crear un alumno | Hecha |
 | Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |

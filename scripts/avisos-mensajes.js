@@ -5,7 +5,7 @@
 const admin = require('firebase-admin');
 const { avisarSinRutina } = require('./avisos-rutinas.js');
 
-const URL_APP = 'https://nicodim23-ui.github.io/fuerza-de-calidad/';
+const URL_APP = 'https://fuerza-de-calidad.web.app/';
 const corto = t => { t = String(t || ''); return t.length > 120 ? t.slice(0, 117) + '…' : t; };
 
 async function mandar(db, uid, data) {
