@@ -1,0 +1,24 @@
+name: Publicar en Firebase
+
+# Cada vez que se sube un cambio a main, la app se publica en
+# https://fuerza-de-calidad.web.app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: publicar-firebase
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SA }}
+          projectId: fuerza-de-calidad
+          channelId: live

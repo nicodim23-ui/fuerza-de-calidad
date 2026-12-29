@@ -243,6 +243,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | Ficha de alumno (datos, objetivo, lesiones, implementos, notas) | Hecha |
 | Conexión con Firebase (cuentas y datos en la nube) | Hecha |
 | Publicación en GitHub Pages | Hecha: https://nicodim23-ui.github.io/fuerza-de-calidad/ |
+| Publicación en Firebase Hosting (https://fuerza-de-calidad.web.app) | En curso (29-12-2026): configurado `firebase.json` y `.github/workflows/publicar-firebase.yml`; falta dar permisos de Hosting a la cuenta de servicio de `FIREBASE_SA`. Después se redirige la dirección de GitHub a la nueva |
 | Compartir alumno con otro entrenador (pestaña Entrenadores de la ficha) | Hecha |
 | Elegir con quién compartir al crear un alumno | Hecha |
 | Rutinas y asignaciones en Firebase | Hay que pegar las reglas nuevas de `firestore.rules` en la consola (02-12-2026) |
