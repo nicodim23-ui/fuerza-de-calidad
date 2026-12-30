@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-0000';
-import * as Carp from './carpetas.js?v=20261230-0000';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja } from './elegir.js?v=20261230-0000';
+import { ico } from './iconos.js?v=20261230-1920';
+import * as Carp from './carpetas.js?v=20261230-1920';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja } from './elegir.js?v=20261230-1920';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -1100,7 +1100,7 @@ export async function viewRutina(id, modo) {
   const prom = (a, b) => b ? Math.round(a / b * 10) / 10 : 0;
   C.view.innerHTML = volver + C.head(r.nombre, r.carpeta || 'Rutina') + `
     ${r.descripcion ? `<p class="hint">${C.esc(r.descripcion)}</p>` : ''}
-    <div class="rowbtns"><a class="btn primary" href="#/rutina/${C.esc(r.id)}/editar">Editar</a><button class="btn" type="button" id="r-asig">Asignar</button><button class="btn ghost" type="button" id="r-dup">Duplicar</button></div>
+    <div class="rowbtns"><a class="btn primary" href="#/rutina/${C.esc(r.id)}/editar">Editar</a><button class="btn" type="button" id="r-asig">Asignar</button><button class="btn" type="button" id="r-carp">${ico('carpeta')} ${r.carpeta ? 'Cambiar de carpeta' : 'Guardar en carpeta'}</button><button class="btn ghost" type="button" id="r-dup">Duplicar</button></div>
     ${r.semanas > 1 ? `<p class="hint">${r.semanas} semanas. Deslizá la tabla al costado para ver cada semana.</p>` : ''}
     ${(r.bloques || []).map((b, i) => { prepararBloques([b], r.semanas || 1); const notas = (b.ejercicios || []).filter(e => e.comentario || e.video);
       return `<section class="panel bloque">${tablaBloque(b, i, r.semanas || 1, { ro: true })}
@@ -1118,6 +1118,7 @@ export async function viewRutina(id, modo) {
       ${conteo[SIN_GRUPO] ? `<p class="hint">"Sin agrupación": ejercicios que no están en tu biblioteca ni en la base, o que no tienen agrupación (movilidad, carrera, cardio).</p>` : ''}</section>` : ''}
 `;
   C.$('#r-asig').onclick = () => C.goCalendario(r.id);
+  C.$('#r-carp').onclick = ev => C.busy(ev.currentTarget, () => Carp.moverRutina(r));
   C.$('#r-dup').onclick = ev => C.busy(ev.target, async () => {
     const { id: _, creado, usos, ejemplo, ...datos } = r;
     const n = await C.store.saveRutina(limpio({ ...datos, nombre: `${r.nombre} (copia)` }));

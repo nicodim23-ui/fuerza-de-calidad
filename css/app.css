@@ -1377,6 +1377,7 @@ input[data-elegir-ej] { cursor: pointer; }
 .camino { color: var(--dim); overflow-wrap: anywhere; } .camino a { color: var(--accent-text); display: inline-block; padding: 8px 0; }
 .cr-todo { display: flex; flex-direction: column; gap: 14px; } .cr-todo[hidden], #cr-res[hidden], #u-csub[hidden], #cn-cnom[hidden], #s-ubic[hidden] { display: none; }
 .cr-todo .ico { font-size: 1.3rem; }
+.traer { display: flex; flex-direction: column; } .traer .check { padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .traer .check[hidden] { display: none; }
 
 /* Cambiar el tipo de un ejercicio */
 .ctipo { position: relative; z-index: 2; display: block; min-height: 36px; padding: 4px 0; font-size: .84rem; text-align: left; }

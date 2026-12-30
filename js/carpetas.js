@@ -1,9 +1,9 @@
 // Carpetas de la biblioteca de rutinas: una por alumno (o con el nombre que se quiera) y, adentro, otras (Meso 1, Meso 2…).
 // Cada rutina guarda dónde está en su campo "carpeta" ("Facu / Meso 1"). Las carpetas creadas, aunque estén vacías,
 // quedan en el perfil del entrenador (usuarios/{uid}.carpetasRutinas: ruta y, si es de un alumno, alumnoId).
-import { ico } from './iconos.js?v=20261230-0000';
-import { abrirHoja } from './elegir.js?v=20261230-0000';
-import { resumenRutina } from './biblioteca.js?v=20261230-0000';
+import { ico } from './iconos.js?v=20261230-1920';
+import { abrirHoja } from './elegir.js?v=20261230-1920';
+import { resumenRutina } from './biblioteca.js?v=20261230-1920';
 
 let C;
 export function initCarpetas(ctx) { C = ctx; }
@@ -49,9 +49,10 @@ export function carpetasHtml(items, { alumnos, regs }, ruta) {
     return `<li><a class="row" href="${hrefCarpeta(r)}"><span class="ico" aria-hidden="true">${ico('carpeta')}</span><span class="grow"><span class="name">${C.esc(nombreDe(r))}</span><br>
       <span class="sub">${[!ruta && deAlumno.has(r) && 'Alumno', sub && `${sub} ${sub === 1 ? 'carpeta' : 'carpetas'}`, cuantas(n)].filter(Boolean).join(' · ')}</span></span><span class="chev" aria-hidden="true">›</span></a></li>`; };
   const camino = ruta ? `<nav class="camino" aria-label="Dónde estás"><a href="#/biblioteca/rutinas">Rutinas</a>${partes(ruta).map((p, i, l) => ` <span aria-hidden="true">›</span> ${i < l.length - 1 ? `<a href="${hrefCarpeta(l.slice(0, i + 1).join(SEP))}">${C.esc(p)}</a>` : `<b aria-current="page">${C.esc(p)}</b>`}`).join('')}</nav>` : '';
-  const vaciaTxt = ruta ? 'Esta carpeta está vacía. Creá una rutina acá, o al guardar una sesión del calendario elegí esta carpeta.' : 'Todavía no armaste ninguna rutina.';
+  const otras = ruta && items.some(x => (x.carpeta || '') !== ruta);
+  const vaciaTxt = ruta ? `Esta carpeta está vacía. ${otras ? 'Tocá “Agregar rutinas” para traer las que ya armaste, o creá una nueva.' : 'Creá una rutina acá, o al guardar una sesión del calendario elegí esta carpeta.'}` : 'Todavía no armaste ninguna rutina.';
   return `${camino}
-    <div class="rowbtns"><a class="btn primary" href="#/rutina/nueva">+ Crear rutina</a><button class="btn" type="button" id="cr-nueva">${ico('carpeta')} Nueva carpeta</button>
+    <div class="rowbtns"><a class="btn primary" href="#/rutina/nueva">+ Crear rutina</a>${otras ? '<button class="btn" type="button" id="cr-traer">Agregar rutinas</button>' : ''}<button class="btn" type="button" id="cr-nueva">${ico('carpeta')} Nueva carpeta</button>
       ${ruta ? '<button class="btn ghost" type="button" id="cr-editar">Cambiar nombre o borrar</button>' : ''}</div>
     ${items.length ? `<div class="field"><label for="cr-q">Buscar en todas las carpetas</label><input id="cr-q" type="search" value="${C.esc(busqueda)}" placeholder="Nombre de la rutina, alumno o etiqueta"></div>` : ''}
     <ul class="list" id="cr-res" hidden>${items.map(x => fila(x, true)).join('')}</ul><p class="hint" id="cr-nada" hidden>No hay rutinas con ese nombre.</p>
@@ -70,6 +71,7 @@ export function conectarCarpetas(items, datos, ruta, redibujar) {
   };
   if (q) { q.oninput = () => { busqueda = q.value; filtrar(); }; filtrar(); }
   C.$('#cr-nueva').onclick = () => hojaNueva(items, datos, ruta);
+  const tr = C.$('#cr-traer'); if (tr) tr.onclick = () => hojaTraer(items, datos, ruta);
   const ed = C.$('#cr-editar'); if (ed) ed.onclick = () => hojaEditar(items, ruta);
 }
 const ir = (ruta) => { const h = hrefCarpeta(ruta); if (location.hash === h) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = h; };
@@ -91,6 +93,47 @@ function hojaNueva(items, { alumnos, regs }, ruta) {
     if (!n) return fail('Poné un nombre a la carpeta.');
     if (hay.some(r => r.toLowerCase() === nueva.toLowerCase())) return fail('Ya hay una carpeta con ese nombre.');
     C.busy(h.querySelector('[type=submit]'), async () => { await asegurarCarpeta(nueva, a?.id); cerrar(); C.toast('Carpeta creada'); ir(nueva); });
+  };
+}
+
+// Guarda rutinas en una carpeta ('' = sin carpeta). La carpeta se anota primero, con su alumno si es de uno.
+async function guardarEn(rutinas, ruta, { alumnos, regs }) {
+  if (ruta) {
+    const top = partes(ruta)[0], a = alumnos.find(x => carpetaDeAlumno(x, regs) === top);
+    await asegurarCarpeta(top, a?.id); await asegurarCarpeta(ruta);
+  }
+  await Promise.all(rutinas.map(x => C.store.saveRutina({ ...x, carpeta: ruta })));
+}
+// Desde una carpeta: marcar rutinas ya armadas para guardarlas acá.
+function hojaTraer(items, datos, ruta) {
+  const l = items.filter(x => (x.carpeta || '') !== ruta).sort((a, b) => orden(a.carpeta || '', b.carpeta || '') || orden(a.nombre || '', b.nombre || ''));
+  const { h, cerrar } = abrirHoja(`<div class="hojatop"><h2 id="hs-t">Agregar a ${C.esc(nombreDe(ruta))}</h2><button type="button" class="btn small" data-csuelta>Cerrar</button></div>
+    <form class="form" novalidate><p class="hint">Marcá las rutinas que querés guardar en esta carpeta. Las que están en otra carpeta se mudan a esta.</p>
+      ${l.length > 6 ? '<input id="ct-q" type="search" autocomplete="off" aria-label="Buscar rutina" placeholder="Buscar por nombre o carpeta">' : ''}
+      <div class="traer">${l.map(x => `<label class="check" data-q="${C.esc(`${x.nombre} ${x.carpeta || ''}`.toLowerCase())}"><input type="checkbox" value="${C.esc(x.id)}"><span>${C.esc(x.nombre)}<br><span class="sub">${C.esc(x.carpeta || 'Sin carpeta')}</span></span></label>`).join('')}</div>
+      <button class="btn primary block" type="submit" disabled>Agregar</button></form>`);
+  const ok = h.querySelector('[type=submit]'), q = h.querySelector('#ct-q'), marcadas = () => [...h.querySelectorAll('.traer input:checked')].map(i => i.value);
+  h.querySelector('.traer').onchange = () => { const n = marcadas().length; ok.disabled = !n; ok.textContent = n ? `Agregar ${cuantas(n)}` : 'Agregar'; };
+  if (q) q.oninput = () => { const t = q.value.trim().toLowerCase(); h.querySelectorAll('.traer label').forEach(x => { x.hidden = !x.dataset.q.includes(t); }); };
+  h.querySelector('form').onsubmit = ev => {
+    ev.preventDefault(); const ids = marcadas(); if (!ids.length) return;
+    C.busy(ok, async () => { await guardarEn(l.filter(x => ids.includes(x.id)), ruta, datos); cerrar(); C.toast(ids.length === 1 ? 'Rutina guardada en la carpeta' : 'Rutinas guardadas en la carpeta'); ir(ruta); });
+  };
+}
+// Desde una rutina: elegir en qué carpeta va, sin entrar a editarla.
+export async function moverRutina(r) {
+  const [items, datos] = await Promise.all([C.store.listRutinas(), cargarCarpetas()]);
+  let ruta = r.carpeta || '';
+  const { h, cerrar } = abrirHoja(`<div class="hojatop"><h2 id="hs-t">Guardar en una carpeta</h2><button type="button" class="btn small" data-csuelta>Cerrar</button></div>
+    <form class="form" novalidate><p class="hint">${C.esc(r.nombre)}</p>${ubicacionHtml(ruta, items, datos)}
+      <button class="btn primary block" type="submit">Guardar</button></form>`);
+  conectarUbicacion(items, datos, v => { ruta = v; });
+  h.querySelector('form').onsubmit = ev => {
+    ev.preventDefault(); if (ruta === (r.carpeta || '')) return cerrar();
+    C.busy(h.querySelector('[type=submit]'), async () => {
+      await guardarEn([r], ruta, datos); cerrar(); C.toast(ruta ? `Guardada en ${ruta}` : 'Quedó sin carpeta');
+      dispatchEvent(new HashChangeEvent('hashchange'));
+    });
   };
 }
 
