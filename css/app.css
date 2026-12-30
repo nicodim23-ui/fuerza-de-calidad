@@ -1299,8 +1299,11 @@ button, a, label, summary { touch-action: manipulation; }
 @media (min-width: 900px) {
   .view.armar { padding-top: 16px; }
   .armar .panel .plan input { min-height: 30px; font-size: .92rem; }
-  .armar .plan td:not(.fijo) input { width: 100%; min-width: 60px; }
-  .armar .plan td:not(.fijo) { width: 84px; } .armar .plan td.ser { width: 88px; }
+  /* Los números ocupan lo justo y el lugar que sobra va al nombre del ejercicio. */
+  .armar .plan td:not(.fijo) input { width: 100%; min-width: 52px; }
+  .armar .plan td:not(.fijo) input[data-k=reps] { min-width: 62px; }
+  .armar .plan .fijo { width: 100%; min-width: 350px; }
+  .armar .plan thead th { letter-spacing: 0; }
   .armar .panel input:not([type=checkbox]), .armar .panel select, .armar .form > .field select { min-height: 36px; font-size: .94rem; }
   .fila1 { grid-template-columns: minmax(0, 1fr) 110px; }
   .armar .form > .btn.block { width: auto; align-self: flex-start; min-width: 220px; }
