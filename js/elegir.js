@@ -1,6 +1,7 @@
 // Ventana para elegir un ejercicio en dos pasos: primero el tipo y después los ejercicios de ese tipo.
 // La usan las planillas (rutinas, bloques y sesiones) y la hoja de ejercicio del calendario.
-import { AGRUPACIONES, gruposDe, colorGrupo, thumb } from './biblioteca.js?v=20261229-2159';
+import { ico } from './iconos.js?v=20261230-0000';
+import { AGRUPACIONES, cambiarTipo, gruposDe, colorGrupo, thumb } from './biblioteca.js?v=20261230-0000';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -14,7 +15,7 @@ export function abrirHoja(html, { ancha = false, alCerrar = null } = {}) {
   caja.innerHTML = `<div class="velo" data-csuelta></div><div class="hoja${ancha ? ' ancha' : ''}" role="dialog" aria-modal="true" aria-labelledby="hs-t" tabindex="-1">${html}</div>`;
   document.body.append(caja);
   const h = caja.querySelector('.hoja');
-  const cerrar = () => { if (cerrarActual !== cerrar) return; cerrarActual = null; caja.remove(); alCerrar?.(); };
+  const cerrar = (callado = false) => { if (cerrarActual !== cerrar) return; cerrarActual = null; caja.remove(); if (callado !== true) alCerrar?.(); };
   cerrarActual = cerrar;
   caja.addEventListener('click', ev => { if (ev.target.closest('[data-csuelta]')) cerrar(); });
   caja.addEventListener('keydown', ev => {
@@ -27,7 +28,7 @@ export function abrirHoja(html, { ancha = false, alCerrar = null } = {}) {
   h.focus({ preventScroll: true });
   return { h, cerrar };
 }
-addEventListener('hashchange', () => cerrarActual?.());
+addEventListener('hashchange', () => cerrarActual?.(true));
 
 /* ---------- Elegir ejercicio ---------- */
 const OTROS = 'Otros';
@@ -43,8 +44,8 @@ export function usarEjercicios(l) {
 export const attrsElegir = 'data-elegir-ej readonly aria-haspopup="dialog"';
 const tactil = () => !matchMedia('(pointer: fine)').matches;
 
-export function elegirEjercicio(input, inicial = '') {
-  let tipo = '', q = inicial;
+export function elegirEjercicio(input, inicial = '', tipoInicial = '') {
+  let tipo = tipoInicial, q = inicial;
   const actual = lib.find(e => norm(e.nombre) === norm(input.value)), suyos = actual ? gruposDe(actual) : [];
   const { h, cerrar } = abrirHoja(`
     <div class="hojatop"><button type="button" class="btn small" id="el-volver" hidden>‹ Tipos</button><h2 id="hs-t"></h2><button type="button" class="btn small" data-csuelta>Cerrar</button></div>
@@ -63,7 +64,7 @@ export function elegirEjercicio(input, inicial = '') {
       return;
     }
     const l = de.filter(e => t.split(/\s+/).every(p => norm(e.nombre).includes(p)));
-    res.innerHTML = `${l.length ? `<ul class="el-ejs">${l.map(e => `<li><button type="button" data-nom="${esc(e.nombre)}" ${e === actual ? 'aria-current="true"' : ''}>${thumb(e)}<span>${esc(e.nombre)}</span></button></li>`).join('')}</ul>` : '<p class="hint">No hay ejercicios con ese nombre.</p>'}
+    res.innerHTML = `${l.length ? `<ul class="el-ejs">${l.map(e => `<li><button type="button" data-nom="${esc(e.nombre)}" ${e === actual ? 'aria-current="true"' : ''}>${thumb(e)}<span>${esc(e.nombre)}</span></button>${e.id ? `<button type="button" class="el-ct" data-ct="${esc(e.id)}" aria-label="Cambiar el tipo de ${esc(e.nombre)}" title="Cambiar tipo">${ico('lapiz')}</button>` : ''}</li>`).join('')}</ul>` : '<p class="hint">No hay ejercicios con ese nombre.</p>'}
       ${t && !lib.some(e => norm(e.nombre) === t) ? `<button type="button" class="btn block" data-nom="${esc(q.trim())}">Usar “${esc(q.trim())}” (no está en la biblioteca)</button>` : ''}`;
   };
   const elegir = nombre => {
@@ -80,6 +81,7 @@ export function elegirEjercicio(input, inicial = '') {
   };
   h.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.ct) { const e = lib.find(x => x.id === b.dataset.ct), t = tipo, q0 = q; cerrar(true); return cambiarTipo(e, () => { if (input.isConnected) elegirEjercicio(input, q0, t); }); }
     if (b.dataset.tipo) irA(b.dataset.tipo); else if (b.id === 'el-volver') irA(''); else if (b.dataset.nom !== undefined) elegir(b.dataset.nom);
   });
   buscar.value = q; pintar();

@@ -1377,3 +1377,7 @@ input[data-elegir-ej] { cursor: pointer; }
 .camino { color: var(--dim); overflow-wrap: anywhere; } .camino a { color: var(--accent-text); display: inline-block; padding: 8px 0; }
 .cr-todo { display: flex; flex-direction: column; gap: 14px; } .cr-todo[hidden], #cr-res[hidden], #u-csub[hidden], #cn-cnom[hidden], #s-ubic[hidden] { display: none; }
 .cr-todo .ico { font-size: 1.3rem; }
+
+/* Cambiar el tipo de un ejercicio */
+.ctipo { position: relative; z-index: 2; display: block; min-height: 36px; padding: 4px 0; font-size: .84rem; text-align: left; }
+.el-ejs li { display: flex; gap: 6px; min-width: 0; } .el-ejs li > button:first-child { flex: 1; min-width: 0; } .el-ejs .el-ct { flex: none; width: 48px; justify-content: center; padding: 0; color: var(--muted); font-size: 1.1rem; }

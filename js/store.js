@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261229-2159';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261230-0000';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -154,8 +154,12 @@ function localStore() {
     async getBaseOculta() { return { ids: [...(load().baseOculta || [])], viejos: [] }; },
     async ocultarBase(ids) { const m = load(); m.baseOculta = [...new Set([...(m.baseOculta || []), ...ids])]; save(); },
     async mostrarBase(ids) { const m = load(); m.baseOculta = (m.baseOculta || []).filter(x => !ids.includes(x)); save(); },
-    async getBaseNombres() { return { ...(load().baseNombres || {}) }; },
-    async setBaseNombres(cambios) { const m = load(); m.baseNombres = m.baseNombres || {}; cambios.forEach(([b, n]) => { if (n) m.baseNombres[b] = n; else delete m.baseNombres[b]; }); save(); }
+    // Cambios a ejercicios de la base: { idBase: { nombre, categorias } } (vacío = como vino).
+    async getBaseCambios() { return JSON.parse(JSON.stringify(load().baseCambios || {})); },
+    async setBaseCambios(cambios) {
+      const m = load(); m.baseCambios = m.baseCambios || {};
+      cambios.forEach(([b, c]) => { const n = { ...(m.baseCambios[b] || {}), ...c }; if (n.nombre || n.categorias?.length) m.baseCambios[b] = n; else delete m.baseCambios[b]; }); save();
+    }
   };
 }
 
@@ -204,6 +208,12 @@ const CAMPOS_ALUMNO = ['edad', 'estatura', 'peso', 'telefono', 'email', 'objetiv
 const datosAlumno = d => Object.fromEntries(CAMPOS_ALUMNO.filter(k => d && d[k] !== undefined).map(k => [k, d[k]]));
 
 const byName = (a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es');
+// El último cambio de cada ejercicio de la base.
+function ultimosCambios(docs) {
+  const ult = {};
+  docs.map(d => d.data()).forEach(x => { const t = x.editado?.toMillis?.() || Date.now(); if (!ult[x.base] || t >= ult[x.base].t) ult[x.base] = { t, nombre: x.nombre || '', categorias: x.categorias || [] }; });
+  return Object.fromEntries(Object.entries(ult).map(([b, { nombre, categorias }]) => [b, { nombre, categorias }]));
+}
 const byFecha = (a, b) => (a.fecha || '').localeCompare(b.fecha || '');
 
 /* ---------- Modo Firebase ---------- */
@@ -395,24 +405,23 @@ async function firebaseStore() {
       await Promise.all(ids.map(base => F.setDoc(F.doc(db, 'baseOculta', `${yo}_${base}`), { base, entrenador: yo, entrenadores: todos, creado: F.serverTimestamp() })));
       await F.setDoc(F.doc(db, 'usuarios', yo), { baseOculta: [] }, { merge: true });
     }),
-    // Nombres cambiados de ejercicios de la base: colección "baseNombres", un documento por entrenador y
-    // ejercicio, compartido como "baseOculta". Si hay varios para un ejercicio, vale el último.
-    getBaseNombres: wrap(async () => {
+    // Nombre y tipo (agrupaciones, campo "categorias") cambiados de ejercicios de la base: colección "baseNombres", un documento
+    // por entrenador y ejercicio, compartido como "baseOculta". Si hay varios para un ejercicio, vale el último. Vacío = como vino.
+    getBaseCambios: wrap(async () => {
       const s = await F.getDocs(F.query(F.collection(db, 'baseNombres'), F.where('entrenadores', 'array-contains', me().uid)));
-      const ult = {};
-      s.docs.map(d => d.data()).forEach(x => { const t = x.editado?.toMillis?.() || Date.now(); if (!ult[x.base] || t >= ult[x.base].t) ult[x.base] = { n: x.nombre, t }; });
-      return Object.fromEntries(Object.entries(ult).map(([b, v]) => [b, v.n]));
+      return ultimosCambios(s.docs);
     }),
-    // cambios: [[idBase, nombre nuevo o '' para volver al original], ...]
-    setBaseNombres: wrap(async (cambios, entrenadores = []) => {
+    // cambios: [[idBase, { nombre } o { categorias }], ...]: lo que no viene queda como estaba.
+    setBaseCambios: wrap(async (cambios, entrenadores = []) => {
       const yo = me().uid, todos = [...new Set([yo, ...entrenadores])];
       const s = await F.getDocs(F.query(F.collection(db, 'baseNombres'), F.where('entrenadores', 'array-contains', yo)));
-      await Promise.all(cambios.map(async ([base, nombre]) => {
-        // Se borran los nombres anteriores de ese ejercicio (de cualquiera de los dos) y se guarda el nuevo.
-        await Promise.all(s.docs.filter(d => d.data().base === base && d.id !== `${yo}_${base}`).map(d => F.deleteDoc(d.ref)));
-        const ref = F.doc(db, 'baseNombres', `${yo}_${base}`);
-        if (nombre) await F.setDoc(ref, { base, nombre, entrenador: yo, entrenadores: todos, editado: F.serverTimestamp() });
-        else if (s.docs.some(d => d.id === ref.id)) await F.deleteDoc(ref);
+      const hay = ultimosCambios(s.docs);
+      await Promise.all(cambios.map(async ([base, c]) => {
+        const n = { nombre: '', categorias: [], ...(hay[base] || {}), ...c }, ref = F.doc(db, 'baseNombres', `${yo}_${base}`);
+        const suyos = s.docs.filter(d => d.data().base === base);
+        // Primero se guarda lo nuevo y después se borra lo anterior (de cualquiera de los dos).
+        if (n.nombre || n.categorias.length) await F.setDoc(ref, { base, nombre: n.nombre, categorias: n.categorias, entrenador: yo, entrenadores: todos, editado: F.serverTimestamp() });
+        await Promise.all(suyos.filter(d => d.id !== ref.id || !(n.nombre || n.categorias.length)).map(d => F.deleteDoc(d.ref)));
       }));
     }),
     mostrarBase: wrap(async ids => {

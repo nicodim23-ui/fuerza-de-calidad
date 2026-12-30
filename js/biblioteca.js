@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261229-2159';
-import * as Carp from './carpetas.js?v=20261229-2159';
-import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261229-2159';
+import { ico } from './iconos.js?v=20261230-0000';
+import * as Carp from './carpetas.js?v=20261230-0000';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja } from './elegir.js?v=20261230-0000';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -83,7 +83,7 @@ const CANAL = [
   ['Puente de glúteos con marcha', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal', 'wKEOAtu8wsw', ["Canal de YouTube"]],
   ['Drill de carrera en pared isométrico', '', 'Carrera y cambios de dirección', 'Peso corporal', '6lOyUiOfHgI', ["Canal de YouTube"]],
   ['Sentadilla isométrica en pared', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Peso corporal', '5WKy5asla7o', ["Canal de YouTube"]],
-  ['Finalizador de cuádriceps y glúteos', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Peso corporal', 'RZyERRZgPOo', ["Canal de YouTube", "Revisar nombre"]],
+  ['Finalizador de cuádriceps y glúteos', 'Rodilla dominante un pie', 'Unilateral', 'Peso corporal', 'RZyERRZgPOo', ["Canal de YouTube", "Revisar nombre"]],
   ['Sentadilla skater', 'Rodilla dominante un pie', 'Unilateral', 'Peso corporal', 'Pkbn4rmhO-c', ["Canal de YouTube"]],
   ['Sentadilla con trap bar', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Trap bar', 'kZIYbSekuMs', ["Canal de YouTube"]],
   ['Saltos para potenciar el sprint', 'Potencia', 'Pliometría y saltos', 'Peso corporal', 'DEFd6Fx7d_M', ["Canal de YouTube", "Revisar nombre"]],
@@ -376,12 +376,35 @@ async function cargarBaseOculta() {
   } catch (e) { baseOculta = new Set(); }
   await cargarBaseNombres();
 }
-// Nombres de la base cambiados por los entrenadores (compartidos como lo quitado).
-BASE.forEach(b => { b.nombreOriginal = b.nombre; });
+// Nombres y tipos de la base cambiados por los entrenadores (compartidos como lo quitado).
+BASE.forEach(b => { b.nombreOriginal = b.nombre; b.categoriasOriginal = b.categorias; });
 async function cargarBaseNombres() {
   let m = {};
-  try { m = await C.store.getBaseNombres(); } catch (e) { console.warn(e); }
-  BASE.forEach(b => { b.nombre = m[b.id] || b.nombreOriginal; });
+  try { m = await C.store.getBaseCambios(); } catch (e) { console.warn(e); }
+  BASE.forEach(b => { const c = m[b.id] || {}; b.nombre = c.nombre || b.nombreOriginal; b.categorias = c.categorias?.length ? c.categorias : b.categoriasOriginal; });
+}
+// Ventana para cambiar el tipo (agrupaciones) de un ejercicio. "listo" se llama al cerrarla; recibe true si se guardó.
+export function cambiarTipo(e, listo) {
+  let guardado = false; const orig = e.categoriasOriginal || [], cambiado = e.base && e.categorias !== e.categoriasOriginal;
+  const { h, cerrar } = abrirHoja(`<div class="hojatop"><h2 id="hs-t">${C.esc(e.nombre)}</h2><button type="button" class="btn small" data-csuelta>Cerrar</button></div>
+    <form class="form" novalidate><fieldset class="share"><legend>Tipo de ejercicio (podés marcar más de uno)</legend>${chips('ct', AGRUPACIONES, gruposDe(e))}</fieldset>
+      <p class="hint">Cambia también para los entrenadores con los que compartís alumnos.${orig.length && cambiado ? ` Venía como: ${C.esc(orig.join(', '))}.` : ''}</p>
+      <p class="error" hidden>Elegí al menos un tipo.</p>
+      <button class="btn primary block" type="submit">Guardar tipo</button></form>`, { ancha: true, alCerrar: () => listo?.(guardado) });
+  const f = h.querySelector('form');
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    const cats = leerChips(f, 'ct'), err = h.querySelector('.error'); err.hidden = !!cats.length; if (!cats.length) return;
+    C.busy(f.querySelector('[type=submit]'), async () => {
+      if (e.base) {
+        const igual = cats.length === orig.length && cats.every(c => orig.includes(c)), lista = await compas();
+        await C.store.setBaseCambios([[e.id, { categorias: igual ? [] : cats }]], lista.map(k => k.uid));
+        const b = BASE.find(x => x.id === e.id); b.categorias = igual ? b.categoriasOriginal : cats;
+      } else await C.store.saveLib('ejercicios', limpio({ ...e, categorias: cats }));
+      e.categorias = e.base ? BASE.find(x => x.id === e.id).categorias : cats;
+      guardado = true; C.toast('Tipo cambiado'); cerrar();
+    });
+  };
 }
 async function cambiarBase(ids, ocultar) {
   if (ocultar) { const lista = await compas(); await C.store.ocultarBase(ids, lista.map(k => k.uid)); ids.forEach(id => baseOculta.add(id)); }
@@ -427,6 +450,7 @@ function wireLista() {
     const b = ev.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.pag) { ejPag = Number(b.dataset.pag); res.innerHTML = resultadosEj(); C.$('#ej-res').scrollIntoView({ block: 'start' }); }
     if (b.dataset.vid) { const e = ejDatos.fuente.find(x => x.id === b.dataset.vid); if (e) verVideo(e); }
+    if (b.dataset.tip) { const e = ejDatos.fuente.find(x => x.id === b.dataset.tip); if (e) cambiarTipo(e, async ok => { if (!ok) return; const sy = scrollY; await viewBiblioteca(); scrollTo(0, sy); }); }
   };
   wireElegir();
   wireNombres();
@@ -490,7 +514,7 @@ function wireNombres() {
     const cambios = [...nombresNuevos].map(([id, n]) => [ejDatos.fuente.find(x => x.id === id), n.trim()]).filter(([e]) => e);
     if (ejFuente === 'base') {
       const lista = await compas();
-      await C.store.setBaseNombres(cambios.map(([e, n]) => [e.id, n === e.nombreOriginal ? '' : n]), lista.map(k => k.uid));
+      await C.store.setBaseCambios(cambios.map(([e, n]) => [e.id, { nombre: n === e.nombreOriginal ? '' : n }]), lista.map(k => k.uid));
     } else {
       for (const [e, n] of cambios) { const { id, ...x } = e; await C.store.saveLib('ejercicios', limpio({ id, ...x, nombre: n })); }
     }
@@ -558,7 +582,7 @@ function resultadosEj() {
       <td class="cmin">${ejElegir ? `<input type="checkbox" class="ejchk" data-elegir="${C.esc(e.id)}" ${ejElegidos.has(e.id) ? 'checked' : ''} ${puedeElegir(e) ? '' : 'disabled title="Solo lo puede borrar quien lo cargó"'} aria-label="Elegir ${C.esc(e.nombre)}">`
         : e.video ? `<button type="button" class="dthumb" data-vid="${C.esc(e.id)}" aria-label="Ver video de ${C.esc(e.nombre)}">${thumb(e)}<span class="play" aria-hidden="true">▶</span></button>` : thumb(e)}</td>
       <td class="cnom">${ejNombres ? `<input class="ejnom${nombresNuevos.has(e.id) ? ' cambiado' : ''}" data-nom="${C.esc(e.id)}" value="${C.esc(nombresNuevos.get(e.id) ?? e.nombre)}" placeholder="${C.esc(e.nombreOriginal || 'Nombre del ejercicio')}" aria-label="Nombre de ${C.esc(e.nombre)}" autocomplete="off">${e.base && e.nombre !== e.nombreOriginal ? `<span class="sub">Original: ${C.esc(e.nombreOriginal)}</span>` : ''}` : `<a href="${href}">${C.esc(e.nombre)}</a>`}${e.entrenador && e.entrenador !== yo.uid ? ` <span class="pill gold">De ${C.esc((e.autor || 'otro profe').split(' ')[0])}</span>` : ''}
-        <span class="sub">${C.esc([gs.join(', '), e.tipo].filter(Boolean).join(' · ') || SIN_GRUPO)}</span></td>
+        <span class="sub">${C.esc([gs.join(', '), e.tipo].filter(Boolean).join(' · ') || SIN_GRUPO)}</span>${ejNombres || ejElegir ? '' : `<button type="button" class="linkbtn ctipo" data-tip="${C.esc(e.id)}" aria-label="Cambiar el tipo de ${C.esc(e.nombre)}">Cambiar tipo</button>`}</td>
       <td class="cgr">${gs.map(g => `<span class="gpill" style="--gc:${colorGrupo(g)}">${C.esc(g)}</span>`).join('') || raya}</td>
       <td class="cx">${C.esc(e.tipo) || raya}</td>
       <td class="cx">${(e.tags || []).length ? C.esc(e.tags.join(', ')) : raya}</td>
@@ -644,13 +668,14 @@ export async function viewEjercicio(id) {
     C.view.innerHTML = volver + C.head(e.nombre, 'Ejercicio de la base') + `
       <section class="panel">
         ${base.nombreOriginal && base.nombre !== base.nombreOriginal ? `<p><b>Nombre original:</b> ${C.esc(base.nombreOriginal)}</p>` : ''}
-        <p><b>Agrupación:</b> ${C.esc(gruposDe(e).join(', ') || SIN_GRUPO)}</p><p><b>Tipo:</b> ${C.esc(e.tipo)}</p><p><b>Equipamiento:</b> ${C.esc(e.equipos.join(', '))}</p>
+        <p><b>Agrupación:</b> ${C.esc(gruposDe(e).join(', ') || SIN_GRUPO)} <button type="button" class="btn small" id="e-ctipo">Cambiar tipo</button></p><p><b>Tipo:</b> ${C.esc(e.tipo)}</p><p><b>Equipamiento:</b> ${C.esc(e.equipos.join(', '))}</p>
         ${e.tags?.length ? `<p><b>Etiquetas:</b> ${C.esc(e.tags.join(', '))}</p>` : ''}
         ${videoHtml(e.video, e.nombre)}
         <p class="hint">Los ejercicios de la base se pueden usar directo en bloques y rutinas.</p>
       </section>
       <button class="btn ghost block" id="e-ocultar" type="button">${baseOculta.has(base.id) ? 'Volver a mostrar en la base' : 'Quitar de la base'}</button>
       <p class="hint">${baseOculta.has(base.id) ? 'Está quitado de la base: no aparece en la lista ni en las sugerencias, para vos y los entrenadores con los que compartís alumnos.' : 'Al quitarlo deja de aparecer para vos y para los entrenadores con los que compartís alumnos. Se puede volver a mostrar desde "Ver quitados".'}</p>`;
+    C.$('#e-ctipo').onclick = () => cambiarTipo(base, ok => { if (ok) viewEjercicio(id); });
     C.$('#e-ocultar').onclick = ev => C.busy(ev.target, async () => {
       const estaba = baseOculta.has(base.id);
       await cambiarBase([base.id], !estaba);
