@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-1933';
-import * as Carp from './carpetas.js?v=20261230-1933';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja } from './elegir.js?v=20261230-1933';
+import { ico } from './iconos.js?v=20261230-1937';
+import * as Carp from './carpetas.js?v=20261230-1937';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja } from './elegir.js?v=20261230-1937';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -25,7 +25,7 @@ const DESDE_TIPO = { 'Dominante de rodilla': 'Rodilla dominante dos pies', 'Unil
   'Empuje horizontal': 'Empuje de miembros superiores', 'Empuje vertical': 'Empuje de miembros superiores', 'Tracción horizontal': 'Tracción de miembros superiores',
   'Tracción vertical': 'Tracción de miembros superiores', 'Zona media: anti-extensión': 'Zona media', 'Zona media: anti-rotación': 'Zona media',
   'Zona media: anti-flexión lateral': 'Zona media', 'Zona media: flexión': 'Zona media', 'Acarreos': 'Zona media',
-  'Pliometría y saltos': 'Potencia', 'Potencia y olímpicos': 'Potencia', 'Movilidad articular': 'Movilidad general', 'Elongación': 'Flexibilidad', 'Autoliberación': 'Automasajes' };
+  'Pliometría y saltos': 'Balísticos', 'Potencia y olímpicos': 'Potencia', 'Movilidad articular': 'Movilidad general', 'Elongación': 'Flexibilidad', 'Autoliberación': 'Automasajes' };
 export function gruposDe(e) {
   const g = (e?.categorias || []).filter(c => AGRUPACIONES.includes(c));
   if (g.length) return g;
@@ -86,7 +86,7 @@ const CANAL = [
   ['Finalizador de cuádriceps y glúteos', 'Rodilla dominante un pie', 'Unilateral', 'Peso corporal', 'RZyERRZgPOo', ["Canal de YouTube", "Revisar nombre"]],
   ['Sentadilla skater', 'Rodilla dominante un pie', 'Unilateral', 'Peso corporal', 'Pkbn4rmhO-c', ["Canal de YouTube"]],
   ['Sentadilla con trap bar', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Trap bar', 'kZIYbSekuMs', ["Canal de YouTube"]],
-  ['Saltos para potenciar el sprint', 'Potencia', 'Pliometría y saltos', 'Peso corporal', 'DEFd6Fx7d_M', ["Canal de YouTube", "Revisar nombre"]],
+  ['Saltos para potenciar el sprint', 'Balísticos', 'Pliometría y saltos', 'Peso corporal', 'DEFd6Fx7d_M', ["Canal de YouTube", "Revisar nombre"]],
   ['Potencia para la aceleración', 'Potencia', 'Pliometría y saltos', 'Peso corporal', 'BKLfFlQ0Mmw', ["Canal de YouTube", "Revisar nombre"]],
   ['Ejercicio para posteriores', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal', 'VnN50SV81m4', ["Canal de YouTube", "Revisar nombre"]],
   ['Finalizador de abdominales', 'Zona media', 'Zona media: flexión', 'Peso corporal', 'ZYdkhWRKyTc', ["Canal de YouTube", "Revisar nombre"]],
@@ -234,8 +234,8 @@ const BASE = [
   ['Rueda abdominal', 'Zona media', 'Zona media: anti-extensión', 'Rodillo'],
   ['Press Pallof', 'Zona media', 'Zona media: anti-rotación', 'Bandas'],
   ['Caminata del granjero', 'Zona media', 'Acarreos', 'Kettlebell'],
-  ['Drop jump', 'Potencia', 'Pliometría y saltos', 'Cajón de salto'],
-  ['Salto horizontal a un pie', 'Potencia', 'Pliometría y saltos', 'Peso corporal'],
+  ['Drop jump', 'Balísticos', 'Pliometría y saltos', 'Cajón de salto'],
+  ['Salto horizontal a un pie', 'Balísticos', 'Pliometría y saltos', 'Peso corporal'],
   ['Movilidad torácica en cuadrupedia', 'Movilidad de tórax', 'Movilidad articular', 'Peso corporal'],
   ...CANAL,
   ...CANAL_VIDEOS.map(([n, c, t, eq, v]) => [n, c, t, eq, 'https://www.youtube.com/watch?v=' + v, ['Canal de YouTube']])

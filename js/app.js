@@ -1,13 +1,13 @@
-import { ico } from './iconos.js?v=20261230-1933';
-import { createStore, uid } from './store.js?v=20261230-1933';
-import * as Bib from './biblioteca.js?v=20261230-1933';
-import * as Cal from './calendario.js?v=20261230-1933';
-import * as Al from './alumno.js?v=20261230-1933';
-import * as Panel from './panel.js?v=20261230-1933';
-import * as Chat from './chat.js?v=20261230-1933';
-import * as Ins from './instalar.js?v=20261230-1933';
-import * as Seg from './seguimiento.js?v=20261230-1933';
-import * as Zap from './zapping.js?v=20261230-1933';
+import { ico } from './iconos.js?v=20261230-1937';
+import { createStore, uid } from './store.js?v=20261230-1937';
+import * as Bib from './biblioteca.js?v=20261230-1937';
+import * as Cal from './calendario.js?v=20261230-1937';
+import * as Al from './alumno.js?v=20261230-1937';
+import * as Panel from './panel.js?v=20261230-1937';
+import * as Chat from './chat.js?v=20261230-1937';
+import * as Ins from './instalar.js?v=20261230-1937';
+import * as Seg from './seguimiento.js?v=20261230-1937';
+import * as Zap from './zapping.js?v=20261230-1937';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
