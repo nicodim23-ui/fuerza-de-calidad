@@ -1,17 +1,17 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import { ico, anillo } from './iconos.js?v=20261229-1824';
-import * as Bib from './biblioteca.js?v=20261229-1824';
-import * as Chat from './chat.js?v=20261229-1824';
-import * as Ins from './instalar.js?v=20261229-1824';
-import * as Resp from './respaldo.js?v=20261229-1824';
-import { clave, filasDe, numero, kilos, ultimaVez, seriesTxt, seriesTotal, seriesHechas } from './registro.js?v=20261229-1824';
+import { ico, anillo } from './iconos.js?v=20261229-2137';
+import * as Bib from './biblioteca.js?v=20261229-2137';
+import * as Chat from './chat.js?v=20261229-2137';
+import * as Ins from './instalar.js?v=20261229-2137';
+import * as Resp from './respaldo.js?v=20261229-2137';
+import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261229-2137';
 
 let C;
 export function initAlumno(ctx) {
   C = ctx;
   // Escape cierra la ventana abierta (video, "No pude entrenar" o el reporte final).
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') C.view.querySelector('[data-cvid], [data-cnp], [data-cfin]')?.click(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') C.view.querySelector('[data-cvid], [data-cnp], [data-cfin], [data-chis]')?.click(); });
   // Al volver la señal, se manda lo que quedó guardado en el celular.
   addEventListener('online', () => { const u = C.getUser(); if (u?.rol === 'alumno') Resp.enviar(C.store, u.alumnoId).then(n => { if (!n) C.view.querySelector('#al-pend')?.remove(); }); });
 }
@@ -260,7 +260,7 @@ export async function viewAlumnoHome() {
   const ejHtml = (e, bi, ref) => `<li class="aej" style="--bc:${COLB[bi % COLB.length]}">${miniatura(e, ref)}
       <span class="grow"><span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(Bib.prescripcion(e))}</span>${e.comentario ? `<span class="acom">${C.esc(e.comentario)}</span>` : ''}</span></li>`;
   const boton = x => x.estado === 'hecha' ? `<a class="btn block" href="#/entrenar/${encodeURIComponent(x.id)}">Ver lo que hice</a>`
-    : `<a class="btn primary block" href="#/${!wHoy ? 'wellness' : 'entrenar'}/${encodeURIComponent(x.id)}">${x.inicio && x.estado !== 'no hecha' ? 'Seguir la rutina' : 'Comenzar rutina'}</a>`;
+    : `<a class="btn primary block" href="#/${!wHoy ? 'wellness' : 'entrenar'}/${encodeURIComponent(x.id)}">${seriesHechas(x.registro) && x.estado !== 'no hecha' ? 'Seguir la rutina' : recuperable(x, hoy) ? 'Hacerla hoy' : 'Comenzar rutina'}</a>`;
   const sesHtml = x => {
     const xi = todas.push(x) - 1, n = (x.rutina?.bloques || []).reduce((t, b) => t + (b.ejercicios || []).length, 0);
     return `<article class="panel asesion">
@@ -296,11 +296,17 @@ export async function viewAlumnoHome() {
     return `<li class="${k}${f === hoy ? ' hoy' : ''}"><span aria-hidden="true">${DIAS[d.getDay()][0].toUpperCase()}</span><b aria-hidden="true">${k === 'ok' ? ico('hecho') : d.getDate()}</b><span class="sr">${DIAS[d.getDay()]} ${d.getDate()}: ${t}</span></li>`; }).join('')}</ol>`;
   const semana = (ini, titulo, sinHoy) => {
     const dias = Array.from({ length: 7 }, (_, k) => addDays(ini, k)).filter(f => !(sinHoy && f === hoy));
-    const conSes = dias.map(f => [f, asig.filter(x => x.fecha === f)]).filter(([, l]) => l.length);
+    const conSes = dias.map(f => [f, asig.filter(x => x.fecha === f && !recuperable(x, hoy))]).filter(([, l]) => l.length);
     return `<h2 class="sec">${titulo}</h2>${conSes.length ? conSes.map(([f, l]) => `<details class="panel aprox"${f < hoy && l.some(x => x.estado === 'pendiente') ? ' open' : ''}>
         <summary><b>${C.esc(cap(fechaLarga(f)))}</b><span class="sub">${l.map(x => `${C.esc(x.rutina?.nombre || 'Sesión')} · ${(ESTADO[x.estado] || ESTADO.pendiente)[0]}`).join(' / ')}</span></summary>
         ${l.map(sesHtml).join('')}</details>`).join('') : '<p class="hint">Sin rutinas.</p>'}`;
   };
+  // Las que no hizo esta semana o la anterior: quedan una semana más para hacerlas cuando pueda.
+  const paraRecuperar = asig.filter(x => recuperable(x, hoy));
+  const recuperar = paraRecuperar.length ? `<h2 class="sec">Para recuperar</h2>
+    <p class="hint">Rutinas que te quedaron sin hacer. Elegí cuál querés hacer hoy.</p>
+    ${paraRecuperar.map(x => `<details class="panel aprox recu"><summary><b>${C.esc(x.rutina?.nombre || 'Sesión')}</b>
+      <span class="sub">Era del ${C.esc(fechaLarga(x.fecha))} · podés hacerla hasta el ${C.esc(fechaCortita(venceRecuperar(x)))}</span></summary>${sesHtml(x)}</details>`).join('')}` : '';
   C.view.innerHTML = cab + C.demoNotice() + `
     ${sinEnviar ? '<div class="panel awell" id="al-pend"><p><b>Hay un entrenamiento sin enviar.</b> Está guardado en este celular y se manda solo cuando vuelva la señal.</p></div>' : ''}
     ${ficha && faltanDatos(ficha) ? `<div class="panel awell"><p><b>Completá tus datos.</b> Tu entrenador necesita tu edad, estatura, peso, teléfono y objetivo para armarte las rutinas.</p><a class="btn primary block" href="#/datos">Completar mis datos</a></div>` : ''}
@@ -309,6 +315,7 @@ export async function viewAlumnoHome() {
     ${entrenaHoy ? (wHoy ? `<div class="panel awell ok"><p><b>Wellness de hoy ✓</b> Bienestar ${puntajeWellness(wHoy)}/25</p><a class="linkbtn" href="#/wellness">Cambiar</a></div>`
       : `<div class="panel awell"><p><b>Hoy entrenás.</b> Antes de empezar, contá cómo llegás: son 5 preguntas.</p><a class="btn primary block" href="#/wellness">Completar wellness</a></div>`) : ''}
     <a class="panel achat" href="#/chat"><span class="achi">${ico('chat')}</span><span class="grow"><b>Escribile a tu entrenador</b><span class="sub">¿Te duele algo o no entendés algo de la rutina?</span></span><b class="chb" id="al-chb" hidden></b></a>
+    ${recuperar}
     ${semana(lunes, 'Esta semana', true)}
     ${semana(addDays(lunes, 7), 'La semana que viene')}
     <p class="hint">Tocá la miniatura de un ejercicio para ver el video.</p>
@@ -436,7 +443,8 @@ async function viewEntrenar(asigId) {
   const soloVer = x.estado === 'hecha';
   const reg = JSON.parse(JSON.stringify(x.registro || {}));
   let inicio = x.inicio || '';
-  if (!soloVer && !inicio) { inicio = new Date().toISOString(); C.store.updateAsignacion(user.alumnoId, { id: x.id, inicio }).catch(e => console.error(e)); }
+  // Si la había abierto otro día sin terminarla, el tiempo empieza de nuevo hoy.
+  if (!soloVer && (!inicio || (diaLocal(inicio) !== C.hoyISO() && Date.now() - new Date(inicio).getTime() > 6 * 36e5))) { inicio = new Date().toISOString(); C.store.updateAsignacion(user.alumnoId, { id: x.id, inicio }).catch(e => console.error(e)); }
   const bloques = x.rutina?.bloques || [];
   const total = () => bloques.reduce((t, b, bi) => t + (b.ejercicios || []).reduce((u, e, ei) => u + filasDe(e).length, 0), 0);
   const hechas = () => Object.values(reg).reduce((t, l) => t + (Array.isArray(l) ? l.filter(s => s?.ok).length : 0), 0);
@@ -517,15 +525,43 @@ async function viewEntrenar(asigId) {
   };
   const primero = soloVer ? -1 : grupos.findIndex((_, i) => !grupoListo(i));
 
+  // Lo que hizo antes de este ejercicio: la última vez y lo de la semana anterior a la de este entrenamiento.
+  const semRef = lunesDe(soloVer ? fechaReal(x) : C.hoyISO());
+  const previas = e => { const l = vecesAntes(asig, x, e); return { uv: l[0] || null, pasada: l.find(v => lunesDe(v.fecha) === addDays(semRef, -7)) || null }; };
+  const previoHtml = ({ uv, pasada }) => [
+    pasada && `<span><b>La semana pasada</b> (${C.esc(fechaCortita(pasada.fecha))}): ${C.esc(seriesTxt(pasada.series))}</span>`,
+    uv && uv !== pasada && `<span><b>La última vez</b> (${C.esc(fechaCortita(uv.fecha))}): ${C.esc(seriesTxt(uv.series))}</span>`
+  ].filter(Boolean).join('');
+  // Ventana con los kilos de ese ejercicio, semana por semana. Suma lo que va cargando ahora.
+  const historial = (bi, ei) => {
+    const e = bloques[bi].ejercicios[ei], hoy = C.hoyISO();
+    const todas = asig.map(y => y.id !== x.id || soloVer ? y : { ...y, registro: reg, estado: 'hecha', fin: '~', reporte: { fecha: hoy } });
+    const sem = new Map(); vecesDe(todas, e).forEach(v => { const l = lunesDe(v.fecha); sem.set(l, [...(sem.get(l) || []), v]); });
+    const filas = [...sem].map(([l, veces]) => ({ l, veces, kg: Math.max(...veces.map(v => maxKg(v.series))) })), mejor = Math.max(0, ...filas.map(f => f.kg));
+    const titulo = l => l === lunesDe(hoy) ? 'Esta semana' : l === addDays(lunesDe(hoy), -7) ? 'La semana pasada' : `Semana del ${parseISO(l).getDate()}/${parseISO(l).getMonth() + 1}${l.slice(0, 4) === hoy.slice(0, 4) ? '' : `/${l.slice(0, 4)}`}`;
+    const dif = (f, i) => { const a = filas.slice(i + 1).find(z => z.kg); if (!f.kg || !a) return ''; const d = f.kg - a.kg; return `<span class="hkd ${d > 0 ? 'sube' : ''}">${d ? `${d > 0 ? '+' : '−'}${kgTxt(Math.abs(d))} kg` : 'igual'}</span>`; };
+    C.view.insertAdjacentHTML('beforeend', `<div class="velo hisv"></div><div class="hoja hish" role="dialog" aria-modal="true" aria-labelledby="hk-t">
+      <div class="hojatop"><h2 id="hk-t">${C.esc(e.nombre)}</h2><button type="button" class="btn small" data-chis>Cerrar</button></div>
+      ${filas.length ? `<p class="hint">${mejor ? `Tu peso más alto: <b>${kgTxt(mejor)} kg</b>. ` : ''}De cada semana se muestra el peso más alto y todas las series.</p>
+      <ol class="hkg">${filas.map((f, i) => `<li><div class="hktop"><b>${titulo(f.l)}</b>${dif(f, i)}<span class="hkn">${f.kg ? `${kgTxt(f.kg)} kg` : 'Sin peso'}</span></div>
+        ${f.kg ? `<span class="hkb" aria-hidden="true"><i style="width:${Math.round(f.kg / mejor * 100)}%"></i></span>` : ''}
+        ${f.veces.map(v => `<p>${C.esc(cap(fechaCortita(v.fecha)))}: ${C.esc(seriesTxt(v.series))}</p>`).join('')}</li>`).join('')}</ol>`
+      : '<p>Todavía no hay kilos cargados en este ejercicio. Cuando marques tus series con ✓, van a aparecer acá.</p>'}</div>`);
+    const cerrar = () => { C.view.querySelector('.hish')?.remove(); C.view.querySelector('.hisv')?.remove(); C.view.querySelector(`[data-his="${bi}|${ei}"]`)?.focus(); };
+    C.view.querySelectorAll('.hisv, [data-chis]').forEach(b => b.onclick = cerrar);
+    C.view.querySelector('[data-chis]').focus();
+  };
+
   const ejHtml = (e, bi, ei) => {
-    const k = clave(e, bi, ei), f = filasDe(e), r = reg[k] || [], uv = ultimaVez(asig, x, e);
+    const k = clave(e, bi, ei), f = filasDe(e), r = reg[k] || [], { uv, pasada } = previas(e), ref = pasada || uv;
     const g = grupoDe(bi, ei), ab = g === primero, av = avance(e, bi, ei);
     return `<article class="panel enej${ab ? ' abierto' : ''}${listo(bi, ei) ? ' listo' : ''}${ei && e.junto ? ' unido' : ''}" data-ej="${bi}|${ei}" style="--bc:${COLB[bi % COLB.length]}">
       <div class="enhead">${miniatura(e, `${bi}|${ei}`)}<h3><button type="button" class="enabr" data-abr="${g}" aria-expanded="${ab}" aria-controls="ec-${bi}-${ei}">
-        <span class="grow"><span class="ennom">${C.esc(e.nombre)}</span><span class="ep">${C.esc(Bib.prescripcion(e))}</span><span class="enav" ${av ? '' : 'hidden'}>${C.esc(av)}</span></span><span class="chev" aria-hidden="true">›</span></button></h3></div>
+        <span class="grow"><span class="ennom">${C.esc(e.nombre)}</span><span class="ep">${C.esc(Bib.prescripcion(e))}</span>${ref && maxKg(ref.series) ? `<span class="enant">${pasada ? 'Semana pasada' : 'La última vez'}: ${kgTxt(maxKg(ref.series))} kg</span>` : ''}<span class="enav" ${av ? '' : 'hidden'}>${C.esc(av)}</span></span><span class="chev" aria-hidden="true">›</span></button></h3></div>
       <div class="encu" id="ec-${bi}-${ei}" ${ab ? '' : 'hidden'}>
       ${e.comentario ? `<p class="acom">${C.esc(e.comentario)}</p>` : ''}
-      ${uv ? `<p class="ultvez"><b>La última vez</b> (${C.esc(fechaCortita(uv.fecha))}): ${C.esc(seriesTxt(uv.series))}</p>` : ''}
+      <div class="ultvez conhis"><div>${previoHtml({ uv, pasada }) || '<span>Es la primera vez que cargás este ejercicio.</span>'}</div>
+        <button type="button" class="btn small" data-his="${bi}|${ei}" aria-label="Historial de kilos de ${C.esc(e.nombre)}">Historial</button></div>
       <table class="entab"><thead><tr><th>Serie</th><th>Indicado</th><th>Kg</th><th>Reps</th><th><span class="sr">Hecha</span></th></tr></thead>
         <tbody>${f.map((s, i) => { const v = r[i] || {}; return `<tr class="${v.ok ? 'ok' : ''}">
           <td>${i + 1}</td><td class="ind">${C.esc([s.reps, s.carga].filter(Boolean).join(' · ') || '—')}</td>
@@ -535,10 +571,10 @@ async function viewEntrenar(asigId) {
       <div class="enmsjs" data-msj="${bi}|${ei}">${msjHtml(k, bi, ei)}</div></div>
     </article>`;
   };
-  const rep = x.reporte || {};
+  const rep = x.reporte || {}, aRecuperar = recuperable(x, C.hoyISO());
   C.view.innerHTML = volver + C.head(x.rutina?.nombre || 'Rutina', cap(fechaLarga(x.fecha))) + `
     <div class="enbar" id="en-p"><span class="barra"><i style="width:0"></i></span><b></b><span class="mini" id="en-g">${soloVer ? 'Rutina terminada' : ''}</span></div>
-    ${soloVer ? `<div class="panel"><p><b>Terminada.</b> ${rep.duracion ? `${rep.duracion} min · ` : ''}esfuerzo ${rep.rpe || '—'}/10${rep.comentario ? ` · “${C.esc(rep.comentario)}”` : ''}</p></div>` : '<p class="hint">Tocá ✓ en cada serie. Si cambiaste los kilos o las repeticiones, escribilos. Se guarda solo.</p>'}
+    ${soloVer ? `<div class="panel"><p><b>Terminada${otroDia(x) ? ` el ${C.esc(fechaLarga(fechaReal(x)))}` : ''}.</b> ${rep.duracion ? `${rep.duracion} min · ` : ''}esfuerzo ${rep.rpe || '—'}/10${rep.comentario ? ` · “${C.esc(rep.comentario)}”` : ''}</p></div>` : (aRecuperar ? '<p class="hint"><b>La estás recuperando.</b> Tu entrenador va a ver que la hiciste hoy.</p>' : '') + '<p class="hint">Tocá ✓ en cada serie. Si cambiaste los kilos o las repeticiones, escribilos. Se guarda solo.</p>'}
     ${bloques.map((b, bi) => `<section class="enbloque" style="--bc:${COLB[bi % COLB.length]}"><h2 class="sec">${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h2>
       ${(b.ejercicios || []).map((e, ei) => ejHtml(e, bi, ei)).join('')}</section>`).join('') || '<div class="empty"><p>Esta rutina no tiene ejercicios.</p></div>'}
     ${soloVer ? '' : '<button class="btn primary block" type="button" id="en-fin">Terminar rutina</button>'}
@@ -571,6 +607,7 @@ async function viewEntrenar(asigId) {
     if (!C.view.querySelector('.entab, #en-fin, .enbar')) { C.view.onclick = null; C.view.oninput = null; return; }
     const v = ev.target.closest('[data-vid]');
     if (v) { const [bi, ei] = v.dataset.vid.split('|').map(Number), e = bloques[bi]?.ejercicios?.[ei]; if (e) abrirVideo(e); return; }
+    const hk = ev.target.closest('[data-his]'); if (hk) return historial(...hk.dataset.his.split('|').map(Number));
     const ab = ev.target.closest('[data-abr]'); if (ab) { clearTimeout(sigueT); return abrir(Number(ab.dataset.abr), ab.getAttribute('aria-expanded') !== 'true'); }
     const mj = ev.target.closest('[data-mabr], [data-mcan], [data-menv]');
     if (mj) {
@@ -582,6 +619,8 @@ async function viewEntrenar(asigId) {
     const [k, i, bi, ei] = b.dataset.ok.split('|'), e = bloques[Number(bi)].ejercicios[Number(ei)], ind = filasDe(e)[Number(i)];
     const l = reg[k] = reg[k] || [], s = l[i] = { ...(l[i] || {}) };
     s.ok = !s.ok;
+    // Había avisado que no pudo y ahora la está haciendo: deja de figurar como "no pudo".
+    if (s.ok && x.estado === 'no hecha') { x.estado = 'pendiente'; C.store.updateAsignacion(user.alumnoId, { id: x.id, estado: 'pendiente' }).catch(er => console.error(er)); }
     if (s.ok) {
       // Si no escribió nada, toma lo indicado.
       const tr = b.closest('tr'), kg = tr.querySelector('[data-c="kg"]'), rp = tr.querySelector('[data-c="reps"]');

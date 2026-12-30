@@ -1350,3 +1350,16 @@ button, a, label, summary { touch-action: manipulation; }
   .calcomp fieldset.filtros .chip span { padding: 3px 8px; }
 }
 @media (min-width: 900px) { .view.calcomp { padding-top: 16px; } }
+
+/* Para recuperar, kilos de la semana pasada e historial por ejercicio (lado del alumno) */
+.enabr .enant { font-family: var(--body); font-weight: 500; font-size: .84rem; color: var(--gold-text); font-variant-numeric: tabular-nums; }
+.conhis { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.conhis > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.conhis .btn { flex: none; min-height: 44px; }
+.hkg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hkg li { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.hkg p { margin: 0; font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hktop { display: flex; align-items: baseline; gap: 8px; }
+.hktop .hkn { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hkd { font-size: .82rem; color: var(--dim); font-variant-numeric: tabular-nums; } .hkd.sube { color: var(--ok-text); font-weight: 600; }
+.hkb { display: block; height: 6px; border-radius: 3px; background: rgba(32, 35, 42, .08); } .hkb i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }

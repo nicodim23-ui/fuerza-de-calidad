@@ -4,10 +4,10 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261229-1824';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261229-1824';
-import * as Bib from './biblioteca.js?v=20261229-1824';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt } from './registro.js?v=20261229-1824';
+import { ico } from './iconos.js?v=20261229-2137';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261229-2137';
+import * as Bib from './biblioteca.js?v=20261229-2137';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261229-2137';
 
 let C;
 let rutinaPre = null;
@@ -393,7 +393,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
   const responderHtml = s => !esGrupo && Object.values((s.registro || {})._msj || {}).some(l => l?.length) ? `<div class="rowbtns"><a class="btn small" href="#/mensajes/${A}">${ico('chat')} Te dejó mensajes en los ejercicios: responder</a></div>` : '';
   const reporteHtml = s => {
     const r = s.reporte; if (!r || esGrupo) return '';
-    return `<p class="rep-al">${s.estado === 'hecha' ? '✓ Hecha' : s.estado === 'no hecha' ? '✗ No la hizo' : 'En curso'}${r.duracion ? ` · ${r.duracion} min` : ''}${r.rpe ? ` · esfuerzo ${r.rpe}/10 · carga ${r.carga}` : ''}${r.comentario ? ` · “${C.esc(r.comentario)}”` : ''}</p>`;
+    return `<p class="rep-al">${s.estado === 'hecha' ? `✓ ${otroDia(s) ? `${fechaReal(s) > s.fecha ? 'Recuperada' : 'Adelantada'} el ${C.esc(fechaCorta(fechaReal(s)))}` : 'Hecha'}` : s.estado === 'no hecha' ? '✗ No la hizo' : 'En curso'}${r.duracion ? ` · ${r.duracion} min` : ''}${r.rpe ? ` · esfuerzo ${r.rpe}/10 · carga ${r.carga}` : ''}${r.comentario ? ` · “${C.esc(r.comentario)}”` : ''}</p>`;
   };
 
   // Aviso de rutinas adaptadas: en el grupo, quiénes la tienen distinta; en una integrante, si es la del grupo o la suya.

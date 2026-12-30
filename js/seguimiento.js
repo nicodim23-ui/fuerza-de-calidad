@@ -1,7 +1,7 @@
 // Seguimiento de cada alumno: Estadísticas, Informe del mes para mandarle y Evaluaciones (tests).
 // Todo sale de lo que ya se guarda (sesiones, reportes y wellness); lo único nuevo son las evaluaciones.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261229-1824';
-import { hechoEn, maxKg, kgTxt } from './registro.js?v=20261229-1824';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261229-2137';
+import { hechoEn, maxKg, kgTxt, fechaReal } from './registro.js?v=20261229-2137';
 
 let C;
 export function initSeguimiento(ctx) { C = ctx; }
@@ -58,6 +58,8 @@ function grafico(box, pts, { tipo = 'barras', max = 0, f = v => num(v), desdeCer
 }
 
 /* ---------- Estadísticas ---------- */
+// Las sesiones recuperadas o adelantadas cuentan el día en que se hicieron.
+const enSuDia = l => l.map(x => ({ ...x, fecha: fechaReal(x) })).sort((p, q) => p.fecha.localeCompare(q.fecha));
 const PERIODOS = [[4, '4 semanas'], [12, '3 meses'], [26, '6 meses']];
 let semanas = 4, ejSel = '';
 export async function viewEstadisticas(id = '') {
@@ -66,7 +68,7 @@ export async function viewEstadisticas(id = '') {
   C.view.innerHTML = volver + C.head('Estadísticas') + '<p class="hint">Cargando…</p>';
   const alumnos = await C.store.listAlumnos(); if (!alumnos.length) return sinAlumnos('Estadísticas');
   const a = alumnos.find(x => x.id === (id || ultimoAlumno)) || alumnos[0]; ultimoAlumno = a.id;
-  const [asig, well] = await Promise.all([C.store.listAsignaciones(a.id), C.store.listWellness(a.id).catch(() => [])]);
+  const [asig, well] = await Promise.all([C.store.listAsignaciones(a.id).then(enSuDia), C.store.listWellness(a.id).catch(() => [])]);
 
   function render() {
     const hoy = C.hoyISO(), ini = addDays(lunesDe(hoy), -7 * (semanas - 1)), sem = Array.from({ length: semanas }, (_, k) => addDays(ini, 7 * k));
@@ -125,7 +127,7 @@ export async function viewInforme(id, mes = '') {
   const volver = `<a class="back" href="#/estadisticas/${enc(id)}">‹ Estadísticas</a>`;
   C.view.innerHTML = volver + C.head('Informe del mes') + '<p class="hint">Armando el informe…</p>';
   const a = await C.store.getAlumno(id); if (!a) { C.view.innerHTML = volver + '<div class="empty"><p>No se encontró ese alumno.</p></div>'; return; }
-  const [asig, well] = await Promise.all([C.store.listAsignaciones(id), C.store.listWellness(id).catch(() => [])]);
+  const [asig, well] = await Promise.all([C.store.listAsignaciones(id).then(enSuDia), C.store.listWellness(id).catch(() => [])]);
   const hoy = C.hoyISO();
   // Los primeros días del mes, lo que se manda es el informe del mes que terminó.
   if (!/^\d{4}-\d{2}$/.test(mes)) mes = Number(hoy.slice(8)) <= 5 ? otroMes(hoy.slice(0, 7), -1) : hoy.slice(0, 7);

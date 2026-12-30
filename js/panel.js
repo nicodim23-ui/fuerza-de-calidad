@@ -1,7 +1,8 @@
 // Panel del entrenador (Inicio): cómo está cada alumno hoy y en la semana, de un vistazo.
 // Lee las sesiones (asignaciones) y el wellness de cada alumno; no guarda nada.
-import { ico, anillo } from './iconos.js?v=20261229-1824';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261229-1824';
+import { ico, anillo } from './iconos.js?v=20261229-2137';
+import { fechaReal, otroDia, diaLocal } from './registro.js?v=20261229-2137';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261229-2137';
 
 let C;
 export function initPanel(ctx) { C = ctx; }
@@ -56,7 +57,9 @@ function resumir({ a, asig, well }, hoy, ahora) {
   const lun = lunesDe(hoy);
   const semana = Array.from({ length: 7 }, (_, i) => addDays(lun, i));
   const lista = asig || [];
-  const deHoy = lista.filter(x => x.fecha === hoy).map(x => ({ x, e: estadoSesion(x, ahora) }));
+  // También cuenta la de otro día que está haciendo o hizo hoy (la recuperó o la adelantó).
+  const hoyDeOtroDia = x => x.fecha !== hoy && (x.estado === 'hecha' ? fechaReal(x) === hoy : x.estado !== 'no hecha' && diaLocal(x.inicio) === hoy && seriesHechas(x) > 0);
+  const deHoy = lista.filter(x => x.fecha === hoy || hoyDeOtroDia(x)).map(x => ({ x, e: estadoSesion(x, ahora), otro: x.fecha !== hoy }));
   const estado = deHoy.length ? ORDEN.find(k => deHoy.some(s => s.e === k)) : 'libre';
   // Semana: un punto por día con el peor estado de ese día.
   const dias = semana.map(f => {
@@ -118,7 +121,7 @@ function ultimosWell(well, hoy) {
 }
 
 function detalleSesion(s) {
-  const x = s.x, nom = C.esc(x.rutina?.nombre || 'Rutina'), r = x.reporte || {};
+  const x = s.x, nom = C.esc(x.rutina?.nombre || 'Rutina') + (s.otro ? ` (la del ${C.esc(diaCorto(x.fecha))})` : ''), r = x.reporte || {};
   if (s.e === 'hecha') {
     const datos = [r.duracion && `${r.duracion} min`, r.rpe && `esfuerzo ${r.rpe}/10`, r.carga && `carga ${r.carga}`].filter(Boolean).join(' · ');
     return `<li><b>${nom}</b>${datos ? ` · ${C.esc(datos)}` : ''}${x.fin ? ` · terminó ${hora(x.fin)}` : ''}${msjTxt(x)}${r.comentario ? `<q>${C.esc(r.comentario)}</q>` : ''}</li>`;
@@ -160,7 +163,7 @@ function tarjeta(r, hoy) {
 function novedades(datos, hoy) {
   const desde = addDays(hoy, -6), items = [];
   for (const { a, asig } of datos) for (const x of asig || []) {
-    if (x.fecha < desde || x.fecha > hoy || (x.estado !== 'hecha' && x.estado !== 'no hecha')) continue;
+    const f = fechaReal(x); if (f < desde || f > hoy || (x.estado !== 'hecha' && x.estado !== 'no hecha')) continue;
     items.push({ a, x, cuando: x.fin || (x.reporte?.fecha ? x.reporte.fecha + 'T23:59' : x.fecha + 'T12:00') });
   }
   items.sort((p, q) => q.cuando.localeCompare(p.cuando));
@@ -170,7 +173,7 @@ function novedades(datos, hoy) {
     const r = x.reporte || {}, hizo = x.estado === 'hecha';
     const datos = hizo ? [r.duracion && `${r.duracion} min`, r.rpe && `esfuerzo ${r.rpe}/10`].filter(Boolean).join(' · ') : '';
     return `<li><a href="#/calendario/${C.esc(encodeURIComponent(a.id))}"><span class="pdot ${hizo ? 'ok' : 'bad'}"><i></i></span>
-      <span class="grow"><b>${C.esc(primer(a.nombre))}</b> ${hizo ? 'hizo' : 'no pudo hacer'} ${C.esc(x.rutina?.nombre || 'la rutina')} <span class="psub">· ${C.esc(cuandoTxt(x.fecha))}${datos ? ` · ${C.esc(datos)}` : ''}</span>
+      <span class="grow"><b>${C.esc(primer(a.nombre))}</b> ${hizo ? 'hizo' : 'no pudo hacer'} ${C.esc(x.rutina?.nombre || 'la rutina')} <span class="psub">· ${C.esc(cuandoTxt(fechaReal(x)))}${otroDia(x) ? ` (la del ${C.esc(diaCorto(x.fecha))})` : ''}${datos ? ` · ${C.esc(datos)}` : ''}</span>
       ${r.comentario ? `<q>${C.esc(r.comentario)}</q>` : ''}</span></a></li>`;
   }).join('')}</ul>`;
 }

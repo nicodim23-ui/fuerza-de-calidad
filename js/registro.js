@@ -33,13 +33,30 @@ export function hechoEn(x) {
 }
 export const maxKg = series => series.reduce((m, s) => Math.max(m, kilos(s.kg)), 0);
 
-// La última vez que hizo ese ejercicio antes de esta sesión.
-export function ultimaVez(asig, x, e) {
-  const k = nombreN(e.nombre); if (!k) return null;
-  const antes = asig.filter(y => y.id !== x.id && y.fecha < x.fecha).sort((a, b) => b.fecha.localeCompare(a.fecha));
-  for (const y of antes) { const h = hechoEn(y).find(z => z.k === k && z.series.some(s => s.kg || s.reps)); if (h) return { fecha: y.fecha, series: h.series }; }
-  return null;
+const isoDe = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const diaLocal = ts => { const d = new Date(ts || ''); return isNaN(d) ? '' : isoDe(d); };
+export const lunesDe = iso => { const [y, m, d] = iso.split('-').map(Number), f = new Date(y, m - 1, d); f.setDate(f.getDate() - (f.getDay() + 6) % 7); return isoDe(f); };
+export const sumarDias = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoDe(new Date(y, m - 1, d + n)); };
+
+// Día en que se hizo de verdad: si recuperó (o adelantó) la sesión, no es el día en que estaba puesta.
+export const fechaReal = x => (x.estado === 'hecha' && x.reporte?.fecha) || x.fecha;
+export const otroDia = x => x.estado === 'hecha' && fechaReal(x) !== x.fecha;
+// Una sesión que no se hizo se puede recuperar hasta el domingo de la semana siguiente.
+export const venceRecuperar = x => sumarDias(lunesDe(x.fecha), 13);
+export const recuperable = (x, hoy) => x.estado !== 'hecha' && x.fecha < hoy && venceRecuperar(x) >= hoy;
+
+// Todas las veces que hizo ese ejercicio, de la más nueva a la más vieja.
+export function vecesDe(asig, e) {
+  const k = nombreN(e.nombre); if (!k) return [];
+  return asig.map(x => ({ id: x.id, fecha: fechaReal(x), fin: x.fin || '', series: hechoEn(x).filter(z => z.k === k).flatMap(z => z.series).filter(s => s.kg || s.reps) }))
+    .filter(v => v.series.length).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.fin.localeCompare(a.fin));
 }
+// Las veces anteriores a esta sesión. Si todavía no la terminó, es todo lo que ya hizo.
+export function vecesAntes(asig, x, e) {
+  const l = vecesDe(asig, e).filter(v => v.id !== x.id);
+  return x.estado === 'hecha' ? l.filter(v => v.fecha < fechaReal(x) || (v.fecha === fechaReal(x) && v.fin < (x.fin || ''))) : l;
+}
+export const ultimaVez = (asig, x, e) => vecesAntes(asig, x, e)[0] || null;
 export function seriesTxt(series) {
   const t = series.map(s => { const kg = kilos(s.kg); return [kg ? `${kgTxt(kg)} kg` : '', s.reps ? `${kg ? '× ' : ''}${s.reps}${kg ? '' : ' reps'}` : ''].filter(Boolean).join(' '); }).filter(Boolean);
   if (t.length > 1 && new Set(t).size === 1) return `${t.length} series de ${t[0]}`;
