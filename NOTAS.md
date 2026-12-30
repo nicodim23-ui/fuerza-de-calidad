@@ -243,6 +243,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 30-12-2026 | **Guardar rutinas ya armadas en carpetas:** en el detalle de la rutina, el botón "Guardar en carpeta" (o "Cambiar de carpeta") la mueve sin entrar a editarla; adentro de una carpeta, "Agregar rutinas" deja marcar varias y traerlas juntas. Usa el mismo campo `carpeta`: no hacen falta reglas nuevas. |
 | 30-12-2026 | **Planilla en la compu:** al armar rutinas, bloques y sesiones, KG, Rep y Series ocupan lo justo y el lugar que sobra va al nombre del ejercicio (mínimo 350 px). Con muchas semanas la tabla se desliza al costado y el nombre queda fijo. En el celular no cambia. |
 | 30-12-2026 | **Los saltos son Balísticos, no Potencia** (decisión de Fer): "Drop jump", "Salto horizontal a un pie" y "Saltos para potenciar el sprint" (hoy "Saltos asistidos c/banda") pasan a Balísticos en la base. Un ejercicio propio de tipo "Pliometría y saltos" sin agrupación también cuenta como Balístico. |
+| 30-12-2026 | **Qué va en Potencia** (decisión de Fer): solo los derivados del levantamiento de pesas (cargadas, arranques, segundos tiempos, empujes de fuerza) con sus regresiones y progresiones. Los saltos y el swing van en Balísticos. "Potencia para la aceleración" (hoy "Swing") pasa a Balísticos. |
 
 ## 11. Estado de la app
 

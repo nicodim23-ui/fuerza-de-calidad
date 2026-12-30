@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-1937';
-import * as Carp from './carpetas.js?v=20261230-1937';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja } from './elegir.js?v=20261230-1937';
+import { ico } from './iconos.js?v=20261230-1941';
+import * as Carp from './carpetas.js?v=20261230-1941';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja } from './elegir.js?v=20261230-1941';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -87,7 +87,7 @@ const CANAL = [
   ['Sentadilla skater', 'Rodilla dominante un pie', 'Unilateral', 'Peso corporal', 'Pkbn4rmhO-c', ["Canal de YouTube"]],
   ['Sentadilla con trap bar', 'Rodilla dominante dos pies', 'Dominante de rodilla', 'Trap bar', 'kZIYbSekuMs', ["Canal de YouTube"]],
   ['Saltos para potenciar el sprint', 'Balísticos', 'Pliometría y saltos', 'Peso corporal', 'DEFd6Fx7d_M', ["Canal de YouTube", "Revisar nombre"]],
-  ['Potencia para la aceleración', 'Potencia', 'Pliometría y saltos', 'Peso corporal', 'BKLfFlQ0Mmw', ["Canal de YouTube", "Revisar nombre"]],
+  ['Potencia para la aceleración', 'Balísticos', 'Pliometría y saltos', 'Peso corporal', 'BKLfFlQ0Mmw', ["Canal de YouTube", "Revisar nombre"]],
   ['Ejercicio para posteriores', 'Cadera dominante dos pies', 'Dominante de cadera', 'Peso corporal', 'VnN50SV81m4', ["Canal de YouTube", "Revisar nombre"]],
   ['Finalizador de abdominales', 'Zona media', 'Zona media: flexión', 'Peso corporal', 'ZYdkhWRKyTc', ["Canal de YouTube", "Revisar nombre"]],
   ['Circuito de abdominales', 'Zona media', 'Zona media: flexión', 'Peso corporal', 'tVz89Uu_qbI', ["Canal de YouTube", "Revisar nombre"]],
