@@ -1,13 +1,13 @@
-import { ico } from './iconos.js?v=20261229-2137';
-import { createStore, uid } from './store.js?v=20261229-2137';
-import * as Bib from './biblioteca.js?v=20261229-2137';
-import * as Cal from './calendario.js?v=20261229-2137';
-import * as Al from './alumno.js?v=20261229-2137';
-import * as Panel from './panel.js?v=20261229-2137';
-import * as Chat from './chat.js?v=20261229-2137';
-import * as Ins from './instalar.js?v=20261229-2137';
-import * as Seg from './seguimiento.js?v=20261229-2137';
-import * as Zap from './zapping.js?v=20261229-2137';
+import { ico } from './iconos.js?v=20261229-2159';
+import { createStore, uid } from './store.js?v=20261229-2159';
+import * as Bib from './biblioteca.js?v=20261229-2159';
+import * as Cal from './calendario.js?v=20261229-2159';
+import * as Al from './alumno.js?v=20261229-2159';
+import * as Panel from './panel.js?v=20261229-2159';
+import * as Chat from './chat.js?v=20261229-2159';
+import * as Ins from './instalar.js?v=20261229-2159';
+import * as Seg from './seguimiento.js?v=20261229-2159';
+import * as Zap from './zapping.js?v=20261229-2159';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -355,7 +355,7 @@ async function viewFicha(id) {
       <header class="head"><span class="avatar big">${esc(initials(a.nombre))}</span>
         <div class="grow"><h1>${esc(a.nombre)}</h1><p class="hint">${esc(resumen || 'Sin datos físicos cargados')}</p></div>
         ${a.ejemplo ? '<span class="pill gold">Ejemplo</span>' : ''}</header>
-      <div class="rowbtns fichabtns"><a class="btn" href="#/calendario/${esc(a.id)}">Ver calendario de rutinas</a><a class="btn" href="#/mensajes/${esc(encodeURIComponent(a.id))}">${ico('chat')} Mensajes</a><a class="btn" href="#/estadisticas/${esc(encodeURIComponent(a.id))}">Estadísticas</a><a class="btn" href="#/evaluaciones/${esc(encodeURIComponent(a.id))}">Evaluaciones</a></div>
+      <div class="rowbtns fichabtns"><a class="btn" href="#/calendario/${esc(a.id)}">Ver calendario de rutinas</a><a class="btn" href="#/carpeta-alumno/${esc(encodeURIComponent(a.id))}">${ico('carpeta')} Carpeta de rutinas</a><a class="btn" href="#/mensajes/${esc(encodeURIComponent(a.id))}">${ico('chat')} Mensajes</a><a class="btn" href="#/estadisticas/${esc(encodeURIComponent(a.id))}">Estadísticas</a><a class="btn" href="#/evaluaciones/${esc(encodeURIComponent(a.id))}">Evaluaciones</a></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}${k === 'lesiones' && a.lesiones.length ? ` (${a.lesiones.length})` : ''}</button>`).join('')}</div>
       <section class="panel" id="tabpanel">${panel()}</section>`;
     view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; render(); });
@@ -525,6 +525,8 @@ async function route() {
     else if (a === 'invitar') await viewInvitar();
     else if (a === 'alumno' && b) await viewFicha(decodeURIComponent(b));
     else if (a === 'biblioteca') await Bib.viewBiblioteca(id);
+    else if (a === 'carpeta' && b) await Bib.viewBiblioteca('rutinas', id);
+    else if (a === 'carpeta-alumno' && b) await Bib.viewCarpetaAlumno(id);
     else if (a === 'rutina' && b) await Bib.viewRutina(id, c);
     else if (a === 'ejercicio' && b) await Bib.viewEjercicio(id);
     else if (a === 'plantilla' && b) await Bib.viewPlantilla(id);

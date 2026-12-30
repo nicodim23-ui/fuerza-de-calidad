@@ -4,10 +4,12 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261229-2137';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261229-2137';
-import * as Bib from './biblioteca.js?v=20261229-2137';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261229-2137';
+import { ico } from './iconos.js?v=20261229-2159';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261229-2159';
+import * as Bib from './biblioteca.js?v=20261229-2159';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261229-2159';
+import * as Carp from './carpetas.js?v=20261229-2159';
+import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261229-2159';
 
 let C;
 let rutinaPre = null;
@@ -193,8 +195,8 @@ async function accActualizar(s, cambios, desc) {
 export async function viewCalendario(p1 = '', p2 = '') {
   C.setNav('calendario'); C.view.className = 'view wide calcomp';
   C.view.innerHTML = C.head('Calendario') + `<p class="hint">Cargando…</p>`;
-  const [alumnos, rutinas, grupos, apoyo] = await Promise.all([
-    C.store.listAlumnos(), C.store.listRutinas(), C.store.listLib('grupos').catch(() => []), Bib.cargarApoyo().catch(() => ({ ejLib: [] }))]);
+  const [alumnos, rutinas, grupos, apoyo, regsCarp] = await Promise.all([
+    C.store.listAlumnos(), C.store.listRutinas(), C.store.listLib('grupos').catch(() => []), Bib.cargarApoyo().catch(() => ({ ejLib: [] })), C.store.getCarpetasRutinas().then(l => l || []).catch(() => [])]);
   let M = MODOS[p1] ? p1 : p1 === 'grupo' ? null : 'alumnos', d = null;
   if (p1 === 'grupo') { const g = grupos.find(x => x.id === p2); M = g && tipoDe(g) === 'equipo' ? 'equipos' : 'grupos'; if (g) d = destGrupo(g); }
   if (M === 'alumnos') { const a = alumnos.find(x => x.id === p1) || alumnos[0]; if (a) d = destAlumno(a); }
@@ -207,7 +209,9 @@ export async function viewCalendario(p1 = '', p2 = '') {
   let well = d?.tipo === 'alumno' ? await C.store.listWellness(d.id).catch(() => []) : [];
   if (d) historial(d);
   const preRut = rutinas.find(r => r.id === rutinaPre) || null; rutinaPre = null;
-  let hoja = null, filtroEjCal = ''; // filtroEjCal: el último "Tipo de ejercicio" elegido, para la próxima hoja
+  let hoja = null;
+  // La carpeta de rutinas de este alumno: va primera al asignar desde la biblioteca.
+  const suCarpeta = d?.tipo === 'alumno' ? Carp.carpetaDeAlumno(alumnos.find(a => a.id === d.id) || { id: d.id, nombre: d.nombre }, regsCarp) : '';
   const A = d?.tipo === 'alumno' ? enc(d.id) : '';
   const esGrupo = d && d.tipo !== 'alumno';
   // Video del ejercicio; si la sesión no lo tiene, el del ejercicio de la biblioteca con el mismo nombre.
@@ -528,11 +532,11 @@ export async function viewCalendario(p1 = '', p2 = '') {
     const para = esGrupo ? `${palabra} ${d.nombre} (${d.miembros.length} ${d.miembros.length === 1 ? 'integrante' : 'integrantes'})` : d?.nombre;
     let cuerpo = '', ancha = false;
     if (hoja.tipo === 'bib') {
-      const rs = rutinas.find(r => r.id === hoja.rutinaId) || rutinas[0];
+      const rs = rutinas.find(r => r.id === hoja.rutinaId) || Carp.primeraRutina(rutinas, suCarpeta);
       cuerpo = `<div class="hojatop"><h2 id="h-t">Rutina de la biblioteca</h2><button type="button" class="btn small" data-cerrar>Cerrar</button></div>
         <p class="hint">${C.esc(cap(fechaLarga(hoja.fecha)))} · ${C.esc(para)}</p>
         ${!rutinas.length ? `<p class="hint">Todavía no tenés rutinas en la biblioteca.</p><button class="btn primary block" type="button" data-nueva="${hoja.fecha}">Armar una sesión vacía</button>` : `
-        <div class="field"><label for="h-rut">Rutina</label>${sel('h-rut', rutinas.map(r => [r.id, r.nombre + ((r.semanas || 1) > 1 ? ` (${r.semanas} semanas)` : '')]), rs.id)}</div>
+        <div class="field"><label for="h-rut">Rutina</label><select id="h-rut">${Carp.opcionesRutinas(rutinas, suCarpeta, rs.id)}</select></div>
         ${(rs.semanas || 1) > 1 ? `<p class="hint">Tiene ${rs.semanas} semanas: la semana 1 va este día y las siguientes, el mismo día de cada semana.</p>`
           : `<div class="field"><label for="h-rep">Repetir</label>${sel('h-rep', reps, hoja.rep || 1)}</div>`}
         <button class="btn primary block" type="button" id="h-ok">Asignar</button>`}`;
@@ -544,12 +548,11 @@ export async function viewCalendario(p1 = '', p2 = '') {
         <div class="field"><label for="h-rep">Repetir</label>${sel('h-rep', reps, hoja.rep || 1)}</div>
         <button class="btn primary block" type="button" id="h-ok">Copiar</button>`;
     } else if (hoja.tipo === 'ej') {
-      ancha = true;
+      ancha = true; usarEjercicios(apoyo.ejLib);
       const s = ses.find(y => y.key === hoja.key), bloques = s?.rutina?.bloques || [], t = hoja.t, f = hoja.f;
       cuerpo = `<div class="hojatop"><h2 id="h-t">${hoja.ei < 0 ? 'Nuevo ejercicio' : 'Editar ejercicio'}</h2><button type="button" class="btn small" data-cerrar>Cerrar</button></div>
         <div class="grid2">
-          <div class="field"><label for="e-filtro">Tipo de ejercicio</label>${Bib.filtroEjHtml('e-filtro', apoyo.ejLib, hoja.filtroEj || '')}</div>
-          <div class="field"><label for="e-nom">Ejercicio</label><input id="e-nom" value="${C.esc(t.nombre)}" list="cal-ejs" placeholder="Ej: Sentadilla goblet" autocomplete="off"></div>
+          <div class="field"><label for="e-nom">Ejercicio</label><input id="e-nom" value="${C.esc(t.nombre)}" ${attrsElegir} placeholder="Elegir ejercicio" autocomplete="off"></div>
           <div class="field"><label for="e-blq">Bloque</label>${sel('e-blq', bloques.map((b, i) => [i, `Bloque ${i + 1}${b.nombre ? ` · ${b.nombre}` : ''}`]), hoja.bDest)}</div>
           <div class="field"><label for="e-desc">Pausa (seg)</label><input id="e-desc" type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(t.descanso ?? '')}"></div>
         </div>
@@ -568,8 +571,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
         <div id="e-prev">${videoDe(t) ? `<details class="vid" ${hoja.verVideo ? 'open' : ''}><summary>▶ Ver video${t.video ? '' : ' (de la biblioteca)'}</summary>${Bib.videoHtml(videoDe(t), t.nombre)}</details>` : '<p class="hint">Este ejercicio todavía no tiene video.</p>'}</div>
         <p class="error" id="e-err" hidden></p>
         <button class="btn primary block" type="button" id="e-ok">Guardar</button>
-        ${hoja.ei < 0 ? '' : `<button class="btn ghost block" type="button" id="e-del">Quitar ejercicio</button>`}
-        <datalist id="cal-ejs">${Bib.opcionesEj(Bib.nombresEjFiltrados(apoyo.ejLib, hoja.filtroEj || ''))}</datalist>`;
+        ${hoja.ei < 0 ? '' : `<button class="btn ghost block" type="button" id="e-del">Quitar ejercicio</button>`}`;
     } else if (hoja.tipo === 'video') {
       const { e } = hoja, v = videoDe(e);
       cuerpo = `<div class="hojatop"><h2 id="h-t">${C.esc(e.nombre || 'Video')}</h2><button type="button" class="btn small" data-cerrar>Cerrar</button></div>
@@ -641,9 +643,10 @@ export async function viewCalendario(p1 = '', p2 = '') {
     if (ei >= 0 && !e) return;
     const t = e ? limpio(e) : { id: C.uid(), nombre: '', series: 3, reps: '', carga: '', descanso: 60, video: '' };
     const f = filasDe(t, 3);
-    hoja = { tipo: 'ej', key, bi, ei, bDest: bi, t, f, n0: f.length, seriesTxt: e && e.series !== '' && isNaN(Number(e.series)) ? e.series : null, filtroEj: filtroEjCal };
+    hoja = { tipo: 'ej', key, bi, ei, bDest: bi, t, f, n0: f.length, seriesTxt: e && e.series !== '' && isNaN(Number(e.series)) ? e.series : null };
     const idx = ejsDelDia().findIndex(x => x.s.key === key && x.bi === bi && x.ei === ei); if (idx >= 0) S.sel = idx;
     render();
+    if (!e) elegirEjercicio(C.$('#e-nom'));
   }
 
   /* ----- Eventos ----- */
@@ -781,18 +784,14 @@ export async function viewCalendario(p1 = '', p2 = '') {
     root.onchange = ev => {
       if (ev.target.dataset.adaptar != null) { const a = ev.target.value; if (!a) return; S.vista = 'dia'; S.sel = 0; C.toast(`Cambiá lo que necesites: queda solo para ${nombreAl(a)}`); return ir(`#/calendario/${enc(a)}`); }
       const t = ev.target, ds = t.dataset;
-      if (t.id === 'e-filtro' && hoja?.tipo === 'ej') {
-        // Cambia solo las sugerencias del casillero "Ejercicio", sin redibujar la hoja.
-        hoja.filtroEj = filtroEjCal = t.value; const dl = C.$('#cal-ejs');
-        if (dl) dl.innerHTML = Bib.opcionesEj(Bib.nombresEjFiltrados(apoyo.ejLib, t.value));
-        C.$('#e-nom')?.focus(); return;
-      }
       if (ds.filtro) { t.checked ? S.filtro.add(ds.filtro) : S.filtro.delete(ds.filtro); return render(); }
       if (ds.sest) { const s = sesion(ds.sest); if (s) hacer(null, () => accActualizar(s, { estado: t.value }, 'Cambiar estado'), `Marcada como ${ESTADOS[t.value][0].toLowerCase()}`); return; }
       if (ds.snom) return editarRutina(ds.snom, 'Cambiar nombre', r => { r.nombre = t.value.trim(); });
       if (ds.bnom) { const [k, bi] = ds.bnom.split('|'); return editarRutina(k, 'Cambiar nombre del bloque', r => { r.bloques[Number(bi)].nombre = t.value.trim(); }); }
       if ((t.id === 'e-nom' || t.id === 'e-vid') && hoja?.tipo === 'ej') {
         // Solo se actualiza la vista previa del video: redibujar toda la hoja haría perder el toque en "Guardar".
+        // Si cambió de ejercicio, el video del anterior no queda pegado (salvo que lo haya puesto el entrenador).
+        if (t.id === 'e-nom' && t.value !== hoja.t.nombre) { const antes = apoyo.ejLib.find(x => x.id && x.id === hoja.t.ejercicioId), ev = C.$('#e-vid'); if (antes && ev.value === (antes.video || '')) ev.value = ''; delete hoja.t.ejercicioId; }
         leerHojaEj(); const v = videoDe(hoja.t), prev = C.$('#e-prev');
         if (prev) prev.innerHTML = v ? `<details class="vid" open><summary>▶ Ver video${hoja.t.video ? '' : ' (de la biblioteca)'}</summary>${Bib.videoHtml(v, hoja.t.nombre)}</details>` : '<p class="hint">Este ejercicio todavía no tiene video.</p>';
         return;

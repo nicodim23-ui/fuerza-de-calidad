@@ -2,9 +2,11 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261229-2137';
+import { ico } from './iconos.js?v=20261229-2159';
+import * as Carp from './carpetas.js?v=20261229-2159';
+import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261229-2159';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
-export function initBiblioteca(ctx) { C = ctx; }
+export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
 /* ---------- Listas fijas ---------- */
 export const CATEGORIAS = ['Fuerza', 'Velocidad', 'Movilidad', 'Estabilidad', 'Resistencia'];
@@ -34,33 +36,6 @@ const TIPOS = ['Dominante de rodilla', 'Dominante de cadera', 'Empuje horizontal
   'Tracción vertical', 'Unilateral', 'Zona media: anti-extensión', 'Zona media: anti-rotación', 'Zona media: anti-flexión lateral',
   'Zona media: flexión', 'Pliometría y saltos', 'Carrera y cambios de dirección', 'Acarreos', 'Potencia y olímpicos',
   'Movilidad articular', 'Elongación', 'Autoliberación', 'Cardio', 'Otros'];
-// Filtro "Tipo de ejercicio" para elegir ejercicios al armar rutinas y sesiones (por agrupación).
-// Solo muestra las agrupaciones que tienen ejercicios. El valor lleva "g:" adelante.
-export function filtroEjHtml(id, ejLib, valor = '') {
-  const lib = ejLib.filter(x => x.nombre);
-  const gs = AGRUPACIONES.map(g => [g, lib.filter(e => gruposDe(e).includes(g)).length]).filter(([, n]) => n);
-  return `<select id="${id}" data-filtro-ej><option value="">Todos (${new Set(lib.map(x => x.nombre)).size})</option>
-    ${gs.map(([g, n]) => `<option value="${C.esc('g:' + g)}" ${'g:' + g === valor ? 'selected' : ''}>${C.esc(g)} (${n})</option>`).join('')}</select>`;
-}
-// Casillero "Ejercicio": al tocarlo se vacía para que se vea la lista entera y se pueda elegir otro
-// sin borrar a mano. Si se sale sin elegir nada, vuelve el ejercicio que estaba.
-document.addEventListener('focusin', ev => {
-  const i = ev.target; if (!i.matches?.('input[list="lib-ejs"], input[list="cal-ejs"]') || !i.value) return;
-  i.dataset.antes = i.value; i.placeholder = i.value; i.value = '';
-  try { i.showPicker?.(); } catch (e) { /* algunos navegadores no abren la lista solos */ }
-});
-document.addEventListener('focusout', ev => {
-  const i = ev.target; if (i.dataset?.antes === undefined) return;
-  if (!i.value.trim()) i.value = i.dataset.antes;
-  i.placeholder = i.matches('[list="cal-ejs"]') ? 'Ej: Sentadilla goblet' : 'Ejercicio';
-  delete i.dataset.antes;
-});
-export function nombresEjFiltrados(ejLib, valor = '') {
-  const [k, v] = [valor.slice(0, 2), valor.slice(2)];
-  const pasa = e => !valor || (k === 'g:' ? gruposDe(e).includes(v) : e.tipo === v);
-  return [...new Set(ejLib.filter(e => e.nombre && pasa(e)).map(x => x.nombre))].sort((a, b) => a.localeCompare(b, 'es'));
-}
-export const opcionesEj = nombres => nombres.map(x => `<option value="${C.esc(x)}">`).join('');
 const EQUIPOS = ['Peso corporal', 'Mancuernas', 'Barra y discos', 'Kettlebell', 'Bandas', 'Banda de suspensión', 'Banco plano',
   'Rack de sentadillas', 'Barra de dominadas', 'Cajón de salto', 'Balón medicinal', 'Fitball', 'Máquina de poleas', 'Máquina',
   'Trap bar', 'Rodillo', 'Pelota de masaje', 'Conos', 'Escalera de coordinación'];
@@ -417,17 +392,25 @@ const POR_PAGINA = 25;
 
 const listar = col => col === 'rutinas' ? C.store.listRutinas() : C.store.listLib(col);
 
-export async function viewBiblioteca(t) {
+// ruta: en la pestaña Rutinas, la carpeta abierta.
+export async function viewBiblioteca(t, ruta = '') {
   if (t && TABS.some(([k]) => k === t)) libTab = t;
   C.setNav('biblioteca'); C.view.className = libTab === 'ejercicios' ? 'view wide' : 'view';
   const tabsHtml = `<div class="tabs" role="tablist">${TABS.map(([k, l]) => `<a role="tab" class="tab" href="#/biblioteca/${k}" aria-selected="${k === libTab}">${l}</a>`).join('')}</div>`;
   C.view.innerHTML = C.head('Biblioteca') + tabsHtml + `<p class="hint">Cargando…</p>`;
-  const items = await listar(libTab);
+  const [items, datosCarp] = await Promise.all([listar(libTab), libTab === 'rutinas' ? Carp.cargarCarpetas() : null]);
   if (libTab === 'ejercicios') await cargarBaseOculta();
-  const cuerpo = libTab === 'ejercicios' ? tabEjercicios(items, await compartirEjercicios(items)) : tabGenerica(libTab, items);
+  const cuerpo = libTab === 'ejercicios' ? tabEjercicios(items, await compartirEjercicios(items)) : libTab === 'rutinas' ? Carp.carpetasHtml(items, datosCarp, ruta) : tabGenerica(libTab, items);
   C.view.innerHTML = C.head('Biblioteca') + C.demoNotice() + tabsHtml + cuerpo;
   const sel = C.view.querySelector('.tab[aria-selected="true"]'); if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
   wireLista();
+  if (libTab === 'rutinas') Carp.conectarCarpetas(items, datosCarp, ruta);
+}
+// La carpeta de un alumno (desde su ficha): si todavía no existe, se crea.
+export async function viewCarpetaAlumno(id) {
+  const a = await C.store.getAlumno(id); if (!a) return viewBiblioteca('rutinas');
+  const { regs } = await Carp.cargarCarpetas(), ruta = Carp.carpetaDeAlumno(a, regs);
+  await Carp.asegurarCarpeta(ruta, a.id); location.replace(Carp.hrefCarpeta(ruta));
 }
 
 function wireLista() {
@@ -860,7 +843,7 @@ function tablaBloque(b, bi, n, { ro = false, titulo = '' } = {}) {
     return `<tr class="${ei === g ? 'g0' : ''}${enGrupo ? ' eg' : ''}">
       <td class="fijo"><div class="ejcel">${ro ? `<span class="ejn">${ei + 1}</span><span class="ejnom">${C.esc(e.nombre)}</span>`
         : `<button type="button" class="ejn" data-act="hoja" data-b="${bi}" data-e="${ei}" aria-label="Opciones de ${C.esc(e.nombre || `ejercicio ${ei + 1}`)}">${ei + 1}</button>
-        <input class="ejnom" id="x-${bi}-${ei}-n" ${at(ei, 'nombre')} value="${C.esc(e.nombre)}" list="lib-ejs" placeholder="Ejercicio" autocomplete="off" aria-label="Ejercicio ${ei + 1}">`}</div></td>
+        <input class="ejnom" id="x-${bi}-${ei}-n" ${at(ei, 'nombre')} value="${C.esc(e.nombre)}" ${attrsElegir} placeholder="Elegir ejercicio" autocomplete="off" aria-label="Ejercicio ${ei + 1}">`}</div></td>
       ${W.map(w => SEM_CAMPOS.map(([k, , modo]) => `<td>${cel(e, ei, k, w, modo)}</td>`).join('')
         + (ei === g ? `<td class="ser"${tam[g] > 1 ? ` rowspan="${tam[g]}"` : ''}>${cel(e, ei, 'series', w, 'text')}</td>` : '')).join('')}
     </tr>`;
@@ -906,8 +889,8 @@ function editorBloques(estado) {
   // estado: { bloques, unico, semanas, plantillas, ejLib, bloquesLib, hoja, onCambio }
   const n = estado.semanas || 1;
   prepararBloques(estado.bloques, n);
-  const nombresEj = nombresEjFiltrados(estado.ejLib, estado.filtroEj || '');
-  const html = `<div class="field filtroej"><label for="r-filtro">Tipo de ejercicio</label>${filtroEjHtml('r-filtro', estado.ejLib, estado.filtroEj || '')}</div>` + estado.bloques.map((b, bi) => `<section class="panel bloque">
+  usarEjercicios(estado.ejLib);
+  const html = estado.bloques.map((b, bi) => `<section class="panel bloque">
       ${tablaBloque(b, bi, n, { titulo: estado.unico ? 'Ejercicios' : '' })}
       <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Ejercicio</button>
         ${estado.unico ? '' : `<button type="button" class="btn small ghost" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
@@ -920,7 +903,6 @@ function editorBloques(estado) {
       ${estado.bloquesLib.length ? `<div class="field"><label for="r-lib">Sumar un bloque de tu biblioteca</label>
         <select id="r-lib" data-act="lib-b"><option value="">Bloque guardado…</option>${estado.bloquesLib.map(b => `<option value="${C.esc(b.id)}">${C.esc(b.nombre)}${b.carpeta ? ` (${C.esc(b.carpeta)})` : ''}</option>`).join('')}</select></div>` : ''}
     </div>`) + hojaEjercicio(estado) + `
-    <datalist id="lib-ejs">${opcionesEj(nombresEj)}</datalist>
     <datalist id="r-bloques">${BLOQUES_SUGERIDOS.map(x => `<option value="${C.esc(x)}">`).join('')}</datalist>`;
   return html;
 }
@@ -951,9 +933,10 @@ function conectarEditor(f, estado, render) {
   });
   f.addEventListener('change', ev => {
     const t = ev.target, { act, b, e: ei } = t.dataset;
-    if (t.id === 'r-filtro') { estado.filtroEj = t.value; const dl = document.getElementById('lib-ejs'); if (dl) dl.innerHTML = opcionesEj(nombresEjFiltrados(estado.ejLib, t.value)); return; }
     if (t.dataset.k === 'nombre' && ei !== undefined) {
       const e = B[b].ejercicios[ei], lib = estado.ejLib.find(x => x.nombre.toLowerCase() === t.value.trim().toLowerCase());
+      // Si cambia de ejercicio, el video del anterior no queda pegado (salvo que lo haya puesto el entrenador).
+      const antes = e.ejercicioId && estado.ejLib.find(x => x.id === e.ejercicioId); if (antes && antes !== lib && e.video === antes.video) e.video = '';
       if (lib) { e.ejercicioId = lib.id; if (!e.video && lib.video) e.video = lib.video; } else delete e.ejercicioId;
     }
     if (act === 'junto') {
@@ -985,7 +968,7 @@ function conectarEditor(f, estado, render) {
     const ordenar = ejs => { if (ejs[0]) delete ejs[0].junto; };
     if (act === 'hoja') { estado.hoja = { b, e: ei }; redibujar(); }
     if (act === 'cerrar-hoja') { estado.hoja = null; redibujar(); }
-    if (act === 'add-ej') { const ejs = B[b].ejercicios; ejs.push(prepararEj(nuevoEj(), estado.semanas)); render(`#x-${b}-${ejs.length - 1}-n`); }
+    if (act === 'add-ej') { const ejs = B[b].ejercicios; ejs.push(prepararEj(nuevoEj(), estado.semanas)); const s = `#x-${b}-${ejs.length - 1}-n`; render(s); elegirEjercicio(C.$(s)); }
     if (act === 'del-ej') { const ejs = B[b].ejercicios; ejs.splice(ei, 1); ordenar(ejs); estado.hoja = null; redibujar(); estado.onCambio?.(); }
     if (act === 'up-ej' || act === 'down-ej') {
       const ejs = B[b].ejercicios, d = act === 'up-ej' ? -1 : 1; mv(ejs, ei, d); ordenar(ejs);
@@ -1081,10 +1064,11 @@ export function torta(conteo) {
 export async function viewRutina(id, modo) {
   if (id === 'nueva' || modo === 'editar') return editarRutina(id);
   C.setNav('biblioteca'); C.view.className = 'view';
-  const volver = back('#/biblioteca/rutinas', 'Rutinas');
+  let volver = back('#/biblioteca/rutinas', 'Rutinas');
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   const [r, apoyo] = await Promise.all([C.store.getRutina(id), cargarApoyo()]);
   if (!r) { C.view.innerHTML = vacio('#/biblioteca/rutinas', 'No se encontró esa rutina.'); return; }
+  volver = back(Carp.hrefCarpeta(r.carpeta), r.carpeta || 'Rutinas');
   const x = resumenRutina(r), conteo = {};
   (r.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { const c = categoriaDe(e, apoyo.ejLib); conteo[c] = (conteo[c] || 0) + 1; }));
   const principal = Object.entries(conteo).sort((a, b) => b[1] - a[1])[0]?.[0] || '—';
@@ -1119,11 +1103,11 @@ export async function viewRutina(id, modo) {
 /* ---------- Rutina: editor ---------- */
 async function editarRutina(id) {
   C.setNav('biblioteca'); C.view.className = 'view armar';
-  const volver = back(id === 'nueva' ? '#/biblioteca/rutinas' : `#/rutina/${id}`, id === 'nueva' ? 'Rutinas' : 'Detalle');
+  const volver = back(id === 'nueva' ? Carp.hrefCarpeta(Carp.carpetaAbierta()) : `#/rutina/${id}`, id === 'nueva' ? 'Rutinas' : 'Detalle');
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   const nb = nombre => ({ id: C.uid(), nombre, ejercicios: [nuevoEj()] });
-  const [todas, apoyo] = await Promise.all([C.store.listRutinas(), cargarApoyo()]);
-  let r = id === 'nueva' ? { nombre: '', descripcion: '', carpeta: '', tags: [], semanas: 4, bloques: [nb('Entrada en calor'), nb('Desarrollo')] } : todas.find(x => x.id === id) || await C.store.getRutina(id);
+  const [todas, apoyo, datosCarp] = await Promise.all([C.store.listRutinas(), cargarApoyo(), Carp.cargarCarpetas()]);
+  let r = id === 'nueva' ? { nombre: '', descripcion: '', carpeta: Carp.carpetaAbierta(), tags: [], semanas: 4, bloques: [nb('Entrada en calor'), nb('Desarrollo')] } : todas.find(x => x.id === id) || await C.store.getRutina(id);
   if (!r) { C.view.innerHTML = vacio('#/biblioteca/rutinas', 'No se encontró esa rutina.'); return; }
   r = limpio(r); r.bloques = r.bloques || []; r.semanas = r.semanas || 1;
   // Suma a las sugerencias los ejercicios ya escritos en otras rutinas.
@@ -1138,8 +1122,9 @@ async function editarRutina(id) {
         <section class="panel">
           <div class="fila1"><div class="field"><label for="r-nombre">Nombre de la rutina</label><input id="r-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
           <div class="field corto"><label for="r-sem">Semanas</label><select id="r-sem">${[1, 2, 3, 4, 5, 6, 8].map(k => `<option value="${k}" ${k === r.semanas ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
-          ${masDatos([r.descripcion, r.carpeta, tagsTxt(r.tags)], `<div class="field"><label for="r-desc">Descripción (opcional)</label><textarea id="r-desc" class="short" placeholder="Para quién es, qué se busca">${C.esc(r.descripcion)}</textarea></div>
-          <div class="grid2">${campoCarpeta(r, todas)}${campoTags(r)}</div>`)}
+          ${Carp.ubicacionHtml(r.carpeta, todas, datosCarp)}
+          ${masDatos([r.descripcion, tagsTxt(r.tags)], `<div class="field"><label for="r-desc">Descripción (opcional)</label><textarea id="r-desc" class="short" placeholder="Para quién es, qué se busca">${C.esc(r.descripcion)}</textarea></div>
+          ${campoTags(r)}`, 'Descripción y etiquetas (opcional)')}
         </section>
         <div class="stats three" id="r-res" aria-live="polite">${resumenHtml()}</div>
         ${editorBloques(estado)}
@@ -1148,7 +1133,8 @@ async function editarRutina(id) {
         ${r.id ? `<button class="btn ghost block" type="button" id="r-del">Borrar rutina</button>` : ''}
       </form>`;
     const f = C.$('#f-rut');
-    ['#r-nombre', '#r-desc', '#g-carpeta', '#g-tags'].forEach(s => { C.$(s).oninput = () => { r.nombre = C.$('#r-nombre').value; r.descripcion = C.$('#r-desc').value; leerComunes(r); }; });
+    Carp.conectarUbicacion(todas, datosCarp, v => { r.carpeta = v; });
+    ['#r-nombre', '#r-desc', '#g-tags'].forEach(s => { C.$(s).oninput = () => { r.nombre = C.$('#r-nombre').value; r.descripcion = C.$('#r-desc').value; leerComunes(r); }; });
     conectarEditor(f, estado, render); conectarMas();
     C.$('#r-sem').onchange = ev => { r.semanas = estado.semanas = Number(ev.target.value); const sy = scrollY; render(); scrollTo(0, sy); };
     f.onsubmit = ev => {
@@ -1161,7 +1147,7 @@ async function editarRutina(id) {
       C.busy(f.querySelector('[type=submit]'), async () => { const s = await C.store.saveRutina(limpio(n)); C.toast('Rutina guardada'); location.hash = `#/rutina/${s.id}`; });
     };
     const del = C.$('#r-del');
-    if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar la rutina', async () => { await C.store.deleteRutina(r.id); C.toast('Rutina borrada'); location.hash = '#/biblioteca/rutinas'; });
+    if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar la rutina', async () => { await C.store.deleteRutina(r.id); C.toast('Rutina borrada'); location.hash = Carp.hrefCarpeta(r.carpeta); });
     if (foco) { const el = C.$(foco); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
   }
   render();
@@ -1179,7 +1165,7 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
   const volverHref = `#/calendario/${encodeURIComponent(alumnoId)}`, volver = back(volverHref, 'Calendario');
   C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaIso || '')) { C.view.innerHTML = volver + `<div class="empty"><p>Fecha no válida.</p></div>`; return; }
-  const [alumno, asigs, apoyo, todas] = await Promise.all([C.store.getAlumno(alumnoId), C.store.listAsignaciones(alumnoId), cargarApoyo(), C.store.listRutinas()]);
+  const [alumno, asigs, apoyo, todas, datosCarp] = await Promise.all([C.store.getAlumno(alumnoId), C.store.listAsignaciones(alumnoId), cargarApoyo(), C.store.listRutinas(), Carp.cargarCarpetas()]);
   if (!alumno) { C.view.innerHTML = volver + `<div class="empty"><p>No se encontró ese alumno.</p></div>`; return; }
   const nueva = asigId === 'nueva', asig = nueva ? null : asigs.find(x => x.id === asigId);
   if (!nueva && !asig) { C.view.innerHTML = volver + `<div class="empty"><p>No se encontró esa sesión.</p></div>`; return; }
@@ -1188,7 +1174,8 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
   r.bloques = r.bloques || [];
   const conocidos = new Set(apoyo.ejLib.map(x => x.nombre.toLowerCase()));
   todas.forEach(t => (t.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { if (e.nombre && !conocidos.has(e.nombre.toLowerCase())) { conocidos.add(e.nombre.toLowerCase()); apoyo.ejLib.push({ id: '', nombre: e.nombre }); } })));
-  let repetir = 1, aBiblioteca = false;
+  const suya = Carp.carpetaDeAlumno(alumno, datosCarp.regs);
+  let repetir = 1, aBiblioteca = false, carpeta = suya;
   const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div><div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
   // El resto de la semana (lunes a domingo) de este alumno, al costado, para no repetir ejercicios.
   const lunes = lunesDe(fechaIso), domingo = addDays(lunes, 6), nN = t => String(t || '').trim().toLowerCase();
@@ -1227,6 +1214,7 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
           <div class="field"><label for="s-nombre">Nombre de la sesión</label><input id="s-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
           ${nueva ? `<div class="field"><label for="s-rep">Repetir</label><select id="s-rep">${[1, 2, 3, 4, 6, 8].map(k => `<option value="${k}" ${k === repetir ? 'selected' : ''}>${k === 1 ? 'Solo este día' : `El mismo día durante ${k} semanas`}</option>`).join('')}</select></div>` : ''}
           <label class="check"><input type="checkbox" id="s-lib" ${aBiblioteca ? 'checked' : ''}><span>Guardarla también en mi biblioteca</span></label>
+          <div id="s-ubic" ${aBiblioteca ? '' : 'hidden'}>${Carp.ubicacionHtml(carpeta, todas, datosCarp)}</div>
         </section>
         <div class="stats three" id="s-res" aria-live="polite">${resumenHtml()}</div>
         ${editorBloques(estado)}
@@ -1236,7 +1224,8 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
       </form></div>`;
     const f = C.$('#f-ses');
     C.$('#s-nombre').oninput = ev => { r.nombre = ev.target.value; };
-    C.$('#s-lib').onchange = ev => { aBiblioteca = ev.target.checked; };
+    C.$('#s-lib').onchange = ev => { aBiblioteca = ev.target.checked; C.$('#s-ubic').hidden = !aBiblioteca; };
+    Carp.conectarUbicacion(todas, datosCarp, v => { carpeta = v; });
     const rep = C.$('#s-rep'); if (rep) rep.onchange = ev => { repetir = Number(ev.target.value); };
     conectarEditor(f, estado, render);
     marcar();
@@ -1249,8 +1238,9 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
       C.busy(f.querySelector('[type=submit]'), async () => {
         let rutinaId = asig?.rutinaId || '';
         if (aBiblioteca) {
-          const g = await C.store.saveRutina(limpio({ nombre, descripcion: '', carpeta: '', tags: [], semanas: 1, bloques }));
+          const g = await C.store.saveRutina(limpio({ nombre, descripcion: '', carpeta, tags: [], semanas: 1, bloques }));
           rutinaId = g.id;
+          if (carpeta.split(' / ')[0] === suya) await Carp.asegurarCarpeta(suya, alumno.id).catch(e => console.error(e));
         }
         if (nueva) {
           const ya = new Set(asigs.map(x => x.fecha + '|' + (x.rutina?.nombre || '')));

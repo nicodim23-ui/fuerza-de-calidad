@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261229-2137';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261229-2159';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -134,6 +134,8 @@ function localStore() {
     // Plantillas de evaluación de este entrenador y evaluaciones de un alumno.
     async getPlantillasEval() { return load().plantillasEval || null; },
     async savePlantillasEval(l) { load().plantillasEval = l; save(); },
+    async getCarpetasRutinas() { return load().carpetasRutinas || []; },
+    async saveCarpetasRutinas(l) { load().carpetasRutinas = l; save(); },
     async saveEvaluaciones(id, fn) { const a = load().alumnos.find(y => y.id === id); if (!a) throw new Error('No se encontró ese alumno.'); a.evaluaciones = fn(a.evaluaciones || []); save(); return a.evaluaciones; },
     async deleteAsignacion(alumnoId, id) {
       load(); mem.asignaciones[alumnoId] = (mem.asignaciones[alumnoId] || []).filter(x => x.id !== id); save();
@@ -356,6 +358,9 @@ async function firebaseStore() {
     // evaluaciones en la ficha del alumno (campo "evaluaciones"), así no hacen falta reglas nuevas.
     getPlantillasEval: wrap(async () => (await F.getDoc(F.doc(db, 'usuarios', me().uid))).data()?.plantillasEval || null),
     savePlantillasEval: wrap(l => F.setDoc(F.doc(db, 'usuarios', me().uid), { plantillasEval: l }, { merge: true })),
+    // Carpetas de rutinas: también en el perfil del entrenador (carpetasRutinas), cada uno las suyas.
+    getCarpetasRutinas: wrap(async () => (await F.getDoc(F.doc(db, 'usuarios', me().uid))).data()?.carpetasRutinas || []),
+    saveCarpetasRutinas: wrap(l => F.setDoc(F.doc(db, 'usuarios', me().uid), { carpetasRutinas: l }, { merge: true })),
     saveEvaluaciones: wrap((id, fn) => F.runTransaction(db, async t => {
       const ref = F.doc(db, 'alumnos', id), d = await t.get(ref), l = fn(d.data()?.evaluaciones || []);
       t.update(ref, { evaluaciones: l }); return l;
