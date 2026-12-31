@@ -1,7 +1,7 @@
 // Ventana para elegir un ejercicio en dos pasos: primero el tipo y después los ejercicios de ese tipo.
 // La usan las planillas (rutinas, bloques y sesiones) y la hoja de ejercicio del calendario.
-import { ico } from './iconos.js?v=20261230-1941';
-import { AGRUPACIONES, cambiarTipo, gruposDe, colorGrupo, thumb } from './biblioteca.js?v=20261230-1941';
+import { ico } from './iconos.js?v=20261230-2142';
+import { AGRUPACIONES, cambiarTipo, gruposDe, colorGrupo, thumb } from './biblioteca.js?v=20261230-2142';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -93,3 +93,56 @@ document.addEventListener('keydown', ev => {
   const letra = ev.key.length === 1 && ev.key !== ' ';
   if (letra || ['Enter', ' ', 'ArrowDown'].includes(ev.key)) { ev.preventDefault(); elegirEjercicio(i, letra ? ev.key : ''); }
 });
+
+/* ---------- Insertar bloques enteros ---------- */
+// La parte de la sesión se deduce del nombre del bloque.
+const PARTES = [['Entrada en calor', /calor|activaci|movilidad|calentamiento/], ['Potencia', /potencia|balistic|salto|pliom|olimpic|velocidad/],
+  ['Zona media', /zona media|core|abdomin/], ['Vuelta a la calma', /calma|elonga|estira|flexib|finaliz/],
+  ['Parte principal', /principal|fuerza|desarrollo|complement|hipertrofia|tren |circuito/]];
+const ORDEN_PARTES = ['Entrada en calor', 'Potencia', 'Parte principal', 'Zona media', 'Vuelta a la calma', 'Otros'];
+export const parteDe = nombre => { const t = norm(nombre); return PARTES.find(([, re]) => re.test(t))?.[0] || 'Otros'; };
+const conNombre = b => (b.ejercicios || []).filter(e => (e.nombre || '').trim());
+// Los bloques guardados y los que ya están en las rutinas; los iguales aparecen una sola vez.
+function juntarBloques(guardados, rutinas) {
+  const vistos = new Set(), l = [];
+  const sumar = (b, origen, lib) => {
+    const ejs = conNombre(b); if (!ejs.length) return;
+    const k = JSON.stringify([norm(b.nombre), ejs.map(e => [norm(e.nombre), e.series ?? '', e.reps ?? '', e.carga ?? ''].map(String))]);
+    if (vistos.has(k)) return; vistos.add(k);
+    l.push({ b, ejs, origen, lib, nombre: (b.nombre || '').trim() || 'Bloque', parte: parteDe(b.nombre) });
+  };
+  guardados.forEach(b => sumar(b, 'Bloque guardado', b));
+  rutinas.forEach(r => (r.bloques || []).forEach(b => sumar(b, r.nombre || 'Rutina', null)));
+  return l;
+}
+export const hayBloques = (guardados, rutinas) => guardados.some(b => conNombre(b).length) || rutinas.some(r => (r.bloques || []).some(b => conNombre(b).length));
+// Ventana para marcar uno o varios bloques; "listo" los recibe en el orden en que se marcaron.
+export function elegirBloques(guardados, rutinas, listo) {
+  const todos = juntarBloques(guardados, rutinas), marcados = []; let parte = '', q = '';
+  const partes = ORDEN_PARTES.filter(p => todos.some(x => x.parte === p));
+  const { h, cerrar } = abrirHoja(`
+    <div class="hojatop"><h2 id="hs-t">Insertar bloques</h2><button type="button" class="btn small" data-csuelta>Cerrar</button></div>
+    ${partes.length > 1 ? `<div class="chips eb-partes">${['', ...partes].map(p => `<button type="button" class="btn small" data-parte="${esc(p)}" aria-pressed="${p === ''}">${esc(p || 'Todos')} <b>${p ? todos.filter(x => x.parte === p).length : todos.length}</b></button>`).join('')}</div>` : ''}
+    <input id="eb-q" type="search" autocomplete="off" aria-label="Buscar bloque" placeholder="Buscar por bloque, ejercicio o rutina">
+    <div class="eb-lista">${todos.map((x, i) => `<label class="check" data-i="${i}"><input type="checkbox" value="${i}"><span><b>${esc(x.nombre)}</b> <span class="sub">${esc(x.lib ? x.origen : `De ${x.origen}`)}</span>
+      <span class="eb-ejs">${x.ejs.map(e => `${esc(e.nombre)}${e.series || e.reps ? ` <i>${esc([e.series, e.reps].filter(v => v || v === 0).join('×'))}</i>` : ''}`).join(' · ')}</span></span></label>`).join('')}
+      <p class="hint" id="eb-nada" hidden>No hay bloques así.</p></div>
+    <div class="eb-pie"><button type="button" class="btn primary block" id="eb-ok" disabled>Marcá los bloques que querés insertar</button></div>`, { ancha: true });
+  h.classList.add('elegir-bl');
+  const ok = h.querySelector('#eb-ok');
+  const filtrar = () => {
+    const t = norm(q).split(/\s+/).filter(Boolean); let n = 0;
+    h.querySelectorAll('.eb-lista label').forEach(li => {
+      const x = todos[li.dataset.i], txt = norm([x.nombre, x.origen, ...x.ejs.map(e => e.nombre)].join(' '));
+      li.hidden = !!(parte && x.parte !== parte) || !t.every(p => txt.includes(p)); if (!li.hidden) n++;
+    });
+    h.querySelector('#eb-nada').hidden = n > 0;
+  };
+  h.querySelector('#eb-q').oninput = ev => { q = ev.target.value; filtrar(); };
+  h.querySelectorAll('[data-parte]').forEach(b => { b.onclick = () => { parte = b.dataset.parte; h.querySelectorAll('[data-parte]').forEach(o => o.setAttribute('aria-pressed', o === b)); filtrar(); }; });
+  h.querySelector('.eb-lista').onchange = ev => {
+    const i = Number(ev.target.value); if (ev.target.checked) marcados.push(i); else marcados.splice(marcados.indexOf(i), 1);
+    ok.disabled = !marcados.length; ok.textContent = !marcados.length ? 'Marcá los bloques que querés insertar' : marcados.length === 1 ? 'Insertar 1 bloque' : `Insertar ${marcados.length} bloques`;
+  };
+  ok.onclick = () => { const l = marcados.map(i => todos[i]); cerrar(true); listo(l); };
+}

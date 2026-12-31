@@ -1286,7 +1286,7 @@ button, a, label, summary { touch-action: manipulation; }
 .armar .panel.bloque .rowbtns { padding: 5px 6px; gap: 4px; flex-wrap: nowrap; align-items: center; }
 .armar .panel.bloque .rowbtns .btn.small { min-height: 32px; min-width: 34px; padding: 2px 9px; font-size: .8rem; border-radius: 8px; box-shadow: none; }
 .armar .panel.sumar { flex-direction: row; align-items: center; }
-.armar .panel.sumar .rowbtns { flex: none; } .armar .panel.sumar .field { flex: 1; }
+.armar .panel.sumar .rowbtns { flex: 1; min-width: 0; flex-wrap: wrap; } .armar .panel.sumar .field { flex: 1; }
 .armar .panel.sumar .field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .armar .panel.sumar .btn { min-height: 40px; }
 .armar .form > .btn.block { min-height: 44px; }
@@ -1380,6 +1380,12 @@ input[data-elegir-ej] { cursor: pointer; }
 .camino { color: var(--dim); overflow-wrap: anywhere; } .camino a { color: var(--accent-text); display: inline-block; padding: 8px 0; }
 .cr-todo { display: flex; flex-direction: column; gap: 14px; } .cr-todo[hidden], #cr-res[hidden], #u-csub[hidden], #cn-cnom[hidden], #s-ubic[hidden] { display: none; }
 .cr-todo .ico { font-size: 1.3rem; }
+/* Insertar bloques enteros en una rutina */
+.elegir-bl { height: 86vh; padding-bottom: 0; } .elegir-bl > .eb-lista { flex: 1 1 auto; }
+.eb-partes { gap: 6px; } .eb-partes [aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text); }
+.eb-lista { display: flex; flex-direction: column; } .eb-lista .check { padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .eb-lista .check[hidden] { display: none; }
+.eb-ejs { display: block; margin-top: 2px; font-size: .88rem; color: var(--muted); } .eb-ejs i { font-style: normal; color: var(--gold-text); white-space: nowrap; }
+.eb-pie { position: sticky; bottom: 0; background: #FFFFFF; padding: 10px 0 calc(14px + env(safe-area-inset-bottom)); }
 .traer { display: flex; flex-direction: column; } .traer .check { padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .traer .check[hidden] { display: none; }
 
 /* Cambiar el tipo de un ejercicio */
