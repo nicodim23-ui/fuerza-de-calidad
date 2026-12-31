@@ -1,11 +1,11 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import { ico, anillo } from './iconos.js?v=20261230-2230';
-import * as Bib from './biblioteca.js?v=20261230-2230';
-import * as Chat from './chat.js?v=20261230-2230';
-import * as Ins from './instalar.js?v=20261230-2230';
-import * as Resp from './respaldo.js?v=20261230-2230';
-import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261230-2230';
+import { ico, anillo } from './iconos.js?v=20261230-2240';
+import * as Bib from './biblioteca.js?v=20261230-2240';
+import * as Chat from './chat.js?v=20261230-2240';
+import * as Ins from './instalar.js?v=20261230-2240';
+import * as Resp from './respaldo.js?v=20261230-2240';
+import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261230-2240';
 
 let C;
 // Aviso arriba de los ejercicios unidos (superserie, circuito), para que se entienda que se hacen uno atrás del otro.

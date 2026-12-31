@@ -1,7 +1,7 @@
 // Ventana para elegir un ejercicio en dos pasos: primero el tipo y después los ejercicios de ese tipo.
 // La usan las planillas (rutinas, bloques y sesiones) y la hoja de ejercicio del calendario.
-import { ico } from './iconos.js?v=20261230-2230';
-import { AGRUPACIONES, cambiarTipo, gruposDe, colorGrupo, thumb } from './biblioteca.js?v=20261230-2230';
+import { ico } from './iconos.js?v=20261230-2240';
+import { AGRUPACIONES, cambiarTipo, gruposDe, colorGrupo, thumb } from './biblioteca.js?v=20261230-2240';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -118,11 +118,12 @@ function juntarBloques(guardados, rutinas) {
 export const hayBloques = (guardados, rutinas) => guardados.some(b => conNombre(b).length) || rutinas.some(r => (r.bloques || []).some(b => conNombre(b).length));
 // Ventana para marcar uno o varios bloques; "listo" los recibe en el orden en que se marcaron.
 export function elegirBloques(guardados, rutinas, listo) {
-  const todos = juntarBloques(guardados, rutinas), marcados = []; let parte = '', q = '';
+  const todos = juntarBloques(guardados, rutinas), marcados = [], nG = todos.filter(x => x.lib).length; let parte = '', q = '', soloG = false;
   const partes = ORDEN_PARTES.filter(p => todos.some(x => x.parte === p));
   const { h, cerrar } = abrirHoja(`
     <div class="hojatop"><h2 id="hs-t">Insertar bloques</h2><button type="button" class="btn small" data-csuelta>Cerrar</button></div>
     ${partes.length > 1 ? `<div class="chips eb-partes">${['', ...partes].map(p => `<button type="button" class="btn small" data-parte="${esc(p)}" aria-pressed="${p === ''}">${esc(p || 'Todos')} <b>${p ? todos.filter(x => x.parte === p).length : todos.length}</b></button>`).join('')}</div>` : ''}
+    ${nG && nG < todos.length ? `<label class="check eb-solo"><input type="checkbox" id="eb-g"><span>Solo mis bloques guardados (${nG})</span></label>` : ''}
     <input id="eb-q" type="search" autocomplete="off" aria-label="Buscar bloque" placeholder="Buscar por bloque, ejercicio o rutina">
     <div class="eb-lista">${todos.map((x, i) => `<label class="check" data-i="${i}"><input type="checkbox" value="${i}"><span><b>${esc(x.nombre)}</b> <span class="sub">${esc(x.lib ? x.origen : `De ${x.origen}`)}</span>
       <span class="eb-ejs">${x.ejs.map(e => `${esc(e.nombre)}${e.series || e.reps ? ` <i>${esc([e.series, e.reps].filter(v => v || v === 0).join('×'))}</i>` : ''}`).join(' · ')}</span></span></label>`).join('')}
@@ -134,10 +135,11 @@ export function elegirBloques(guardados, rutinas, listo) {
     const t = norm(q).split(/\s+/).filter(Boolean); let n = 0;
     h.querySelectorAll('.eb-lista label').forEach(li => {
       const x = todos[li.dataset.i], txt = norm([x.nombre, x.origen, ...x.ejs.map(e => e.nombre)].join(' '));
-      li.hidden = !!(parte && x.parte !== parte) || !t.every(p => txt.includes(p)); if (!li.hidden) n++;
+      li.hidden = (soloG && !x.lib) || !!(parte && x.parte !== parte) || !t.every(p => txt.includes(p)); if (!li.hidden) n++;
     });
     h.querySelector('#eb-nada').hidden = n > 0;
   };
+  const g = h.querySelector('#eb-g'); if (g) g.onchange = () => { soloG = g.checked; filtrar(); };
   h.querySelector('#eb-q').oninput = ev => { q = ev.target.value; filtrar(); };
   h.querySelectorAll('[data-parte]').forEach(b => { b.onclick = () => { parte = b.dataset.parte; h.querySelectorAll('[data-parte]').forEach(o => o.setAttribute('aria-pressed', o === b)); filtrar(); }; });
   h.querySelector('.eb-lista').onchange = ev => {

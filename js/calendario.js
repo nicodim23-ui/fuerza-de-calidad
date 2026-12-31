@@ -4,12 +4,12 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261230-2230';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2230';
-import * as Bib from './biblioteca.js?v=20261230-2230';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2230';
-import * as Carp from './carpetas.js?v=20261230-2230';
-import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261230-2230';
+import { ico } from './iconos.js?v=20261230-2240';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2240';
+import * as Bib from './biblioteca.js?v=20261230-2240';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2240';
+import * as Carp from './carpetas.js?v=20261230-2240';
+import { usarEjercicios, elegirEjercicio, attrsElegir, elegirBloques, hayBloques } from './elegir.js?v=20261230-2240';
 
 let C;
 let rutinaPre = null;
@@ -284,6 +284,8 @@ export async function viewCalendario(p1 = '', p2 = '') {
         <button class="btn mini ghost" type="button" data-quitar="${C.esc(s.key)}">Quitar</button></div>
     </article>`;
   }
+  // Bloques para insertar en una sesión: los guardados y los de las rutinas.
+  const bloquesLib = apoyo.bloquesLib || [], conBloques = hayBloques(bloquesLib, rutinas);
   const accionesDia = iso => `<div class="diaacc">${esGrupo ? `<button class="btn mini" type="button" data-nueva="${iso}">+ Nueva</button>` : `<a class="btn mini" href="#/sesion/${A}/${iso}/nueva">+ Nueva</a>`}<button class="btn mini" type="button" data-bib="${iso}">Biblioteca</button></div>`;
 
   function gridHtml() {
@@ -434,7 +436,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       ${reporteHtml(s)}
       ${responderHtml(s)}
       ${adaptHtml(s)}
-      <div class="rowbtns dseditar"><button class="btn small${edita ? ' primary' : ''}" type="button" data-editab="${k}" aria-pressed="${edita}">${edita ? `${ico('hecho')} Listo` : `${ico('lapiz')} Editar bloques`}</button></div>
+      <div class="rowbtns dseditar">${conBloques ? `<button class="btn small" type="button" data-insb="${k}">+ Insertar bloques</button>` : ''}<button class="btn small${edita ? ' primary' : ''}" type="button" data-editab="${k}" aria-pressed="${edita}">${edita ? `${ico('hecho')} Listo` : `${ico('lapiz')} Editar bloques`}</button></div>
       ${bloques.map((b, bi) => {
         const ejs = b.ejercicios || [], id = `${k}|${bi}`;
         return `<details class="dbloque" style="--bc:${colorB(bi)}" data-tog="${id}" ${S.cerrados.has(s.key + '|' + bi) ? '' : 'open'}>
@@ -519,7 +521,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       <div class="dcol dsesiones">
         ${lista.map(sesionEditorHtml).join('') || `<div class="panel"><p class="hint">${ocultas ? 'Las sesiones de este día están ocultas por el filtro.' : 'Día libre: no hay sesiones.'}</p></div>`}
         ${ocultas && lista.length ? `<p class="hint">${ocultas} ${ocultas === 1 ? 'sesión oculta' : 'sesiones ocultas'} por el filtro.</p>` : ''}
-        <div class="rowbtns"><button class="btn small primary" type="button" data-nueva="${S.ref}">+ Sesión vacía</button>
+        <div class="rowbtns"><button class="btn small primary" type="button" data-nueva="${S.ref}">+ Sesión vacía</button>${conBloques ? `<button class="btn small" type="button" data-insnueva="${S.ref}">+ Sesión con bloques</button>` : ''}
           <button class="btn small" type="button" data-bib="${S.ref}">Desde la biblioteca</button>
           ${esGrupo ? '' : `<a class="btn small" href="#/sesion/${A}/${S.ref}/nueva">Armar en planilla</a>`}</div>
       </div>
@@ -627,11 +629,11 @@ export async function viewCalendario(p1 = '', p2 = '') {
   atajo = cual => moverHist(cual);
 
   const sesion = key => ses.find(s => s.key === key);
-  async function editarRutina(key, desc, fn, btn) {
+  async function editarRutina(key, desc, fn, btn, msg) {
     const s = sesion(key); if (!s) return;
     const r = limpio(s.rutina || {}); r.bloques = r.bloques || [];
     fn(r);
-    await hacer(btn, () => accActualizar(s, { rutina: r }, desc));
+    await hacer(btn, () => accActualizar(s, { rutina: r }, desc), msg);
   }
   const sesionVacia = () => ({ fecha: '', rutinaId: '', estado: 'pendiente', rutina: { nombre: '', bloques: [{ id: C.uid(), nombre: '', ejercicios: [] }] } });
   const segundoToque = (btn, txt) => { if (btn.dataset.sure) return true; btn.dataset.sure = '1'; btn.textContent = txt; return false; };
@@ -722,6 +724,11 @@ export async function viewCalendario(p1 = '', p2 = '') {
         return editarRutina(k, 'Quitar bloque', r => { r.bloques.splice(Number(bi), 1); }, b);
       }
       if (ds.editab) { S.editando.has(ds.editab) ? S.editando.delete(ds.editab) : S.editando.add(ds.editab); render(); C.view.querySelector(`[data-editab="${CSS.escape(ds.editab)}"]`)?.focus({ preventScroll: true }); return; }
+      if (ds.insb) return elegirBloques(bloquesLib, rutinas, l => editarRutina(ds.insb, Bib.bloquesPuestos(l), r => { Bib.ponerBloques(r.bloques, l, true); }, b, Bib.bloquesPuestos(l)));
+      if (ds.insnueva) return elegirBloques(bloquesLib, rutinas, l => {
+        const x = sesionVacia(); x.fecha = ds.insnueva; x.rutina.nombre = 'Sesión'; Bib.ponerBloques(x.rutina.bloques, l, true);
+        return hacer(b, () => accAgregar(d, [x], 'Nueva sesión'), 'Sesión creada con tus bloques');
+      });
       if (ds.addb) return editarRutina(ds.addb, 'Sumar bloque', r => { r.bloques.push({ id: C.uid(), nombre: '', ejercicios: [] }); }, b);
       if (ds.serie || 'qserie' in ds || 'igualar' in ds) {
         leerHojaEj(); const f = hoja.f;

@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-2230';
-import * as Carp from './carpetas.js?v=20261230-2230';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2230';
+import { ico } from './iconos.js?v=20261230-2240';
+import * as Carp from './carpetas.js?v=20261230-2240';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2240';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -987,6 +987,25 @@ function planillaConTeclado(f, alEntrar) {
   });
 }
 
+// Copia los bloques elegidos (elegirBloques) en B y devuelve el lugar del primero. unaSemana: para una sesión del calendario.
+// Si hay un bloque de esa parte todavía sin ejercicios, ocupa su lugar; si no, la entrada en calor va adelante y el resto al final.
+export function ponerBloques(B, lista, unaSemana = false) {
+  let primero = null; const CALOR = 'Entrada en calor';
+  lista.forEach(({ b: o, nombre, parte, lib }) => {
+    const nuevo = { id: C.uid(), nombre, ...(lib ? { desdeBloque: lib.id } : {}), ejercicios: limpio(o.ejercicios || []).filter(x => (x.nombre || '').trim()).map(x => ({ ...x, id: C.uid() })) };
+    if (unaSemana) nuevo.ejercicios.forEach(e => { Object.assign(e, e.sem?.[0]); delete e.sem; });
+    if (nuevo.ejercicios[0]) delete nuevo.ejercicios[0].junto;
+    const i = B.findIndex(x => !(x.ejercicios || []).some(e => (e.nombre || '').trim()) && (!(x.nombre || '').trim() || parteDe(x.nombre) === parte));
+    if (i >= 0) B.splice(i, 1, nuevo);
+    else if (parte === CALOR) { let p = 0; while (B[p] && parteDe(B[p].nombre) === CALOR) p++; B.splice(p, 0, nuevo); }
+    else B.push(nuevo);
+    primero = primero || nuevo;
+    if (lib) { sumarUso('bloques', lib); lib.usos = (lib.usos || 0) + 1; }
+  });
+  return B.indexOf(primero);
+}
+export const bloquesPuestos = lista => lista.length === 1 ? `Bloque ${lista[0].nombre} agregado` : `${lista.length} bloques agregados`;
+
 // Conecta los eventos del editor. render(foco) vuelve a dibujar la pantalla.
 function conectarEditor(f, estado, render) {
   const B = estado.bloques;
@@ -1071,16 +1090,9 @@ function conectarEditor(f, estado, render) {
     }
     if (act === 'up-b' || act === 'down-b') { mv(B, b, act === 'up-b' ? -1 : 1); redibujar(); }
     if (act === 'insertar-b') elegirBloques(estado.bloquesLib, estado.rutinas || [], lista => {
-      let primero = -1;
-      lista.forEach(({ b: o, nombre, parte, lib }) => {
-        const nuevo = { id: C.uid(), nombre, ...(lib ? { desdeBloque: lib.id } : {}), ejercicios: limpio(o.ejercicios || []).filter(x => (x.nombre || '').trim()).map(x => ({ ...x, id: C.uid() })) };
-        // Si hay un bloque de esa parte todavía sin ejercicios, ocupa su lugar; si no, va al final.
-        const i = B.findIndex(x => !(x.ejercicios || []).some(e => (e.nombre || '').trim()) && (!(x.nombre || '').trim() || parteDe(x.nombre) === parte)), pos = i < 0 ? B.length : i;
-        B.splice(pos, i < 0 ? 0 : 1, nuevo); if (primero < 0) primero = pos;
-        if (lib) { sumarUso('bloques', lib); lib.usos = (lib.usos || 0) + 1; }
-      });
+      const primero = ponerBloques(B, lista);
       redibujar(); estado.onCambio?.(); C.$(`#b-${primero}`)?.scrollIntoView({ block: 'center' });
-      C.toast(lista.length === 1 ? `Bloque ${lista[0].nombre} agregado` : `${lista.length} bloques agregados`);
+      C.toast(bloquesPuestos(lista));
     });
     if (act === 'add-b') { B.push({ id: C.uid(), nombre: '', ejercicios: [prepararEj(nuevoEj(), estado.semanas)] }); render(`#b-${B.length - 1}`); }
     if (act === 'del-b') {
