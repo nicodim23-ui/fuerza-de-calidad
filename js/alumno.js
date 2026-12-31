@@ -1,13 +1,20 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import { ico, anillo } from './iconos.js?v=20261230-2152';
-import * as Bib from './biblioteca.js?v=20261230-2152';
-import * as Chat from './chat.js?v=20261230-2152';
-import * as Ins from './instalar.js?v=20261230-2152';
-import * as Resp from './respaldo.js?v=20261230-2152';
-import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261230-2152';
+import { ico, anillo } from './iconos.js?v=20261230-2205';
+import * as Bib from './biblioteca.js?v=20261230-2205';
+import * as Chat from './chat.js?v=20261230-2205';
+import * as Ins from './instalar.js?v=20261230-2205';
+import * as Resp from './respaldo.js?v=20261230-2205';
+import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261230-2205';
 
 let C;
+// Aviso arriba de los ejercicios unidos (superserie, circuito), para que se entienda que se hacen uno atrás del otro.
+const vanJuntos = (l, ei, tag) => {
+  if ((ei && l[ei].junto) || !l[ei + 1]?.junto) return '';
+  let n = 1; while (l[ei + n]?.junto) n++;
+  return `<${tag} class="vanjuntos">${ico('unir')} Estos ${n} van juntos, uno atrás del otro</${tag}>`;
+};
+
 export function initAlumno(ctx) {
   C = ctx;
   // Escape cierra la ventana abierta (video, "No pude entrenar" o el reporte final).
@@ -268,7 +275,7 @@ export async function viewAlumnoHome() {
       ${x.reporte?.rpe ? `<p class="hint">Hiciste ${x.reporte.duracion} min · esfuerzo ${x.reporte.rpe}/10</p>` : ''}
       <details class="aejs"><summary>${n} ${n === 1 ? 'ejercicio' : 'ejercicios'} · ver la lista</summary>
       ${(x.rutina?.bloques || []).map((b, bi) => `<section class="abloque" style="--bc:${COLB[bi % COLB.length]}"><h3>${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h3>
-        <ol>${(b.ejercicios || []).map((e, ei) => ejHtml(e, bi, `${xi}|${bi}|${ei}`)).join('')}</ol></section>`).join('') || '<p class="hint">Todavía no tiene ejercicios.</p>'}</details>
+        <ol>${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'li') + ejHtml(e, bi, `${xi}|${bi}|${ei}`)).join('')}</ol></section>`).join('') || '<p class="hint">Todavía no tiene ejercicios.</p>'}</details>
       ${boton(x)}
       ${x.estado === 'pendiente' ? `<button type="button" class="linkbtn" data-nopude="${C.esc(x.id)}">No pude entrenar</button>` : ''}
     </article>`;
@@ -285,7 +292,7 @@ export async function viewAlumnoHome() {
       ${conVideo.length ? `<div class="hevid">${conVideo.map(j => miniatura(j.e, `${xi}|${j.bi}|${j.ei}`)).join('')}</div>` : ''}
       ${boton(x)}
       <details class="aejs"><summary>Ver los ejercicios</summary>
-      ${bls.map((b, bi) => `<section class="abloque" style="--bc:${COLB[bi % COLB.length]}"><h3>${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h3><ol>${(b.ejercicios || []).map((e, ei) => ejHtml(e, bi, `${xi}|${bi}|${ei}`)).join('')}</ol></section>`).join('') || '<p class="hint">Todavía no tiene ejercicios.</p>'}</details>
+      ${bls.map((b, bi) => `<section class="abloque" style="--bc:${COLB[bi % COLB.length]}"><h3>${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h3><ol>${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'li') + ejHtml(e, bi, `${xi}|${bi}|${ei}`)).join('')}</ol></section>`).join('') || '<p class="hint">Todavía no tiene ejercicios.</p>'}</details>
       ${x.estado === 'pendiente' ? `<button type="button" class="linkbtn" data-nopude="${C.esc(x.id)}">No pude entrenar</button>` : ''}
     </article>`;
   };
@@ -576,7 +583,7 @@ async function viewEntrenar(asigId) {
     <div class="enbar" id="en-p"><span class="barra"><i style="width:0"></i></span><b></b><span class="mini" id="en-g">${soloVer ? 'Rutina terminada' : ''}</span></div>
     ${soloVer ? `<div class="panel"><p><b>Terminada${otroDia(x) ? ` el ${C.esc(fechaLarga(fechaReal(x)))}` : ''}.</b> ${rep.duracion ? `${rep.duracion} min · ` : ''}esfuerzo ${rep.rpe || '—'}/10${rep.comentario ? ` · “${C.esc(rep.comentario)}”` : ''}</p></div>` : (aRecuperar ? '<p class="hint"><b>La estás recuperando.</b> Tu entrenador va a ver que la hiciste hoy.</p>' : '') + '<p class="hint">Tocá ✓ en cada serie. Si cambiaste los kilos o las repeticiones, escribilos. Se guarda solo.</p>'}
     ${bloques.map((b, bi) => `<section class="enbloque" style="--bc:${COLB[bi % COLB.length]}"><h2 class="sec">${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h2>
-      ${(b.ejercicios || []).map((e, ei) => ejHtml(e, bi, ei)).join('')}</section>`).join('') || '<div class="empty"><p>Esta rutina no tiene ejercicios.</p></div>'}
+      ${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'p') + ejHtml(e, bi, ei)).join('')}</section>`).join('') || '<div class="empty"><p>Esta rutina no tiene ejercicios.</p></div>'}
     ${soloVer ? '' : '<button class="btn primary block" type="button" id="en-fin">Terminar rutina</button>'}
     <div class="pausa" id="en-pausa" hidden><span>Pausa</span><b id="en-pt"></b><button type="button" class="btn small" id="en-mas" aria-label="Sumar 30 segundos">+30 s</button><button type="button" class="btn small" id="en-ps">Saltar</button></div>`;
   progreso();

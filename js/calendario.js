@@ -4,12 +4,12 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261230-2152';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2152';
-import * as Bib from './biblioteca.js?v=20261230-2152';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2152';
-import * as Carp from './carpetas.js?v=20261230-2152';
-import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261230-2152';
+import { ico } from './iconos.js?v=20261230-2205';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2205';
+import * as Bib from './biblioteca.js?v=20261230-2205';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2205';
+import * as Carp from './carpetas.js?v=20261230-2205';
+import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261230-2205';
 
 let C;
 let rutinaPre = null;

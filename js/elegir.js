@@ -1,7 +1,7 @@
 // Ventana para elegir un ejercicio en dos pasos: primero el tipo y después los ejercicios de ese tipo.
 // La usan las planillas (rutinas, bloques y sesiones) y la hoja de ejercicio del calendario.
-import { ico } from './iconos.js?v=20261230-2152';
-import { AGRUPACIONES, cambiarTipo, gruposDe, colorGrupo, thumb } from './biblioteca.js?v=20261230-2152';
+import { ico } from './iconos.js?v=20261230-2205';
+import { AGRUPACIONES, cambiarTipo, gruposDe, colorGrupo, thumb } from './biblioteca.js?v=20261230-2205';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();

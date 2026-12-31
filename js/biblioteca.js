@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-2152';
-import * as Carp from './carpetas.js?v=20261230-2152';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2152';
+import { ico } from './iconos.js?v=20261230-2205';
+import * as Carp from './carpetas.js?v=20261230-2205';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2205';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -868,7 +868,7 @@ function tablaBloque(b, bi, n, { ro = false, titulo = '' } = {}) {
     return `<tr class="${ei === g ? 'g0' : ''}${enGrupo ? ' eg' : ''}">
       <td class="fijo"><div class="ejcel">${ro ? `<span class="ejn">${ei + 1}</span><span class="ejnom">${C.esc(e.nombre)}</span>`
         : `<button type="button" class="ejn" data-act="hoja" data-b="${bi}" data-e="${ei}" aria-label="Opciones de ${C.esc(e.nombre || `ejercicio ${ei + 1}`)}">${ei + 1}</button>
-        <input class="ejnom" id="x-${bi}-${ei}-n" ${at(ei, 'nombre')} value="${C.esc(e.nombre)}" ${attrsElegir} placeholder="Elegir ejercicio" autocomplete="off" aria-label="Ejercicio ${ei + 1}">`}</div></td>
+        <input class="ejnom" id="x-${bi}-${ei}-n" ${at(ei, 'nombre')} value="${C.esc(e.nombre)}" ${attrsElegir} placeholder="Elegir ejercicio" autocomplete="off" aria-label="Ejercicio ${ei + 1}">${ei ? `<button type="button" class="unir" data-act="unir" data-b="${bi}" data-e="${ei}" aria-pressed="${!!e.junto}" tabindex="-1" title="${e.junto ? 'Separar del de arriba' : 'Unir con el de arriba'}" aria-label="${e.junto ? 'Separar' : 'Unir'} ${C.esc(e.nombre || `ejercicio ${ei + 1}`)} ${e.junto ? 'del' : 'con el'} de arriba">${ico('unir')}</button>` : ''}`}</div></td>
       ${W.map(w => SEM_CAMPOS.map(([k, , modo]) => `<td>${cel(e, ei, k, w, modo)}</td>`).join('')
         + (ei === g ? `<td class="ser"${tam[g] > 1 ? ` rowspan="${tam[g]}"` : ''}>${cel(e, ei, 'series', w, 'text')}</td>` : '')).join('')}
     </tr>`;
@@ -991,6 +991,17 @@ function conectarEditor(f, estado, render) {
     if (!foco) scrollTo(0, sy);
   };
   const miembros = (b, ei) => { const ejs = B[b].ejercicios, { ini } = grupos(ejs); return ejs.filter((_, i) => ini[i] === ini[ei]); };
+  // Une un ejercicio con el de arriba (comparten las series) o lo separa. Si ya tenía otros unidos, van con él.
+  const unir = (b, ei, si) => {
+    const ejs = B[b].ejercicios; ejs[ei].junto = si;
+    if (si) {
+      const { ini } = grupos(ejs), base = ejs[ini[ei]], suyos = ejs.filter((_, i) => ini[i] === ini[ei]); suyos.forEach(x => prepararEj(x, estado.semanas));
+      // Si el de arriba no tiene series cargadas, valen las del que se une.
+      base.sem.forEach((s, w) => { if ((s.series ?? '') === '') s.series = ejs[ei].sem[w]?.series ?? ''; }); base.series = numOTexto(base.sem[0].series);
+      suyos.forEach(x => { x.sem.forEach((s, w) => { s.series = base.sem[w]?.series ?? s.series; }); x.series = base.series; });
+    }
+    redibujar(); estado.onCambio?.();
+  };
   // Semanas que acompañan a la 1 mientras se escribe en un casillero: las vacías y las que tenían lo mismo al entrar.
   let sigue = { de: null, l: [] };
   const siguen = t => {
@@ -1021,12 +1032,7 @@ function conectarEditor(f, estado, render) {
       const antes = e.ejercicioId && estado.ejLib.find(x => x.id === e.ejercicioId); if (antes && antes !== lib && e.video === antes.video) e.video = '';
       if (lib) { e.ejercicioId = lib.id; if (!e.video && lib.video) e.video = lib.video; } else delete e.ejercicioId;
     }
-    if (act === 'junto') {
-      const ejs = B[b].ejercicios, e = ejs[ei];
-      e.junto = t.checked;
-      if (t.checked) { const g = grupos(ejs).ini[ei], base = ejs[g]; prepararEj(base, estado.semanas); e.sem.forEach((s, w) => { s.series = base.sem[w]?.series ?? s.series; }); e.series = base.series; }
-      redibujar(); estado.onCambio?.();
-    }
+    if (act === 'junto') unir(b, Number(ei), t.checked);
     if (act === 'plantilla' && t.value) {
       const p = estado.plantillas.find(x => x.id === t.value); if (!p) return;
       const e = B[b].ejercicios[ei];
@@ -1045,7 +1051,9 @@ function conectarEditor(f, estado, render) {
     if (act === 'hoja') { estado.hoja = { b, e: ei }; redibujar(); }
     if (act === 'cerrar-hoja') { estado.hoja = null; redibujar(); }
     if (act === 'add-ej') { const ejs = B[b].ejercicios; ejs.push(prepararEj(nuevoEj(), estado.semanas)); const s = `#x-${b}-${ejs.length - 1}-n`; render(s); elegirEjercicio(C.$(s)); }
-    if (act === 'del-ej') { const ejs = B[b].ejercicios; ejs.splice(ei, 1); ordenar(ejs); estado.hoja = null; redibujar(); estado.onCambio?.(); }
+    if (act === 'unir') { const e = B[b].ejercicios[ei]; unir(b, ei, !e.junto); C.toast(e.junto ? 'Unidos: comparten las series' : 'Separados'); }
+    // Al quitar el primero de los unidos, el siguiente pasa a encabezarlos (no se pega al de más arriba).
+    if (act === 'del-ej') { const ejs = B[b].ejercicios; if (!ejs[ei].junto && ejs[ei + 1]) delete ejs[ei + 1].junto; ejs.splice(ei, 1); ordenar(ejs); estado.hoja = null; redibujar(); estado.onCambio?.(); }
     if (act === 'up-ej' || act === 'down-ej') {
       const ejs = B[b].ejercicios, d = act === 'up-ej' ? -1 : 1; mv(ejs, ei, d); ordenar(ejs);
       estado.hoja = { b, e: ei + d }; redibujar();

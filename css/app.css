@@ -324,6 +324,10 @@ button.ejn:active, button.ejn:focus-visible { background: var(--surface-2); }
 .plan input.ejnom { width: 100%; text-align: left; font-weight: 600; padding-left: 2px; text-overflow: ellipsis; }
 .plan span.ejnom { padding: 8px 6px 8px 2px; font-weight: 600; text-transform: uppercase; font-size: .88rem; }
 .plan tr.eg .fijo { box-shadow: inset 3px 0 0 var(--gold); }
+.plan tbody tr.eg .fijo, .plan tbody tr.eg td.ser { background: #FBF5E8; }
+.plan .unir { flex: none; width: 30px; align-self: stretch; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--dim); font-size: 1rem; cursor: pointer; }
+.plan .unir:hover, .plan .unir:focus-visible { background: var(--surface-2); color: var(--text); } .plan .unir[aria-pressed="true"] { color: var(--accent-text); }
+.vanjuntos { list-style: none; margin: 2px 0 0; display: flex; align-items: center; gap: 6px; font-size: .86rem; font-weight: 600; color: var(--gold-text); } .acero .vanjuntos { color: inherit; }
 .velo { position: fixed; inset: 0; z-index: 29; background: rgba(32, 35, 42, .32); }
 .hoja {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-width: 640px; margin: 0 auto; max-height: 80vh; overflow-y: auto;
@@ -1293,7 +1297,7 @@ button, a, label, summary { touch-action: manipulation; }
 .armar .sesgrid { gap: 8px; } .armar .ssem { padding: 10px 12px; gap: 4px; }
 @media (max-width: 899px) {
   .armar .plan td:not(.fijo) input { width: 48px; } .armar .plan td.ser input { width: 54px; }
-  .armar .plan .fijo { min-width: 190px; width: 100%; }
+  .armar .plan .fijo { min-width: 212px; width: 100%; }
   .armar .plan thead th { letter-spacing: 0; }
 }
 @media (min-width: 900px) {
