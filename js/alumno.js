@@ -1,11 +1,11 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import { ico, anillo } from './iconos.js?v=20261231-0110';
-import * as Bib from './biblioteca.js?v=20261231-0110';
-import * as Chat from './chat.js?v=20261231-0110';
-import * as Ins from './instalar.js?v=20261231-0110';
-import * as Resp from './respaldo.js?v=20261231-0110';
-import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261231-0110';
+import { ico, anillo } from './iconos.js?v=20261231-1628';
+import * as Bib from './biblioteca.js?v=20261231-1628';
+import * as Chat from './chat.js?v=20261231-1628';
+import * as Ins from './instalar.js?v=20261231-1628';
+import * as Resp from './respaldo.js?v=20261231-1628';
+import { clave, filasDe, copiarKilos, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261231-1628';
 
 let C;
 // El alumno no ve el nombre interno de la rutina: ve el día que le toca. Con dos el mismo día, se numeran.
@@ -464,6 +464,7 @@ async function viewEntrenar(asigId) {
   const total = () => bloques.reduce((t, b, bi) => t + (b.ejercicios || []).reduce((u, e, ei) => u + filasDe(e).length, 0), 0);
   const hechas = () => Object.values(reg).reduce((t, l) => t + (Array.isArray(l) ? l.filter(s => s?.ok).length : 0), 0);
 
+  const autos = new Map(); // kilos que se completaron solos
   let guardarT = null, pausaT = null;
   const estadoG = t => { const g = C.$('#en-g'); if (g) g.textContent = t; };
   // Se manda solo lo que cambió el alumno ("sucio"), así no pisa lo que el entrenador carga a la vez desde Zapping.
@@ -589,7 +590,7 @@ async function viewEntrenar(asigId) {
   const rep = x.reporte || {}, aRecuperar = recuperable(x, C.hoyISO());
   C.view.innerHTML = volver + C.head(cap(fechaLarga(x.fecha)), 'Tu rutina') + `
     <div class="enbar" id="en-p"><span class="barra"><i style="width:0"></i></span><b></b><span class="mini" id="en-g">${soloVer ? 'Rutina terminada' : ''}</span></div>
-    ${soloVer ? `<div class="panel"><p><b>Terminada${otroDia(x) ? ` el ${C.esc(fechaLarga(fechaReal(x)))}` : ''}.</b> ${rep.duracion ? `${rep.duracion} min · ` : ''}esfuerzo ${rep.rpe || '—'}/10${rep.comentario ? ` · “${C.esc(rep.comentario)}”` : ''}</p></div>` : (aRecuperar ? '<p class="hint"><b>La estás recuperando.</b> Tu entrenador va a ver que la hiciste hoy.</p>' : '') + '<p class="hint">Tocá ✓ en cada serie. Si cambiaste los kilos o las repeticiones, escribilos. Se guarda solo.</p>'}
+    ${soloVer ? `<div class="panel"><p><b>Terminada${otroDia(x) ? ` el ${C.esc(fechaLarga(fechaReal(x)))}` : ''}.</b> ${rep.duracion ? `${rep.duracion} min · ` : ''}esfuerzo ${rep.rpe || '—'}/10${rep.comentario ? ` · “${C.esc(rep.comentario)}”` : ''}</p></div>` : (aRecuperar ? '<p class="hint"><b>La estás recuperando.</b> Tu entrenador va a ver que la hiciste hoy.</p>' : '') + '<p class="hint">Tocá ✓ en cada serie. Los kilos se copian a las demás.</p>'}
     ${bloques.map((b, bi) => `<section class="enbloque" style="--bc:${COLB[bi % COLB.length]}"><h2 class="sec">${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h2>
       ${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'p', Bib.letrasDe(bloques)[bi]) + ejHtml(e, bi, ei)).join('')}</section>`).join('') || '<div class="empty"><p>Esta rutina no tiene ejercicios.</p></div>'}
     ${soloVer ? '' : '<button class="btn primary block" type="button" id="en-fin">Terminar rutina</button>'}
@@ -616,7 +617,10 @@ async function viewEntrenar(asigId) {
   C.view.oninput = ev => {
     const t = ev.target; if (!t.dataset?.k || soloVer) return;
     const l = reg[t.dataset.k] = reg[t.dataset.k] || [], i = Number(t.dataset.i);
-    l[i] = { ...(l[i] || {}), [t.dataset.c]: t.value }; guardar(t.dataset.k); pintarAvance(...t.closest('[data-ej]').dataset.ej.split('|').map(Number));
+    l[i] = { ...(l[i] || {}), [t.dataset.c]: t.value };
+    const [bi, ei] = t.closest('[data-ej]').dataset.ej.split('|').map(Number);
+    if (t.dataset.c === 'kg') copiarKilos(autos, t.dataset.k, l, i, filasDe(bloques[bi].ejercicios[ei]), t.closest('table'));
+    guardar(t.dataset.k); pintarAvance(bi, ei);
   };
   C.view.onclick = ev => {
     if (!C.view.querySelector('.entab, #en-fin, .enbar')) { C.view.onclick = null; C.view.oninput = null; return; }
@@ -639,7 +643,7 @@ async function viewEntrenar(asigId) {
     if (s.ok) {
       // Si no escribió nada, toma lo indicado.
       const tr = b.closest('tr'), kg = tr.querySelector('[data-c="kg"]'), rp = tr.querySelector('[data-c="reps"]');
-      if (!s.kg && kilos(ind.carga)) { s.kg = String(kilos(ind.carga)); kg.value = s.kg; }
+      if (!s.kg && kilos(ind.carga)) { s.kg = String(kilos(ind.carga)); kg.value = s.kg; autos.set(`${k}|${i}`, { de: 'ok', kg: s.kg }); }
       if (!s.reps && numero(ind.reps)) { s.reps = numero(ind.reps); rp.value = s.reps; }
       pausa(Number(e.descanso) || 0);
     }

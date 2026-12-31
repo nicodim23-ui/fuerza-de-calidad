@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261231-0110';
-import * as Carp from './carpetas.js?v=20261231-0110';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261231-0110';
+import { ico } from './iconos.js?v=20261231-1628';
+import * as Carp from './carpetas.js?v=20261231-1628';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261231-1628';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 

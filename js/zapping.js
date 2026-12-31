@@ -1,8 +1,8 @@
 // Zapping: el entrenador carga en vivo, desde su pantalla, las rutinas de hasta 20 alumnos a la vez.
 // Guarda en el mismo "registro" que el modo entrenamiento del alumno, ejercicio por ejercicio, para no pisar lo que cargue él.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-0110';
-import { prescripcion, codigoHtml } from './biblioteca.js?v=20261231-0110';
-import { clave, filasDe, numero, kilos, seriesTotal, seriesHechas, ultimaVez, seriesTxt } from './registro.js?v=20261231-0110';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-1628';
+import { prescripcion, codigoHtml } from './biblioteca.js?v=20261231-1628';
+import { copiarKilos, clave, filasDe, numero, kilos, seriesTotal, seriesHechas, ultimaVez, seriesTxt } from './registro.js?v=20261231-1628';
 
 let C;
 export function initZapping(ctx) { C = ctx; }
@@ -94,10 +94,13 @@ export async function viewZapping() {
         catch (e) { aviso(c, 'No se pudo guardar: revisá internet'); if (s.pend.get(k) === t) setTimeout(() => { if (s.pend.get(k) === t) guardar(c, s, k); }, 5000); }
       }, 600));
     };
+    const autos = new Map(); // kilos que se completaron solos
     const parte = (el, ref) => { const c = card(el.closest('.zcard').dataset.al), [xid, bi, ei, i, p] = ref.split('|'), s = c.ses.find(z => z.x.id === xid), e = s.x.rutina.bloques[bi].ejercicios[ei]; return { c, s, e, k: clave(e, Number(bi), Number(ei)), i: Number(i), p }; };
     C.view.oninput = ev => {
       const t = ev.target; if (!t.dataset?.z) return;
-      const { c, s, k, i, p } = parte(t, t.dataset.z), l = s.reg[k] = s.reg[k] || []; l[i] = { ...(l[i] || {}), [p]: t.value }; guardar(c, s, k);
+      const { c, s, e, k, i, p } = parte(t, t.dataset.z), l = s.reg[k] = s.reg[k] || []; l[i] = { ...(l[i] || {}), [p]: t.value };
+      if (p === 'kg') copiarKilos(autos, `${s.x.id}|${k}`, l, i, filasDe(e), t.closest('table'));
+      guardar(c, s, k);
     };
     C.view.onclick = ev => {
       if (!C.view.querySelector('.zgrid')) { C.view.onclick = C.view.oninput = null; return; }
@@ -107,7 +110,7 @@ export async function viewZapping() {
       if (ds.zok) {
         const { c, s, e, k, i } = parte(b, ds.zok), ind = filasDe(e)[i], l = s.reg[k] = s.reg[k] || [], v = l[i] = { ...(l[i] || {}) }, tr = b.closest('tr'), [kg, rp] = tr.querySelectorAll('input');
         v.ok = !v.ok;
-        if (v.ok) { if (!v.kg && kilos(ind.carga)) kg.value = v.kg = String(kilos(ind.carga)); if (!v.reps && numero(ind.reps)) rp.value = v.reps = numero(ind.reps); }
+        if (v.ok) { if (!v.kg && kilos(ind.carga)) { kg.value = v.kg = String(kilos(ind.carga)); autos.set(`${s.x.id}|${k}|${i}`, { de: 'ok', kg: v.kg }); } if (!v.reps && numero(ind.reps)) rp.value = v.reps = numero(ind.reps); }
         b.setAttribute('aria-pressed', v.ok); tr.classList.toggle('ok', v.ok); avanza(c); guardar(c, s, k); return;
       }
       const xid = ds.zfin || ds.zno || ds.zre; if (!xid) return;

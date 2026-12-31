@@ -24,6 +24,20 @@ export function filasDe(e) {
 export const seriesTotal = x => (x.rutina?.bloques || []).reduce((t, b) => t + (b.ejercicios || []).reduce((u, e) => u + filasDe(e).length, 0), 0);
 export const seriesHechas = reg => Object.values(reg || {}).reduce((t, l) => t + (Array.isArray(l) ? l.filter(s => s?.ok).length : 0), 0);
 
+// Los kilos escritos en una serie pasan solos a las que siguen, si tienen la misma carga indicada.
+// No toca las que se escribieron a mano: cambiar una serie del medio cambia solo esa.
+// "autos" recuerda qué kilos se pusieron solos y desde qué serie ('ok' = los puso el ✓ con lo indicado).
+export function copiarKilos(autos, k, l, i, filas, tabla) {
+  const kg = l[i].kg; autos.delete(`${k}|${i}`);
+  for (let j = i + 1; j < filas.length; j++) {
+    const id = `${k}|${j}`, a = autos.get(id), actual = l[j]?.kg || '', solo = a && a.kg === actual;
+    if (String(filas[j].carga) !== String(filas[i].carga) || (actual && !(solo && (a.de === i || (a.de === 'ok' && i === 0))))) continue;
+    if (!actual && !kg) continue;
+    l[j] = { ...(l[j] || {}), kg }; autos.set(id, { de: i, kg });
+    const c = tabla?.tBodies[0].rows[j]?.querySelector('input'); if (c) c.value = kg;
+  }
+}
+
 // Ejercicios de una sesión con las series que el alumno marcó como hechas.
 export function hechoEn(x) {
   return (x.rutina?.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map((e, ei) => {

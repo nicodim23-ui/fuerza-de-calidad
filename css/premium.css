@@ -284,3 +284,46 @@ body:has(.view.login) { background: repeating-linear-gradient(90deg, rgba(255, 2
   .inicio .pgrid { grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); }
   .inicio .playout.solo { display: block; }
 }
+
+/* En el celular, la rutina entra casi entera en la pantalla: todo más chico y más junto (31-12-2026, pedido de Fer).
+   Los casilleros de kilos y repeticiones siguen en 16px: con menos, el iPhone agranda la pantalla al tocarlos. */
+@media (max-width: 899px) {
+  /* Entrenar */
+  .view:has(> .enbar) { gap: 8px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+  .view:has(> .enbar) > .back { padding: 4px 0; font-size: .86rem; }
+  .view:has(> .enbar) > .head > img { display: none; }
+  .view:has(> .enbar) > .head .eyebrow { display: none; }
+  .view:has(> .enbar) > .head h1 { font-size: 1.35rem; }
+  .view:has(> .enbar) > .hint { font-size: .8rem; line-height: 1.3; margin: 0; }
+  .enbar { padding-bottom: 7px; padding-top: calc(7px + env(safe-area-inset-top, 0px)); } .enbar b { font-size: 1.05rem; }
+  .enbloque { gap: 3px; }
+  .view .enbloque > h2.sec { font-size: .95rem; margin: 2px 0 0; }
+  .enbloque .vanjuntos { font-size: .76rem; margin: 0; }
+  .enbloque .enej { padding: 3px 8px; gap: 4px; border-radius: 10px; }
+  .enbloque .enej.unido { margin-top: -3px; }
+  .enbloque .enej.abierto { padding-bottom: 5px; }
+  .enbloque .enhead { gap: 8px; }
+  .enbloque .enhead .thumb, .enbloque .enhead .dthumb .thumb { width: 34px; height: 34px; }
+  .enbloque .enhead h3 { font-size: .9rem; }
+  .enabr { min-height: 38px; } .enabr .grow { line-height: 1.2; }
+  .enabr .ep, .enav, .enabr .enant { font-size: .76rem; }
+  .encu { gap: 3px; } .encu .acom { font-size: .8rem; line-height: 1.3; }
+  .encu .ultvez { padding: 3px 4px 3px 8px; font-size: .76rem; line-height: 1.25; }
+  .encu .conhis .btn { min-height: 32px; padding: 2px 10px; font-size: .78rem; }
+  .encu .entab th { padding: 0 4px; font-size: .64rem; } .encu .entab td { padding: 2px 4px; }
+  .encu .entab input, .encu .okbtn { min-height: 34px; } .encu .okbtn { font-size: 1.05rem; }
+  .encu .enmsjb { min-height: 30px; padding: 2px 0; font-size: .78rem; }
+  #en-fin { min-height: 44px; }
+  /* Lista de ejercicios en el inicio del alumno */
+  .asesion .abloque { gap: 3px; } .asesion .abloque + .abloque { margin-top: 6px; } .asesion .abloque h3 { font-size: .9rem; }
+  .asesion .abloque ol { gap: 4px; } .aej { gap: 8px; }
+  .aej .thumb, .aej .dthumb .thumb { width: 34px; height: 34px; }
+  .aej .grow { line-height: 1.2; } .aej .en { font-size: .9rem; } .aej .ep, .aej .acom { font-size: .76rem; }
+  .asesion .vanjuntos { font-size: .76rem; margin: 0; }
+  /* Vista Día del entrenador */
+  .calcomp .dses { padding: 8px; gap: 6px; }
+  .calcomp .dbloque summary { min-height: 30px; padding: 2px 8px; }
+  .calcomp .dejs .thumb, .calcomp .dejs .dthumb .thumb { width: 28px; height: 28px; }
+  .calcomp .dejs .dejbtn { min-height: 36px; padding: 2px 4px; line-height: 1.2; }
+  .calcomp .dejs .en { font-size: .86rem; } .calcomp .dejs .ep { font-size: .74rem; }
+}
