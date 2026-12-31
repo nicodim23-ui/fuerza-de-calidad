@@ -458,10 +458,12 @@ button.dn:hover { color: var(--accent-text); }
 .dbloque { border: 1px solid var(--line); border-left: 4px solid var(--bc); border-radius: 10px; background: #FBFAF7; }
 .dbloque summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; list-style: none; }
 .dbloque summary::-webkit-details-marker { display: none; }
-.dbloque summary::after { content: '▾'; color: var(--dim); margin-left: 4px; }
+.dbloque summary::after { content: '▾'; color: var(--dim); width: 36px; align-self: stretch; display: grid; place-items: center; margin-right: -8px; }
 .dbloque:not([open]) summary::after { content: '▸'; }
 .dbloque summary b { color: var(--bc); font-family: var(--display); font-size: 1.05rem; letter-spacing: .03em; text-transform: uppercase; }
-.dbloque summary b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dbloque summary b { min-width: 0; overflow-wrap: anywhere; }
+.dbloque .dbtit { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 6px; color: var(--dim); text-decoration: none; font-size: .85rem; }
+.dbloque .dbtit:hover b, .dbloque .dbtit:focus-visible b { text-decoration: underline; }
 .dseditar { justify-content: flex-end; }
 .dbloque .bnom { flex: 1; min-width: 0; color: var(--muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dejs { list-style: none; margin: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
