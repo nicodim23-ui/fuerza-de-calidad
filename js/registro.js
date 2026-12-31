@@ -1,6 +1,14 @@
 // Lectura de lo que cada alumno cargó en sus sesiones (kilos, repeticiones, series).
 // La usan el modo entrenamiento, el Zapping, la Progresión, las Estadísticas y el Informe.
 export const clave = (e, bi, ei) => e.id || `${bi}-${ei}`;
+// Cómo saludar a un alumno: su apodo si lo tiene ("Nombre para saludar" en la ficha). Si no, el primer nombre.
+// Las jugadoras del club están cargadas "Apellido Nombre": ahí va lo que sigue al apellido, igual que en la app del club.
+export function nombreSaludo(a) {
+  const ap = String(a?.apodo || '').trim(); if (ap) return ap;
+  const w = String(a?.nombre || '').trim().split(/\s+/); if (!a?.clubId || w.length < 2) return w[0];
+  let i = 1; while (i < w.length - 1 && /^(de|del|di|da|dos|la|le|van|von|mc)$/i.test(w[i - 1])) i++;
+  return w.slice(i).join(' ');
+}
 const nombreN = t => String(t || '').trim().toLowerCase();
 
 // Kilos de un texto: "40" → 40 · "12,5 kg" → 12.5 · "2 x 12 kg" → 24. Los porcentajes, RPE y tiempos no son kilos.

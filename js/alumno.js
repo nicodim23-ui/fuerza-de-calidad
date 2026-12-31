@@ -1,11 +1,11 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import { ico, anillo } from './iconos.js?v=20261231-1633';
-import * as Bib from './biblioteca.js?v=20261231-1633';
-import * as Chat from './chat.js?v=20261231-1633';
-import * as Ins from './instalar.js?v=20261231-1633';
-import * as Resp from './respaldo.js?v=20261231-1633';
-import { clave, filasDe, copiarKilos, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261231-1633';
+import { ico, anillo } from './iconos.js?v=20261231-1642';
+import * as Bib from './biblioteca.js?v=20261231-1642';
+import * as Chat from './chat.js?v=20261231-1642';
+import * as Ins from './instalar.js?v=20261231-1642';
+import * as Resp from './respaldo.js?v=20261231-1642';
+import { nombreSaludo, clave, filasDe, copiarKilos, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261231-1642';
 
 let C;
 // El alumno no ve el nombre interno de la rutina: ve el día que le toca. Con dos el mismo día, se numeran.
@@ -263,11 +263,12 @@ const miniatura = (e, ref) => e.video
 export async function viewAlumnoHome() {
   const user = C.getUser();
   C.nav.hidden = true; C.view.className = 'view';
-  const cab = C.head(`Hola, ${(user.name || '').split(' ')[0]}`, cap(fechaLarga(C.hoyISO())));
+  let cab = C.head('Hola', cap(fechaLarga(C.hoyISO()))); // el nombre se completa al llegar la ficha
   C.view.innerHTML = cab + `<p class="hint">Cargando…</p>`;
   const sinEnviar = await Resp.enviar(C.store, user.alumnoId); // lo que quedó sin mandar por falta de señal
   let datos; try { datos = await cargar(user); } catch (e) { console.error(e); return errorCarga(cab); }
   const { asig, well, ficha } = datos, hoy = C.hoyISO(), lunes = lunesDe(hoy);
+  cab = C.head(`Hola, ${nombreSaludo(ficha || { nombre: user.name })}`, cap(fechaLarga(hoy)));
   const wHoy = well.find(w => w.fecha === hoy), entrenaHoy = asig.some(x => x.fecha === hoy);
   const todas = [];
   const ejHtml = (e, bi, ref, cod) => `<li class="aej" style="--bc:${COLB[bi % COLB.length]}">${miniatura(e, ref)}

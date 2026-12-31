@@ -1,8 +1,8 @@
 // Zapping: el entrenador carga en vivo, desde su pantalla, las rutinas de hasta 20 alumnos a la vez.
 // Guarda en el mismo "registro" que el modo entrenamiento del alumno, ejercicio por ejercicio, para no pisar lo que cargue él.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-1633';
-import { prescripcion, codigoHtml } from './biblioteca.js?v=20261231-1633';
-import { copiarKilos, clave, filasDe, numero, kilos, seriesTotal, seriesHechas, ultimaVez, seriesTxt } from './registro.js?v=20261231-1633';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-1642';
+import { prescripcion, codigoHtml } from './biblioteca.js?v=20261231-1642';
+import { nombreSaludo, copiarKilos, clave, filasDe, numero, kilos, seriesTotal, seriesHechas, ultimaVez, seriesTxt } from './registro.js?v=20261231-1642';
 
 let C;
 export function initZapping(ctx) { C = ctx; }
@@ -126,7 +126,7 @@ export async function viewZapping() {
         s.pend.forEach(t => clearTimeout(t)); s.pend.clear();
         const cambios = { estado: 'hecha', fin: new Date().toISOString(), reporte: { duracion: d, rpe: r, carga: d * r, comentario: s.x.reporte?.comentario || '', fecha: hoy } };
         const registro = Object.fromEntries(Object.entries(s.reg).filter(([, l]) => Array.isArray(l)).map(([k, l]) => [k, Array.from(l, v => v || {})]));
-        await C.store.updateAsignacion(c.a.id, { id: s.x.id, registro, ...cambios }); Object.assign(s.x, cambios); s.fin = false; pinta(c); C.toast(`${(c.a.nombre || '').split(' ')[0]} terminó la rutina`);
+        await C.store.updateAsignacion(c.a.id, { id: s.x.id, registro, ...cambios }); Object.assign(s.x, cambios); s.fin = false; pinta(c); C.toast(`${nombreSaludo(c.a)} terminó la rutina`);
       });
     };
     // Si el alumno carga algo desde su celular, aparece acá (sin tocar lo que se está escribiendo).

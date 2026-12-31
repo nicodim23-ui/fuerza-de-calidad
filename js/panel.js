@@ -1,8 +1,8 @@
 // Panel del entrenador (Inicio): cómo está cada alumno hoy y en la semana, de un vistazo.
 // Lee las sesiones (asignaciones) y el wellness de cada alumno; no guarda nada.
-import { ico } from './iconos.js?v=20261231-1633';
-import { fechaReal, otroDia, diaLocal } from './registro.js?v=20261231-1633';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-1633';
+import { ico } from './iconos.js?v=20261231-1642';
+import { nombreSaludo, fechaReal, otroDia, diaLocal } from './registro.js?v=20261231-1642';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-1642';
 
 let C;
 export function initPanel(ctx) { C = ctx; }
@@ -162,7 +162,7 @@ function enVivo(res, hoy) {
   const l = res.filter(r => r.estado === 'entrenando');
   if (l.length) return `<div class="pvivo"><p><i class="ppulso" aria-hidden="true"></i>${l.length === 1 ? 'Entrenando ahora' : `${l.length} entrenando ahora`}</p>
     <ul>${l.slice(0, 5).map(r => { const x = r.deHoy.find(d => d.e === 'entrenando').x, t = seriesTotal(x), h = seriesHechas(x), pc = t ? Math.min(100, Math.round(h / t * 100)) : 0;
-      return `<li><a href="#/calendario/${C.esc(encodeURIComponent(r.a.id))}" aria-label="${C.esc(r.a.nombre)}: ${h} de ${t} series"><span class="paro" style="--p:${pc}%"><b>${C.esc(initials(r.a.nombre))}</b></span><span>${C.esc(primer(r.a.nombre))}</span><small>${h}/${t}</small></a></li>`; }).join('')}${l.length > 5 ? `<li class="pmas">y ${l.length - 5} más</li>` : ''}</ul></div>`;
+      return `<li><a href="#/calendario/${C.esc(encodeURIComponent(r.a.id))}" aria-label="${C.esc(r.a.nombre)}: ${h} de ${t} series"><span class="paro" style="--p:${pc}%"><b>${C.esc(initials(r.a.nombre))}</b></span><span>${C.esc(nombreSaludo(r.a))}</span><small>${h}/${t}</small></a></li>`; }).join('')}${l.length > 5 ? `<li class="pmas">y ${l.length - 5} más</li>` : ''}</ul></div>`;
   const prox = res.map(r => r.proxima?.fecha).filter(Boolean).sort()[0]; if (!prox) return '';
   const n = res.filter(r => r.proxima?.fecha === prox).length, d = parseISO(prox);
   return `<div class="pprox"><b>${d.getDate()}</b><p>${n === 1 ? 'Entrena uno' : `Entrenan ${n}`}<br><span>${prox === addDays(hoy, 1) ? 'Mañana' : 'Próximo'}, ${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}</span></p></div>`;
@@ -182,7 +182,7 @@ function novedades(datos, hoy) {
     const r = x.reporte || {}, hizo = x.estado === 'hecha';
     const datos = hizo ? [r.duracion && `${r.duracion} min`, r.rpe && `esfuerzo ${r.rpe}/10`].filter(Boolean).join(' · ') : '';
     return `<li><a href="#/calendario/${C.esc(encodeURIComponent(a.id))}"><span class="pdot ${hizo ? 'ok' : 'bad'}"><i></i></span>
-      <span class="grow"><b>${C.esc(primer(a.nombre))}</b> ${hizo ? 'hizo' : 'no pudo hacer'} ${C.esc(x.rutina?.nombre || 'la rutina')} <span class="psub">· ${C.esc(cuandoTxt(fechaReal(x)))}${otroDia(x) ? ` (la del ${C.esc(diaCorto(x.fecha))})` : ''}${datos ? ` · ${C.esc(datos)}` : ''}</span>
+      <span class="grow"><b>${C.esc(nombreSaludo(a))}</b> ${hizo ? 'hizo' : 'no pudo hacer'} ${C.esc(x.rutina?.nombre || 'la rutina')} <span class="psub">· ${C.esc(cuandoTxt(fechaReal(x)))}${otroDia(x) ? ` (la del ${C.esc(diaCorto(x.fecha))})` : ''}${datos ? ` · ${C.esc(datos)}` : ''}</span>
       ${r.comentario ? `<q>${C.esc(r.comentario)}</q>` : ''}</span></a></li>`;
   }).join('')}</ul>`;
 }

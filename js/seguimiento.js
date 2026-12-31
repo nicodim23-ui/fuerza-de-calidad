@@ -1,7 +1,7 @@
 // Seguimiento de cada alumno: Estadísticas, Informe del mes para mandarle y Evaluaciones (tests).
 // Todo sale de lo que ya se guarda (sesiones, reportes y wellness); lo único nuevo son las evaluaciones.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-1633';
-import { hechoEn, maxKg, kgTxt, fechaReal } from './registro.js?v=20261231-1633';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-1642';
+import { nombreSaludo, hechoEn, maxKg, kgTxt, fechaReal } from './registro.js?v=20261231-1642';
 
 let C;
 export function initSeguimiento(ctx) { C = ctx; }
@@ -138,7 +138,7 @@ export async function viewInforme(id, mes = '') {
   const pesos = [...kg.values()].filter(e => e.n > 1).sort((p, q) => q.n - p.n).slice(0, 6);
   const evs = [...(a.evaluaciones || [])].sort((p, q) => p.fecha.localeCompare(q.fecha)), evMes = evs.filter(e => e.fecha.startsWith(mes)).pop();
   const tests = evMes ? evMes.tests.slice(0, 8).map(t => { const ant = evs.filter(e => e.fecha < evMes.fecha).reverse().map(e => e.tests.find(z => mismoTest(z, t))).find(Boolean); return { ...t, ant: ant?.v }; }) : [];
-  const primer = (a.nombre || '').split(' ')[0], hay = hechas.length || ws.length || tests.length;
+  const primer = nombreSaludo(a), hay = hechas.length || ws.length || tests.length;
   const texto = nota => [`*Informe de ${mesTxt(mes)} · ${a.nombre}*`, `Entrenamientos: ${hechas.length} de ${debia.length}`, rep.length && `Minutos entrenados: ${num(suma(rep.map(x => Number(x.reporte.duracion))))}`,
     ...pesos.map(p => `${p.nombre}: ${kgTxt(p.ini)} → ${kgTxt(p.fin)} kg`), nota && `\n${nota}`].filter(Boolean).join('\n');
 

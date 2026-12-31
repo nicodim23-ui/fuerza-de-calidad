@@ -1,7 +1,7 @@
 // Mensajes entre el alumno y sus entrenadores (para avisar si le duele algo o preguntar algo de la rutina).
 // chats/{alumnoId}: resumen (último mensaje, sin leer de cada lado y la lista de entrenadores para buscar los chats).
 // chats/{alumnoId}/msgs/{id}: los mensajes. Se escuchan en vivo mientras la pantalla está abierta.
-import { ico } from './iconos.js?v=20261231-1633';
+import { ico } from './iconos.js?v=20261231-1642';
 let C;
 export function initChat(ctx) { C = ctx; }
 

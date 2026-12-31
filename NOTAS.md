@@ -260,6 +260,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 31-12-2026 | **La rutina, más chica en el celular** (pedido de Fer; final de `css/premium.css`, solo hasta 899 px): al entrenar, en la lista de ejercicios del alumno y en la vista Día, los renglones, miniaturas y textos son más chicos y van más juntos, para ver casi toda la rutina sin bajar. Los casilleros de kilos y reps siguen con letra de 16px: con menos, el iPhone agranda la pantalla al tocarlos. |
 | 31-12-2026 | **Los kilos se completan solos** (pedido de Fer; `copiarKilos` en `js/registro.js`): lo que se escribe en la primera serie pasa a las siguientes del mismo ejercicio, al entrenar y en Zapping. Cambiar otra serie a mano cambia solo esa. Si las series tienen cargas indicadas distintas (40/50/60), no se copia. El ✓ sigue siendo de cada serie. |
 | 31-12-2026 | **Zapping compacto** (pedido de Fer; final de `css/premium.css`): las series van de a dos por renglón y el nombre con su indicación en uno solo. En la compu, con un solo alumno, los ejercicios van en dos columnas. |
+| 31-12-2026 | **Saludo con apodo** (`nombreSaludo` en `js/registro.js`): el alumno ve "Hola, " + el campo `apodo` de su ficha ("Nombre para saludar", lo carga el entrenador en Datos). Si está vacío va el primer nombre; en las jugadoras del club (con `clubId`), que están como "Apellido Nombre", lo que sigue al apellido. Los apodos se copiaron una vez de la app del club: si cambian allá, hay que cambiarlos también acá. |
 
 ## 11. Estado de la app
 

@@ -1,13 +1,14 @@
-import { ico } from './iconos.js?v=20261231-1633';
-import { createStore, uid } from './store.js?v=20261231-1633';
-import * as Bib from './biblioteca.js?v=20261231-1633';
-import * as Cal from './calendario.js?v=20261231-1633';
-import * as Al from './alumno.js?v=20261231-1633';
-import * as Panel from './panel.js?v=20261231-1633';
-import * as Chat from './chat.js?v=20261231-1633';
-import * as Ins from './instalar.js?v=20261231-1633';
-import * as Seg from './seguimiento.js?v=20261231-1633';
-import * as Zap from './zapping.js?v=20261231-1633';
+import { ico } from './iconos.js?v=20261231-1642';
+import { createStore, uid } from './store.js?v=20261231-1642';
+import { nombreSaludo } from './registro.js?v=20261231-1642';
+import * as Bib from './biblioteca.js?v=20261231-1642';
+import * as Cal from './calendario.js?v=20261231-1642';
+import * as Al from './alumno.js?v=20261231-1642';
+import * as Panel from './panel.js?v=20261231-1642';
+import * as Chat from './chat.js?v=20261231-1642';
+import * as Ins from './instalar.js?v=20261231-1642';
+import * as Seg from './seguimiento.js?v=20261231-1642';
+import * as Zap from './zapping.js?v=20261231-1642';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -34,7 +35,7 @@ function telWhatsApp(tel) {
   return d.length === 10 ? '549' + d : '';
 }
 const linkWhatsApp = (tel, msg) => `https://wa.me/${telWhatsApp(tel)}?text=${encodeURIComponent(msg)}`;
-const msgInvitacion = (a, link) => `¡Hola ${(a.nombre || '').split(' ')[0]}! Te invité a Fuerza de Calidad para que veas tus rutinas. Desde este link creás tu cuenta y completás tus datos: ${link}`;
+const msgInvitacion = (a, link) => `¡Hola ${nombreSaludo(a)}! Te invité a Fuerza de Calidad para que veas tus rutinas. Desde este link creás tu cuenta y completás tus datos: ${link}`;
 const ESTADOS = { pendiente: ['Pendiente', 'gold'], hecha: ['Hecha', 'ok'], 'no hecha': ['No hecha', 'bad'] };
 const estadoPill = e => { const [t, c] = ESTADOS[e] || ESTADOS.pendiente; return `<span class="pill ${c}">${t}</span>`; };
 
@@ -167,6 +168,7 @@ async function viewAlumnos() {
 function datosForm(a) {
   return `
     <div class="field"><label for="d-nombre">Nombre y apellido</label><input id="d-nombre" value="${esc(a.nombre)}" required autocomplete="off"></div>
+    <div class="field"><label for="d-apodo">Nombre para saludar</label><input id="d-apodo" value="${esc(a.apodo)}" autocomplete="off" maxlength="30" placeholder="${esc(nombreSaludo({ ...a, apodo: '' }))}"></div>
     <div class="grid2">
       <div class="field"><label for="d-edad">Edad</label><input id="d-edad" type="number" inputmode="numeric" min="5" max="100" value="${esc(a.edad)}"></div>
       <div class="field"><label for="d-estatura">Estatura (cm)</label><input id="d-estatura" type="number" inputmode="numeric" min="80" max="230" value="${esc(a.estatura)}"></div>
@@ -180,7 +182,7 @@ function datosForm(a) {
 }
 function readDatos(a) {
   const num = id => { const v = $(id).value; return v === '' ? '' : Number(v); };
-  return { ...a, nombre: $('#d-nombre').value.trim(), edad: num('#d-edad'), estatura: num('#d-estatura'), peso: num('#d-peso'),
+  return { ...a, nombre: $('#d-nombre').value.trim(), apodo: $('#d-apodo').value.trim(), edad: num('#d-edad'), estatura: num('#d-estatura'), peso: num('#d-peso'),
     telefono: $('#d-tel').value.trim(), email: $('#d-mail').value.trim(), deporte: $('#d-deporte').value.trim() };
 }
 
@@ -310,7 +312,7 @@ async function viewInvitar() {
 
 // Después de guardar un alumno nuevo: mandarle la invitación por WhatsApp, mail o copiando el link.
 function invitarNuevo(a, link) {
-  const primer = esc((a.nombre || '').split(' ')[0]);
+  const primer = esc(nombreSaludo(a));
   const msg = msgInvitacion(a, link), conTel = !!telWhatsApp(a.telefono);
   view.innerHTML = `<a class="back" href="#/alumnos">‹ Alumnos</a>` + head('Alumno guardado') + `
     <div class="panel form">
@@ -372,7 +374,7 @@ async function viewFicha(id) {
       <div class="chips">${IMPLEMENTOS.map((n, i) => `<label class="chip"><input type="checkbox" id="imp-${i}" value="${esc(n)}" ${a.implementos.includes(n) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>
       <button class="btn primary block" type="submit">Guardar implementos</button></form>`;
     if (tab === 'cuenta') {
-      const primer = esc((a.nombre || '').split(' ')[0]);
+      const primer = esc(nombreSaludo(a));
       if (a.alumnoUid) return `<p><span class="pill ok">Con cuenta</span></p>
         <p>${primer} ya tiene su cuenta${a.cuentaEmail ? ` con el mail <b>${esc(a.cuentaEmail)}</b>` : ''}. Entra a la app y ve las rutinas que le cargás en el calendario.</p>
         <button class="btn ghost block" type="button" id="cu-quitar">Quitarle el acceso</button>
