@@ -146,10 +146,10 @@ body:has(.view.login) { background: repeating-linear-gradient(90deg, rgba(255, 2
 /* Presentación al abrir la app (26-12-2026). El movimiento de los personajes está en js/intro.js;
    acá van el fondo, la entrada del logo, los brillos y el nombre. */
 .sin-intro .intro { display: none; }
-.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 18px;
+.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 14px;
   background: #1B1D22; cursor: pointer; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); transition: opacity .42s ease, visibility .42s; }
 .intro.out { opacity: 0; visibility: hidden; }
-.intro-logo { position: relative; width: min(74vw, 320px); aspect-ratio: 1; opacity: 0; transform: scale(.86); }
+.intro-logo { position: relative; width: min(74vw, 320px, 46vh); aspect-ratio: 1; opacity: 0; transform: scale(.86); }
 .intro-logo canvas, .intro-logo img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .il-shine { position: absolute; inset: 0; pointer-events: none; opacity: 0;
   background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%) no-repeat;
@@ -159,11 +159,10 @@ body:has(.view.login) { background: repeating-linear-gradient(90deg, rgba(255, 2
   background: radial-gradient(circle, rgba(255, 236, 190, .95) 0, rgba(255, 214, 140, .45) 12%, transparent 45%); }
 .il-star.s1 { left: 50%; top: 52.3%; }
 .il-star.s2 { left: 49.8%; top: 24.8%; width: 14%; }
-.intro-name { margin: 0; color: #F6F4EF; font: 700 1.9rem/1 var(--display); letter-spacing: .01em; opacity: 0; transform: translateY(8px); }
-.intro-name b { color: var(--accent); font-weight: 700; }
+/* El nombre se dibuja en js/intro.js, como un título de película. */
+.intro-letras { display: block; width: min(100vw, 510px); aspect-ratio: 510 / 104; margin: 8px -24px 0; }
 
 .intro.go .intro-logo { animation: il-entra .55s var(--ease) forwards; }
-.intro.go .intro-name { animation: il-nombre .5s var(--ease) 2s forwards; }
 @media (prefers-reduced-motion: no-preference) {
   .intro.go .il-shine { animation: il-brillo .8s ease-in-out 2.1s forwards; }
   .intro.go .il-star.s1 { animation: il-estrella .7s ease-out 1.95s forwards; }
@@ -171,10 +170,115 @@ body:has(.view.login) { background: repeating-linear-gradient(90deg, rgba(255, 2
 }
 @media (prefers-reduced-motion: reduce) {
   .intro.go .intro-logo { animation-duration: .2s; }
-  .intro.go .intro-name { animation-delay: .1s; animation-duration: .2s; }
 }
 @keyframes il-entra { to { opacity: 1; transform: scale(1); } }
-@keyframes il-nombre { to { opacity: 1; transform: none; } }
 @keyframes il-brillo { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 1; background-position: -30% 0; } }
 @keyframes il-estrella { 0% { opacity: 0; transform: scale(.4) rotate(0); } 40% { opacity: 1; transform: scale(1.15) rotate(20deg); } 100% { opacity: 0; transform: scale(.9) rotate(35deg); } }
-.intro.quieta .intro-name { animation-delay: .1s; }
+
+
+/* ---------- Inicio del entrenador (31-12-2026) ---------- */
+/* El escudo ya dice "Fuerza de Calidad": en la barra va solo y grande, para que se lea. */
+@media (min-width: 900px) {
+  .navlogo { justify-content: center; padding: 0 0 16px; margin-bottom: 10px; }
+  .navlogo img { width: 136px; height: 136px; }
+}
+@media (min-width: 900px) and (max-height: 620px) { .navlogo img { width: 92px; height: 92px; } .navlogo { padding-bottom: 10px; } }
+
+/* El acero de la barra de secciones sigue en el encabezado: los dos forman el marco y lo claro es una hoja apoyada encima. */
+.view.inicio { max-width: none; padding: 0 0 96px; gap: 0; }
+.inicio .pheroe { position: relative; overflow: hidden; border-radius: 0; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: calc(22px + env(safe-area-inset-top, 0px)) 18px 44px; }
+.inicio .ihoja { position: relative; margin-top: -24px; padding: 22px 16px 0; border-radius: 24px 24px 0 0; background: var(--bg); display: flex; flex-direction: column; gap: 16px; min-height: 40vh; }
+.inicio .phtxt { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; } .inicio .phtxt p { margin: 0; }
+.inicio .pheroe h1 { color: var(--sobre); font-size: 2.8rem; line-height: .95; margin: 0; overflow-wrap: anywhere; }
+.inicio .pheroe .phdia { max-width: 46ch; margin-top: 4px; color: var(--sobre-2); }
+.inicio .pheroe .patajos { display: grid; grid-template-columns: .9fr 1.2fr .9fr; gap: 6px; margin: 0; } .inicio .pheroe .patajos a { min-height: 44px; padding: 6px 4px; font-size: .88rem; white-space: nowrap; }
+.inicio .phlogo { position: absolute; width: 128px; height: 128px; right: -26px; top: -18px; }
+.inicio .phtxt > p:first-child, .inicio .pheroe h1 { padding-right: 88px; }
+
+/* En vivo y próximo entrenamiento */
+.paro { --p: 0%; flex: none; position: relative; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) var(--p), var(--aro, #DDDAD3) 0); }
+.paro::before { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; background: linear-gradient(160deg, #474B55, #1F2127); }
+.paro b { position: relative; font: 600 .84rem/1 var(--display); color: var(--sobre); }
+.pvivo p { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--sobre); font-weight: 600; font-size: .92rem; }
+.ppulso { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .ppulso { animation: ppulso 1.8s ease-out infinite; } } @keyframes ppulso { 0% { box-shadow: 0 0 0 0 rgba(230, 105, 35, .6); } 80%, 100% { box-shadow: 0 0 0 9px rgba(230, 105, 35, 0); } }
+.pvivo ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; }
+.pvivo a { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 62px; color: var(--sobre); text-decoration: none; font-size: .82rem; } .pvivo small { color: var(--sobre-2); font-variant-numeric: tabular-nums; }
+.pvivo .paro { --aro: rgba(255, 255, 255, .16); width: 52px; height: 52px; } .pvivo .paro::before { inset: 4px; } .pvivo .paro b { font-size: 1.15rem; }
+.pvivo a > span:nth-child(2) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pmas { align-self: center; color: var(--sobre-2); font-size: .84rem; white-space: nowrap; }
+.pprox { display: flex; align-items: center; gap: 14px; } .pprox > b { font: 700 3.6rem/.8 var(--display); color: var(--naranja-claro); font-variant-numeric: tabular-nums; }
+.pprox p { margin: 0; color: var(--sobre); font-weight: 600; line-height: 1.35; } .pprox p span { color: var(--sobre-2); font-weight: 400; font-size: .86rem; }
+
+/* La semana: discos de pesas vistos de frente. Goma, aro de avance, plato de acero y agujero. */
+@property --p { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+.pdiscos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.pdiscos li { display: flex; flex-direction: column; align-items: center; gap: 7px; color: var(--sobre-2); }
+.pdisco { position: relative; width: 100%; max-width: 92px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; container-type: inline-size;
+  background: radial-gradient(circle, #3A3D45 0 49%, transparent 49.6%), conic-gradient(#F0752C var(--p), rgba(255, 255, 255, .13) 0) content-box, linear-gradient(150deg, #34373E, #0F1013 70%);
+  padding: 9%; box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .28), inset 0 -2px 3px rgba(0, 0, 0, .5), 0 12px 16px -8px rgba(0, 0, 0, .75); }
+.pdisco::before { content: ""; position: absolute; inset: 19%; border-radius: 50%; background: conic-gradient(from 210deg, #2B2E35, #4C505A 14%, #2B2E35 30%, #24262C 55%, #454953 68%, #2B2E35 84%); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .2), 0 0 0 1.5px #131418; }
+.pdisco b { position: relative; font: 700 34cqw/1 var(--display); color: var(--sobre); font-variant-numeric: tabular-nums; } .pdisco b i { font-style: normal; font-size: .58em; font-weight: 600; color: var(--sobre-2); }
+/* Día sin sesiones: el disco solo, con el agujero de la barra a la vista. */
+.nada .pdisco::after { content: ""; position: absolute; inset: 39%; border-radius: 50%; background: #131418; box-shadow: 0 0 0 2px #8D919A, inset 0 2px 3px #000; } .nada .pdisco { opacity: .62; }
+.pdiscos small { font-size: .84rem; } .pdiscos .hoy small { color: var(--naranja-claro); font-weight: 650; }
+@media (prefers-reduced-motion: no-preference) { .pdiscos.entra .pdisco { animation: paro 1s var(--ease) backwards; animation-delay: calc(150ms + var(--i) * 70ms); } }
+@keyframes paro { from { --p: 0%; transform: rotate(-70deg); } }
+
+/* Filtros en un renglón, solo los que tienen a alguien */
+.inicio .pfiltros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; overflow: visible; }
+.inicio .pf { flex: none; display: inline-flex; flex-direction: row; align-items: center; gap: 6px; width: auto; min-width: 0; min-height: 36px; padding: 4px 12px; border-radius: 999px; font-size: .86rem; font-weight: 550; color: var(--text); }
+.inicio .pf b { font: 700 1.05rem/1 var(--display); }
+.inicio .pf[aria-pressed="true"] { background: var(--carbon); border-color: var(--carbon); color: var(--sobre); } .inicio .pf[aria-pressed="true"] b { color: inherit; }
+.inicio .phead h2 { margin-right: auto; } .inicio .phead input { max-width: 260px; min-height: 40px; } .inicio .phead .btn { min-height: 40px; display: inline-flex; align-items: center; }
+
+/* Tarjetas chicas: nombre, qué pasa hoy y la semana */
+.inicio .pgrid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; }
+.inicio .pcard > a { padding: 10px; gap: 6px; border-radius: 12px; border-left-width: 1px; }
+.inicio .pcard:not(.est-libre) > a { border-left-width: 3px; }
+.inicio .ptop { gap: 8px; } .inicio .ptop .avatar { width: 30px; height: 30px; font-size: .84rem; }
+.inicio .ptop .name { flex: 1; min-width: 0; font-size: .9rem; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.inicio .pest { font-size: .74rem; padding: 2px 8px; max-width: none; }
+.inicio .psub, .inicio .pses { font-size: .8rem; margin: 0; }
+.inicio .pses q { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; }
+.inicio .pavisos { margin: 0; gap: 2px 8px; font-size: .78rem; align-items: center; }
+.ptag { font-weight: 600; color: var(--muted); } .ptag.warn { color: var(--warn-text); } .ptag.bad { color: var(--bad-text); }
+.inicio .pwell small { font-weight: 500; color: var(--dim); }
+/* Cada día es un circulito con su letra; el color dice cómo le fue. */
+.inicio .pweek { margin-top: auto; padding-top: 2px; justify-content: space-between; gap: 0; max-width: 164px; }
+.inicio .pweek .pdot { position: relative; width: 19px; height: 19px; justify-content: center; }
+.inicio .pweek .pdot i { position: absolute; inset: 0; width: auto; height: auto; }
+.inicio .pweek .pdot:not(.ok, .bad, .gold, .live, .miss) i { border-color: transparent; background: var(--surface-2); }
+.inicio .pweek .pdot small { position: relative; z-index: 1; font-size: .64rem; line-height: 1; color: var(--muted); }
+.inicio .pweek .pdot.ok small, .inicio .pweek .pdot.bad small { color: #FFFFFF; } .inicio .pweek .pdot.live small { color: #1B1206; } .inicio .pweek .pdot.ok i { background: #2F8460; border-color: #2F8460; } .inicio .pweek .pdot.bad i { background: #C0433D; border-color: #C0433D; }
+.inicio .pweek .pdot.miss small { color: var(--text); font-weight: 700; } .inicio .pweek .pdot.miss i { background: #F7E9C4; }
+.inicio .pweek .pdot.hoy::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -4px; height: 2px; border-radius: 1px; background: var(--accent); }
+.inicio .pley .pdot.miss i { background: #F7E9C4; } .inicio .pley .pdot.ok i { background: #2F8460; border-color: #2F8460; } .inicio .pley .pdot.bad i { background: #C0433D; border-color: #C0433D; } .inicio .pley .pdot:not(.ok, .bad, .gold, .miss) i { border-color: transparent; background: #DDDAD3; }
+.inicio .pley .linkbtn { padding: 6px 0; font-size: inherit; margin-left: auto; }
+.inicio .pcarp { margin-top: 10px; }
+
+/* Equipos: las caras en vez de una carpeta */
+.pcaras { display: flex; flex: none; } .pcaras i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; margin-left: -11px; border: 2px solid var(--surface); background: linear-gradient(160deg, #474B55, #1F2127); color: var(--sobre); font: 600 .8rem/1 var(--display); } .pcaras i:first-child { margin-left: 0; }
+.inicio .pcarp summary b { color: var(--text); } .inicio .pcarp summary > .grow > b { font: 700 1.2rem/1.15 var(--display); }
+
+@media (hover: hover) and (pointer: fine) { .inicio .pcard > a { transition: transform .18s var(--ease), box-shadow .18s ease; } .inicio .pcard > a:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(27, 29, 34, .06), 0 18px 28px -18px rgba(27, 29, 34, .45); } }
+@media (prefers-reduced-motion: reduce) { .inicio .pcard > a:hover { transform: none; } }
+
+@media (min-width: 900px) { .pde { display: none; } }
+@media (max-width: 899px) {
+  .pdisco b { font-size: 46cqw; } .pdisco b i { display: none; } .pdiscos small { text-align: center; line-height: 1.25; } .pde { display: block; font-size: .74rem; font-weight: 500; color: var(--sobre-2); } .pvivo { order: 1; } .inicio .pheroe .patajos { order: 2; } .pdiscos { order: 1; } .pprox > b { font-size: 2.8rem; }
+  .inicio .phead input { order: 3; flex: 1 1 100%; max-width: none; }
+  .inicio .pfiltros { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; }
+}
+@media (min-width: 900px) {
+  /* Mismo degradé fijo en los dos, así no se nota la unión. */
+  .nav, .inicio .pheroe { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .014) 0 1px, transparent 1px 3px), linear-gradient(180deg, #30333B, var(--carbon) 440px); }
+  .view.inicio { padding: 0; }
+  .inicio .phlogo { display: none; } .inicio .phtxt > p:first-child, .inicio .pheroe h1 { padding-right: 0; }
+  .inicio .pheroe { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px 48px; padding: 30px 44px 56px; } .inicio .pheroe h1 { font-size: 3.7rem; }
+  .inicio .pheroe .patajos { display: flex; align-self: start; } .inicio .pheroe .patajos a { min-height: 42px; padding: 4px 16px; }
+  .pdiscos { grid-template-columns: repeat(7, 88px); gap: 16px; } .pvivo, .pprox { justify-self: end; }
+  @media (max-width: 1240px) { .inicio .pheroe { grid-template-columns: minmax(0, 1fr); } .pvivo, .pprox { justify-self: start; } }
+  .inicio .ihoja { margin-top: -28px; padding: 26px 44px 64px; border-radius: 28px 0 0 0; }
+  .inicio .pgrid { grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); }
+  .inicio .playout.solo { display: block; }
+}

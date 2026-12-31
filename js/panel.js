@@ -1,8 +1,8 @@
 // Panel del entrenador (Inicio): cómo está cada alumno hoy y en la semana, de un vistazo.
 // Lee las sesiones (asignaciones) y el wellness de cada alumno; no guarda nada.
-import { ico, anillo } from './iconos.js?v=20261231-0021';
-import { fechaReal, otroDia, diaLocal } from './registro.js?v=20261231-0021';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-0021';
+import { ico } from './iconos.js?v=20261231-0103';
+import { fechaReal, otroDia, diaLocal } from './registro.js?v=20261231-0103';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-0103';
 
 let C;
 export function initPanel(ctx) { C = ctx; }
@@ -104,59 +104,68 @@ function avisoSinRutina(datos, equipos, enEquipo, hoy) {
 const nMensajes = x => Object.values(x.registro?._msj || {}).reduce((t, l) => t + (l || []).length, 0);
 const msjTxt = x => { const n = nMensajes(x); return n ? ` · ${ico('chat')} ${n} ${n === 1 ? 'mensaje' : 'mensajes'} en ejercicios` : ''; };
 
-function wellnessHtml(w) {
-  if (!w) return '';
-  const p = puntajeWellness(w);
-  const malos = WELLNESS.filter(q => { const v = valorWellness(w, q); return v && v <= 2; });
-  const c = p >= 18 ? 'ok' : p >= 13 ? 'warn' : 'bad';
+// El último wellness, en un número (5 a 25). El detalle de cada día está en el calendario del alumno.
+function ultimoWell(well, hoy) {
+  const w = (well || []).filter(x => x.fecha <= hoy).slice(-1)[0]; if (!w || w.fecha < addDays(hoy, -13)) return '';
+  const p = puntajeWellness(w), d = parseISO(w.fecha), c = p >= 18 ? 'ok' : p >= 13 ? 'warn' : 'bad';
+  const malos = w.fecha === hoy ? WELLNESS.filter(q => { const v = valorWellness(w, q); return v && v <= 2; }) : [];
   const nombres = { sueno: 'durmió mal', energia: 'poca energía', cansancio: 'mal recuperado/a', dolor: 'dolor muscular', estres: 'bajo ánimo' };
-  return `<span class="pwell ${c}" title="Bienestar de hoy (5 a 25, más alto es mejor)">Bienestar ${p}/25</span>${malos.length ? `<span class="pmalos">${malos.map(q => nombres[q.k]).join(' · ')}</span>` : ''}`;
+  return `<span class="pwell ${c}" title="Bienestar del ${C.esc(diaCorto(w.fecha))}/${d.getMonth() + 1}: ${p} de 25 (más alto es mejor)">Bienestar ${p}${w.fecha === hoy ? '' : ` <small>${C.esc(diaCorto(w.fecha))}</small>`}</span>${malos.length ? `<span class="pmalos">${malos.map(q => nombres[q.k]).join(', ')}</span>` : ''}`;
 }
 
-// Los últimos 7 wellness, del más viejo al más nuevo: el número es el bienestar (5 a 25) y abajo va el día.
-function ultimosWell(well, hoy) {
-  const l = (well || []).filter(w => w.fecha <= hoy).slice(-7); if (!l.length) return '';
-  return `<div class="pw7"><span class="psub">Últimos wellness</span><div>${l.map(w => { const p = puntajeWellness(w), d = parseISO(w.fecha);
-    return `<span class="pw ${p >= 18 ? 'ok' : p >= 13 ? 'warn' : 'bad'}" title="${C.esc(cap(diaCorto(w.fecha)))}/${d.getMonth() + 1}: bienestar ${p} de 25"><b>${p}</b><small>${DIAS[d.getDay()][0].toUpperCase()} ${d.getDate()}</small></span>`; }).join('')}</div></div>`;
-}
-
+// La sesión de hoy en un renglón: el nombre de la rutina queda al apoyar el mouse.
 function detalleSesion(s) {
-  const x = s.x, nom = C.esc(x.rutina?.nombre || 'Rutina') + (s.otro ? ` (la del ${C.esc(diaCorto(x.fecha))})` : ''), r = x.reporte || {};
-  if (s.e === 'hecha') {
-    const datos = [r.duracion && `${r.duracion} min`, r.rpe && `esfuerzo ${r.rpe}/10`, r.carga && `carga ${r.carga}`].filter(Boolean).join(' · ');
-    return `<li><b>${nom}</b>${datos ? ` · ${C.esc(datos)}` : ''}${x.fin ? ` · terminó ${hora(x.fin)}` : ''}${msjTxt(x)}${r.comentario ? `<q>${C.esc(r.comentario)}</q>` : ''}</li>`;
-  }
-  if (s.e === 'nopudo') return `<li><b>${nom}</b> · no pudo entrenar${r.comentario ? `<q>${C.esc(r.comentario)}</q>` : ' (no dejó motivo)'}</li>`;
+  const x = s.x, r = x.reporte || {}, tit = C.esc((x.rutina?.nombre || 'Rutina') + (s.otro ? ` (la del ${diaCorto(x.fecha)})` : ''));
+  const q = r.comentario ? `<q>${C.esc(r.comentario)}</q>` : '';
+  if (s.e === 'hecha') return `<li title="${tit}">${C.esc([r.duracion && `${r.duracion} min`, r.rpe && `esfuerzo ${r.rpe}/10`].filter(Boolean).join(', ') || (x.fin ? `Terminó ${hora(x.fin)}` : 'Terminó'))}${msjTxt(x)}${q}</li>`;
+  if (s.e === 'nopudo') return `<li title="${tit}">${q || 'No dejó motivo'}</li>`;
   if (s.e === 'entrenando' || s.e === 'sinterminar') {
     const t = seriesTotal(x), h = seriesHechas(x);
-    return `<li><b>${nom}</b> · arrancó ${hora(x.inicio)} · ${h}/${t} series${msjTxt(x)}
-      <span class="pbar" aria-hidden="true"><i style="width:${t ? Math.min(100, h / t * 100) : 0}%"></i></span></li>`;
+    return `<li title="${tit}">${h} de ${t} series, desde las ${hora(x.inicio)}${msjTxt(x)}<span class="pbar" aria-hidden="true"><i style="width:${t ? Math.min(100, h / t * 100) : 0}%"></i></span></li>`;
   }
-  return `<li><b>${nom}</b> · todavía no empezó</li>`;
+  return ''; // pendiente: ya lo dice la etiqueta
 }
 
 function tarjeta(r, hoy) {
   const a = r.a, est = EST[r.estado];
   const puntos = r.dias.map(d => `<span class="pdot ${d.k}${d.f === hoy ? ' hoy' : ''}" title="${C.esc(cap(diaCorto(d.f)))}${d.n ? '' : ': sin rutina'}"><small>${DIAS[parseISO(d.f).getDay()][0].toUpperCase()}</small><i></i></span>`).join('');
   const avisos = [
-    r.lesion && `<span class="pill ${r.lesion.condicion === 'No puede entrenar' ? 'bad' : 'warn'}">Lesión</span>`,
-    !a.alumnoUid && '<span class="pill" title="No puede marcar sus rutinas hasta que acepte la invitación">Sin cuenta</span>',
-    r.sinMarcar && `<span class="pill warn">${r.sinMarcar} sin marcar</span>`
-  ].filter(Boolean).join(' ');
-  const cuerpo = r.error ? '<p class="hint">No se pudieron cargar sus rutinas.</p>'
-    : r.deHoy.length ? `<ul class="pses">${r.deHoy.map(detalleSesion).join('')}</ul>`
-    : `<p class="psub">${r.proxima ? `Próxima: ${C.esc(diaCorto(r.proxima.fecha))} · ${C.esc(r.proxima.rutina?.nombre || 'Rutina')}` : 'No tiene rutinas cargadas para adelante'}</p>`;
-  return `<li class="pcard est-${r.estado}" data-est="${r.estado}" data-nom="${C.esc((a.nombre || '').toLowerCase())}">
+    r.lesion && `<span class="ptag ${r.lesion.condicion === 'No puede entrenar' ? 'bad' : 'warn'}">Lesión</span>`,
+    r.sinMarcar && `<span class="ptag warn">${r.sinMarcar} sin marcar</span>`,
+    !a.alumnoUid && '<span class="ptag" title="No puede marcar sus rutinas hasta que acepte la invitación">Sin cuenta</span>'
+  ].filter(Boolean).join('');
+  const cuerpo = r.error ? '<p class="psub">No se pudieron cargar sus rutinas.</p>'
+    : r.deHoy.length ? (ses => ses ? `<ul class="pses">${ses}</ul>` : '')(r.deHoy.map(detalleSesion).join(''))
+    : `<p class="psub"${r.proxima ? ` title="${C.esc(r.proxima.rutina?.nombre || 'Rutina')}"` : ''}>${r.proxima ? `Próxima: ${C.esc(diaCorto(r.proxima.fecha))}` : 'Nada cargado'}</p>`;
+  const well = ultimoWell(r.well, hoy);
+  return `<li class="pcard est-${r.estado}" data-est="${r.estado}" data-marcar="${r.sinMarcar ? 1 : ''}" data-nom="${C.esc((a.nombre || '').toLowerCase())}">
     <a href="#/calendario/${C.esc(encodeURIComponent(a.id))}" aria-label="Ver el calendario de ${C.esc(a.nombre)}">
-      <div class="ptop"><span class="avatar">${C.esc(initials(a.nombre))}</span>
-        <div class="grow"><span class="name">${C.esc(a.nombre)}</span>${avisos ? `<div class="pavisos">${avisos}</div>` : ''}</div>
-        <span class="pest ${est.c}">${est.t}</span></div>
-      ${cuerpo}
-      <div class="pfoot"><div class="pweek" aria-label="Semana: ${r.hechasSem} de ${r.semSes} sesiones hechas">${puntos}</div>
-        <span class="pcount">${r.hechasSem}/${r.semSes} en la semana</span></div>
-      ${ultimosWell(r.well, hoy)}
-      ${r.wHoy ? `<div class="pwrow">${wellnessHtml(r.wHoy)}</div>` : ''}
+      <div class="ptop"><span class="paro" style="--p:${r.semSes ? Math.round(r.hechasSem / r.semSes * 100) : 0}%"><b>${C.esc(initials(a.nombre))}</b></span><span class="name" title="${C.esc(a.nombre)}">${C.esc(a.nombre)}</span></div>
+      ${r.estado === 'libre' ? '' : cuerpo}
+      <div class="pavisos">${r.estado === 'libre' ? cuerpo : `<span class="pest ${est.c}">${est.t}</span>`}${avisos}${well}</div>
+      <div class="pweek" role="img" aria-label="Semana: ${r.hechasSem} de ${r.semSes} sesiones hechas">${puntos}</div>
     </a></li>`;
+}
+
+// La semana de todos: un disco de pesas por día, visto de frente. El aro naranja es la parte de las sesiones que ya se hizo.
+let cargada = false; // los aros se completan con movimiento una sola vez por apertura, no en cada actualización
+function discosSemana(datos, hoy) {
+  const lun = lunesDe(hoy), entra = !cargada; cargada = true;
+  return `<ul class="pdiscos${entra ? ' entra' : ''}" aria-label="Sesiones de la semana">${Array.from({ length: 7 }, (_, i) => {
+    const f = addDays(lun, i), l = datos.flatMap(d => (d.asig || []).filter(x => x.fecha === f)), n = l.length, h = l.filter(x => x.estado === 'hecha').length;
+    return `<li class="${f === hoy ? 'hoy' : ''}${n ? '' : ' nada'}" title="${C.esc(cap(diaCorto(f)))}: ${n ? `${h} de ${n} hechas` : 'sin sesiones'}">
+      <span class="pdisco" style="--p:${n ? Math.round(h / n * 100) : 0}%;--i:${i}"><b>${n ? `${h}<i>/${n}</i>` : ''}</b></span><small>${DIAS[parseISO(f).getDay()].slice(0, 3)}${n ? `<span class="pde">de ${n}</span>` : ''}</small></li>`;
+  }).join('')}</ul>`;
+}
+// A la derecha del saludo: quiénes están entrenando ahora con su avance o, si no hay nadie, cuándo es el próximo entrenamiento.
+function enVivo(res, hoy) {
+  const l = res.filter(r => r.estado === 'entrenando');
+  if (l.length) return `<div class="pvivo"><p><i class="ppulso" aria-hidden="true"></i>${l.length === 1 ? 'Entrenando ahora' : `${l.length} entrenando ahora`}</p>
+    <ul>${l.slice(0, 5).map(r => { const x = r.deHoy.find(d => d.e === 'entrenando').x, t = seriesTotal(x), h = seriesHechas(x), pc = t ? Math.min(100, Math.round(h / t * 100)) : 0;
+      return `<li><a href="#/calendario/${C.esc(encodeURIComponent(r.a.id))}" aria-label="${C.esc(r.a.nombre)}: ${h} de ${t} series"><span class="paro" style="--p:${pc}%"><b>${C.esc(initials(r.a.nombre))}</b></span><span>${C.esc(primer(r.a.nombre))}</span><small>${h}/${t}</small></a></li>`; }).join('')}${l.length > 5 ? `<li class="pmas">y ${l.length - 5} más</li>` : ''}</ul></div>`;
+  const prox = res.map(r => r.proxima?.fecha).filter(Boolean).sort()[0]; if (!prox) return '';
+  const n = res.filter(r => r.proxima?.fecha === prox).length, d = parseISO(prox);
+  return `<div class="pprox"><b>${d.getDate()}</b><p>${n === 1 ? 'Entrena uno' : `Entrenan ${n}`}<br><span>${prox === addDays(hoy, 1) ? 'Mañana' : 'Próximo'}, ${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}</span></p></div>`;
 }
 
 // Lo último que reportaron (últimos 7 días): para leer los comentarios sin entrar a cada uno.
@@ -167,7 +176,7 @@ function novedades(datos, hoy) {
     items.push({ a, x, cuando: x.fin || (x.reporte?.fecha ? x.reporte.fecha + 'T23:59' : x.fecha + 'T12:00') });
   }
   items.sort((p, q) => q.cuando.localeCompare(p.cuando));
-  if (!items.length) return '<p class="hint">Todavía no hay reportes en los últimos 7 días.</p>';
+  if (!items.length) return '';
   const cuandoTxt = f => f === hoy ? 'hoy' : f === addDays(hoy, -1) ? 'ayer' : diaCorto(f);
   return `<ul class="pnov">${items.slice(0, 10).map(({ a, x }) => {
     const r = x.reporte || {}, hizo = x.estado === 'hecha';
@@ -182,13 +191,13 @@ let filtro = '', busqueda = '', refresco = null;
 // Los integrantes de cada equipo van plegados en su carpeta (como en Alumnos), así se ven los alumnos sueltos.
 const carpetasAbiertas = new Set();
 export async function viewPanel() {
-  C.setNav('inicio'); C.view.className = 'view wide';
+  C.setNav('inicio'); C.view.className = 'view wide inicio';
   const user = C.getUser(), hoy = C.hoyISO();
-  const titulo = C.head(`Hola, ${primer(user.name)}`, cap(`${DIAS[parseISO(hoy).getDay()]} ${parseISO(hoy).getDate()} de ${MESES[parseISO(hoy).getMonth()]}`));
-  C.view.innerHTML = titulo + `<p class="hint">Cargando cómo vienen tus alumnos…</p>`;
+  const fecha = cap(`${DIAS[parseISO(hoy).getDay()]} ${parseISO(hoy).getDate()} de ${MESES[parseISO(hoy).getMonth()]}`), titulo = C.head(`Hola, ${primer(user.name)}`, fecha);
+  if (!C.view.querySelector('.pheroe')) C.view.innerHTML = `<section class="acero pheroe"><div class="phtxt"><p>${C.esc(fecha)}</p><h1>Hola, ${C.esc(primer(user.name))}</h1><p class="phdia">Cargando cómo vienen tus alumnos…</p></div></section><div class="ihoja"></div>`;
   const [alumnos, grupos] = await Promise.all([C.store.listAlumnos(), C.store.listLib('grupos').catch(() => [])]);
   if (!alumnos.length) {
-    C.view.innerHTML = titulo + C.demoNotice() + `<div class="empty"><p>Todavía no cargaste alumnos. Cuando tengas, acá vas a ver cómo viene cada uno.</p></div>
+    C.view.className = 'view wide'; C.view.innerHTML = titulo + C.demoNotice() + `<div class="empty"><p>Todavía no cargaste alumnos. Cuando tengas, acá vas a ver cómo viene cada uno.</p></div>
       <a class="btn primary block" href="#/alumnos/nuevo">Agregar alumno</a>`;
     return;
   }
@@ -206,41 +215,44 @@ export async function viewPanel() {
     const resumen = ORDEN.map(k => [k, ls.filter(r => r.estado === k).length]).filter(([, n]) => n)
       .map(([k, n]) => `<span class="pcchip ${EST[k].c}"><b>${n}</b> ${EST[k].f.toLowerCase()}</span>`).join('');
     return `<details class="carpeta pcarp" data-carpeta="${C.esc(g.id)}" ${carpetasAbiertas.has(g.id) ? 'open' : ''}>
-      <summary><span class="ico" aria-hidden="true">${ico('carpeta')}</span><span class="grow"><b>${C.esc(g.nombre)}</b><span class="sub">${ls.length} ${ls.length === 1 ? 'integrante' : 'integrantes'}</span><span class="pcres">${resumen}</span></span></summary>
+      <summary><span class="pcaras" aria-hidden="true">${ls.slice(0, 4).map(r => `<i>${C.esc(initials(r.a.nombre))}</i>`).join('')}</span><span class="grow"><b>${C.esc(g.nombre)}</b><span class="sub">${ls.length} ${ls.length === 1 ? 'integrante' : 'integrantes'}</span><span class="pcres">${resumen}</span></span></summary>
       <ul class="pgrid">${ls.map(r => tarjeta(r, hoy)).join('')}</ul></details>`;
   }).join('');
-  if (filtro && !cuenta(filtro)) filtro = '';
+  if (filtro && !(filtro === 'marcar' ? sinMarcar : cuenta(filtro))) filtro = '';
+  const reportes = novedades(datos, hoy), hechas = cuenta('hecha');
+  const estadoDia = !conRutina ? 'Hoy nadie tiene rutina.' : hechas === conRutina ? `Entrenaron todos: ${hechas} de ${conRutina}.`
+    : [cuenta('pendiente') && `${cuenta('pendiente')} por entrenar`, hechas && `${hechas} ya ${hechas === 1 ? 'entrenó' : 'entrenaron'}`].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()).replace(/.$/, c => c + '.');
+  const chip = (k, t, n, c = '') => `<button type="button" class="pf ${c}" data-f="${k}" aria-pressed="${filtro === k}">${t} <b>${n}</b></button>`;
 
-  C.view.innerHTML = titulo + C.demoNotice() + `
+  C.view.innerHTML = `
     <section class="acero pheroe" aria-label="Cómo viene el día">
-      <div class="hetop">${anillo(conRutina ? cuenta('hecha') / conRutina : 0, conRutina ? `${cuenta('hecha')}/${conRutina}` : '0', 'hoy', `${cuenta('hecha')} de ${conRutina} terminaron su rutina de hoy`)}
-        <div class="grow"><h2>${!conRutina ? 'Hoy nadie tiene rutina' : cuenta('hecha') === conRutina ? 'Entrenaron todos' : cuenta('entrenando') ? `${cuenta('entrenando')} entrenando ahora` : cuenta('pendiente') ? `${cuenta('pendiente')} por entrenar` : 'Así vino el día'}</h2>
-          <p>${conRutina ? `${conRutina} de ${res.length} con rutina hoy` : `${res.length} ${res.length === 1 ? 'alumno' : 'alumnos'} en tu lista`}<br>${hechasSem} de ${totSem} sesiones hechas en la semana</p></div></div>
+      <img class="phlogo" src="img/logo.webp" alt="">
+      <div class="phtxt"><p>${C.esc(fecha)}</p><h1>Hola, ${C.esc(primer(user.name))}</h1>
+        <p class="phdia">${C.esc(estadoDia)}${totSem ? ` En la semana van ${hechasSem} de ${totSem} sesiones.` : ''}</p></div>
       <nav class="patajos" aria-label="Herramientas"><a href="#/zapping">${ico('rayo')} Zapping</a><a href="#/estadisticas">${ico('grafico')} Estadísticas</a><a href="#/evaluaciones">${ico('regla')} Evaluar</a></nav>
+      ${discosSemana(datos, hoy)}
+      ${enVivo(res, hoy)}
     </section>
-    <div class="pfiltros" role="group" aria-label="Filtrar por cómo están hoy">
-      <button type="button" class="pf" data-f="" aria-pressed="${!filtro}"><b>${res.length}</b><span>Todos</span></button>
-      ${ORDEN.map(k => `<button type="button" class="pf ${EST[k].c}" data-f="${k}" aria-pressed="${filtro === k}" ${cuenta(k) ? '' : 'disabled'}><b>${cuenta(k)}</b><span>${EST[k].f}</span></button>`).join('')}
-    </div>
+    <div class="ihoja">${C.demoNotice()}
     ${avisoSinRutina(datos, equipos, enEquipo, hoy)}
-    ${sinMarcar ? `<p class="notice">${sinMarcar === 1 ? 'Un alumno tiene' : `${sinMarcar} alumnos tienen`} sesiones de días anteriores de esta semana sin marcar. Aparecen con el aviso “sin marcar”.</p>` : ''}
-    <div class="playout">
+    <div class="playout${reportes ? '' : ' solo'}">
       <section class="pmain">
-        <div class="phead"><h2>Tus alumnos hoy</h2>
-          <input id="p-buscar" type="search" placeholder="Buscar alumno" aria-label="Buscar alumno" value="${C.esc(busqueda)}"></div>
-        <div id="p-list"><ul class="pgrid">${sueltos.map(r => tarjeta(r, hoy)).join('')}</ul>${carpetas}</div>
+        <div class="phead"><h2>Tus alumnos</h2>
+          <input id="p-buscar" type="search" placeholder="Buscar alumno" aria-label="Buscar alumno" value="${C.esc(busqueda)}">
+          <a class="btn small" href="#/alumnos/nuevo">+ Agregar alumno</a></div>
+        <div class="pfiltros" role="group" aria-label="Filtrar por cómo están hoy">${chip('', 'Todos', res.length)}${ORDEN.filter(cuenta).map(k => chip(k, EST[k].f, cuenta(k), EST[k].c)).join('')}${sinMarcar ? chip('marcar', 'Sin marcar', sinMarcar, 'warn') : ''}</div>
+        <div id="p-list">${sueltos.length ? `<ul class="pgrid">${sueltos.map(r => tarjeta(r, hoy)).join('')}</ul>` : ''}${carpetas}</div>
         <p class="hint" id="p-vacio" hidden>No hay alumnos que coincidan.</p>
-        <p class="hint pley">${[['ok', 'hecha'], ['bad', 'no pudo'], ['gold', 'pendiente'], ['miss', 'pasó sin marcar'], ['', 'sin rutina']].map(([c, t]) => `<span><span class="pdot ${c}"><i></i></span> ${t}</span>`).join('')}</p>
+        <p class="hint pley">${[['ok', 'hecha'], ['bad', 'no pudo'], ['gold', 'pendiente'], ['miss', 'pasó sin marcar'], ['', 'sin rutina']].map(([c, t]) => `<span><span class="pdot ${c}"><i></i></span> ${t}</span>`).join('')}
+          <button class="linkbtn" type="button" id="p-act">Actualizar</button></p>
       </section>
-      <aside class="panel pside"><h2>Últimos reportes</h2>${novedades(datos, hoy)}</aside>
-    </div>
-    <div class="rowbtns"><a class="btn" href="#/calendario">Ir al calendario</a><a class="btn primary" href="#/alumnos/nuevo">Agregar alumno</a>
-      <button class="btn ghost" type="button" id="p-act">Actualizar</button></div>`;
+      ${reportes ? `<aside class="panel pside"><h2>Últimos reportes</h2>${reportes}</aside>` : ''}
+    </div></div>`;
 
   const aplicar = () => {
     busqueda = C.$('#p-buscar').value || ''; const q = busqueda.trim().toLowerCase();
     let vis = 0;
-    C.view.querySelectorAll('#p-list .pgrid > li').forEach(li => { li.hidden = (filtro && li.dataset.est !== filtro) || !li.dataset.nom.includes(q); if (!li.hidden) vis++; });
+    C.view.querySelectorAll('#p-list .pgrid > li').forEach(li => { li.hidden = (filtro === 'marcar' ? !li.dataset.marcar : filtro && li.dataset.est !== filtro) || !li.dataset.nom.includes(q); if (!li.hidden) vis++; });
     // Con búsqueda o filtro, las carpetas se abren si tienen a alguien y se esconden si no.
     C.view.querySelectorAll('#p-list details.carpeta').forEach(dt => {
       const hay = [...dt.querySelectorAll('.pgrid > li')].some(li => !li.hidden), activo = !!(q || filtro);

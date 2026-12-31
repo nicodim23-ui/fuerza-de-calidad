@@ -18,22 +18,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=20261231-0021">
+<link rel="stylesheet" href="css/app.css?v=20261231-0103">
 <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/premium.css?v=20261231-0021">
+<link rel="stylesheet" href="css/premium.css?v=20261231-0103">
 </head>
 <body>
 <!-- Presentación al abrir la app: la corredora corre y el levantador empuja la barra (js/intro.js).
      Se ve una vez por apertura; tocando se saltea. -->
-<div id="intro" class="intro" aria-hidden="true" data-fondo="img/intro/fondo.webp?v=20261231-0021" data-piezas="img/intro/piezas.webp?v=20261231-0021">
+<div id="intro" class="intro" aria-hidden="true" data-fondo="img/intro/fondo.webp?v=20261231-0103" data-piezas="img/intro/piezas.webp?v=20261231-0103">
   <div class="intro-logo"><canvas></canvas><img class="il-logo" src="img/logo.webp" alt=""><span class="il-shine"></span><i class="il-star s1"></i><i class="il-star s2"></i></div>
-  <p class="intro-name">Fuerza <b>de Calidad</b></p>
+  <canvas class="intro-letras"></canvas>
 </div>
-<script src="js/intro.js?v=20261231-0021"></script>
+<script src="js/intro.js?v=20261231-0103"></script>
 <div id="app" class="app">
   <main id="view" class="view" tabindex="-1"></main>
   <nav id="nav" class="nav" hidden aria-label="Secciones">
-    <div class="navlogo" aria-hidden="true"><img src="img/logo.webp" alt=""><span>Fuerza <b>de Calidad</b></span></div>
+    <div class="navlogo"><img src="img/logo.webp" alt="Fuerza de Calidad" width="136" height="136"></div>
     <a href="#/inicio" data-nav="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Inicio</span></a>
     <a href="#/alumnos" data-nav="alumnos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14.5c2.2.8 3.5 2.8 3.5 5.5"/></svg><span>Alumnos</span></a>
     <a href="#/biblioteca" data-nav="biblioteca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg><span>Biblioteca</span></a>
@@ -44,6 +44,6 @@
   <p id="ver" class="ver" aria-hidden="true"></p>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script type="module" src="js/app.js?v=20261231-0021"></script>
+<script type="module" src="js/app.js?v=20261231-0103"></script>
 </body>
 </html>
