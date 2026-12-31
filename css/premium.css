@@ -192,8 +192,10 @@ body:has(.view.login) { background: repeating-linear-gradient(90deg, rgba(255, 2
 .inicio .pheroe h1 { color: var(--sobre); font-size: 2.8rem; line-height: .95; margin: 0; overflow-wrap: anywhere; }
 .inicio .pheroe .phdia { max-width: 46ch; margin-top: 4px; color: var(--sobre-2); }
 .inicio .pheroe .patajos { display: grid; grid-template-columns: .9fr 1.2fr .9fr; gap: 6px; margin: 0; } .inicio .pheroe .patajos a { min-height: 44px; padding: 6px 4px; font-size: .88rem; white-space: nowrap; }
-.inicio .phlogo { position: absolute; width: 128px; height: 128px; right: -26px; top: -18px; }
-.inicio .phtxt > p:first-child, .inicio .pheroe h1 { padding-right: 88px; }
+/* Escudo entero, dentro del margen y debajo de la barra de estado del celular */
+.inicio .phlogo { position: absolute; width: 92px; height: 92px; right: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); }
+.inicio .phtxt > p:first-child, .inicio .pheroe h1 { padding-right: 104px; }
+@media (max-width: 359px) { .inicio .phlogo { width: 76px; height: 76px; } .inicio .phtxt > p:first-child, .inicio .pheroe h1 { padding-right: 86px; } }
 
 /* En vivo y próximo entrenamiento */
 .paro { --p: 0%; flex: none; position: relative; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) var(--p), var(--aro, #DDDAD3) 0); }
