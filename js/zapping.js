@@ -1,8 +1,8 @@
 // Zapping: el entrenador carga en vivo, desde su pantalla, las rutinas de hasta 20 alumnos a la vez.
 // Guarda en el mismo "registro" que el modo entrenamiento del alumno, ejercicio por ejercicio, para no pisar lo que cargue él.
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2205';
-import { prescripcion } from './biblioteca.js?v=20261230-2205';
-import { clave, filasDe, numero, kilos, seriesTotal, seriesHechas, ultimaVez, seriesTxt } from './registro.js?v=20261230-2205';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2210';
+import { prescripcion, codigoHtml } from './biblioteca.js?v=20261230-2210';
+import { clave, filasDe, numero, kilos, seriesTotal, seriesHechas, ultimaVez, seriesTxt } from './registro.js?v=20261230-2210';
 
 let C;
 export function initZapping(ctx) { C = ctx; }
@@ -50,7 +50,7 @@ export async function viewZapping() {
 
     const ejHtml = (c, s, e, bi, ei) => {
       const k = clave(e, bi, ei), r = s.reg[k] || [], uv = ultimaVez(c.asig, s.x, e), ro = s.x.estado === 'hecha', ref = `${s.x.id}|${bi}|${ei}`;
-      return `<article class="panel enej" style="--bc:${COLB[bi % COLB.length]}"><div class="enhead"><div class="grow"><h4>${C.esc(e.nombre)}</h4><p class="ep">${C.esc(prescripcion(e))}</p></div></div>
+      return `<article class="panel enej" style="--bc:${COLB[bi % COLB.length]}"><div class="enhead"><div class="grow"><h4>${codigoHtml(s.x.rutina.bloques, bi, ei)}${C.esc(e.nombre)}</h4><p class="ep">${C.esc(prescripcion(e))}</p></div></div>
         ${uv ? `<p class="ultvez"><b>La última vez</b> (${dm(uv.fecha)}): ${C.esc(seriesTxt(uv.series))}</p>` : ''}
         <table class="entab"><thead><tr><th>Serie</th><th>Kg</th><th>Reps</th><th><span class="sr">Hecha</span></th></tr></thead><tbody>${filasDe(e).map((f, i) => { const v = r[i] || {}; return `<tr class="${v.ok ? 'ok' : ''}"><td>${i + 1}</td>
           ${[['kg', kilos(f.carga) || '', 'Kilos'], ['reps', numero(f.reps), 'Repeticiones']].map(([p, ph, t]) => `<td><input data-z="${C.esc(ref)}|${i}|${p}" inputmode="decimal" autocomplete="off" value="${C.esc(v[p] ?? '')}" placeholder="${C.esc(ph)}" aria-label="${t}, ${C.esc(e.nombre)}, serie ${i + 1}" ${ro ? 'readonly' : ''}></td>`).join('')}

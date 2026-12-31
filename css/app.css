@@ -327,6 +327,7 @@ button.ejn:active, button.ejn:focus-visible { background: var(--surface-2); }
 .plan tbody tr.eg .fijo, .plan tbody tr.eg td.ser { background: #FBF5E8; }
 .plan .unir { flex: none; width: 30px; align-self: stretch; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--dim); font-size: 1rem; cursor: pointer; }
 .plan .unir:hover, .plan .unir:focus-visible { background: var(--surface-2); color: var(--text); } .plan .unir[aria-pressed="true"] { color: var(--accent-text); }
+.cod { color: var(--gold-text); font-weight: 700; margin-right: 2px; } .acero .cod { color: inherit; }
 .vanjuntos { list-style: none; margin: 2px 0 0; display: flex; align-items: center; gap: 6px; font-size: .86rem; font-weight: 600; color: var(--gold-text); } .acero .vanjuntos { color: inherit; }
 .velo { position: fixed; inset: 0; z-index: 29; background: rgba(32, 35, 42, .32); }
 .hoja {

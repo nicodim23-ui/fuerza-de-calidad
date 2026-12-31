@@ -4,12 +4,12 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261230-2205';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2205';
-import * as Bib from './biblioteca.js?v=20261230-2205';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2205';
-import * as Carp from './carpetas.js?v=20261230-2205';
-import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261230-2205';
+import { ico } from './iconos.js?v=20261230-2210';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2210';
+import * as Bib from './biblioteca.js?v=20261230-2210';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2210';
+import * as Carp from './carpetas.js?v=20261230-2210';
+import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261230-2210';
 
 let C;
 let rutinaPre = null;
@@ -273,8 +273,8 @@ export async function viewCalendario(p1 = '', p2 = '') {
   /* ----- Semana y mes ----- */
   function sesionHtml(s) {
     const r = s.rutina || {}, m = metricas(r), [est, ec] = ESTADOS[s.estado] || ESTADOS.pendiente;
-    const ejs = (r.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map(e => `<li style="--bc:${colorB(bi)}"${e.junto ? ' class="junto"' : ''} title="${C.esc(b.nombre || `Bloque ${bi + 1}`)}">
-      <span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(presc(e))}</span></li>`)).join('');
+    const ejs = (r.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map((e, ei) => `<li style="--bc:${colorB(bi)}"${e.junto ? ' class="junto"' : ''} title="${C.esc(b.nombre || `Bloque ${bi + 1}`)}">
+      <span class="en">${Bib.codigoHtml(r.bloques, bi, ei)}${C.esc(e.nombre)}</span><span class="ep">${C.esc(presc(e))}</span></li>`)).join('');
     return `<article class="ses">
       <div class="sestop"><i class="est ${ec}" title="${est}"></i><b class="sesnom">${C.esc(r.nombre || 'Sesión')}</b>
         <span class="mini">${m.series} series · ${m.minutos}'${hechasTxt(s) ? ` · ${hechasTxt(s)}` : ''}${s.adaptadas?.length ? ` · ${s.adaptadas.length} ${s.adaptadas.length === 1 ? 'adaptada' : 'adaptadas'}` : ''}${!esGrupo && s.refs[0]?.x.adaptada ? ' · <span class="pill gold">Adaptada</span>' : ''}</span></div>
@@ -436,7 +436,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
         return `<details class="dbloque" style="--bc:${colorB(bi)}" data-tog="${id}" ${S.cerrados.has(s.key + '|' + bi) ? '' : 'open'}>
           <summary><b>Bloque ${bi + 1}</b><span class="bnom">${C.esc(b.nombre || '')}</span><span class="mini">${ejs.length} ej.</span></summary>
           <ol class="dejs">${ejs.map((e, ei) => `<li class="dej${selActual && selActual.s === s && selActual.bi === bi && selActual.ei === ei ? ' sel' : ''}${e.junto ? ' junto' : ''}">
-              ${miniatura(e, `${id}|${ei}`)}<button type="button" class="dejbtn" data-ej="${id}|${ei}"><span class="grow"><span class="en">${C.esc(e.nombre || 'Sin nombre')}</span>
+              ${miniatura(e, `${id}|${ei}`)}<button type="button" class="dejbtn" data-ej="${id}|${ei}"><span class="grow"><span class="en">${Bib.codigoHtml(bloques, bi, ei)}${C.esc(e.nombre || 'Sin nombre')}</span>
                 <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span>${hizo(s, e, bi, ei)}${msjDe(s, e, bi, ei)}${reps.get(nombreN(e)) ? `<span class="repe">↻ También el ${C.esc(reps.get(nombreN(e)).map(diaCorto).join(' y el '))}</span>` : ''}</span></button>
               <span class="dejmov"><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|-1" aria-label="Subir ${C.esc(e.nombre)}" ${ei ? '' : 'disabled'}>↑</button><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|1" aria-label="Bajar ${C.esc(e.nombre)}" ${ei < ejs.length - 1 ? '' : 'disabled'}>↓</button></span>
             </li>`).join('') || '<li class="hint">Sin ejercicios todavía.</li>'}</ol>

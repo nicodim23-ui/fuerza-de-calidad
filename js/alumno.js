@@ -1,18 +1,18 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import { ico, anillo } from './iconos.js?v=20261230-2205';
-import * as Bib from './biblioteca.js?v=20261230-2205';
-import * as Chat from './chat.js?v=20261230-2205';
-import * as Ins from './instalar.js?v=20261230-2205';
-import * as Resp from './respaldo.js?v=20261230-2205';
-import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261230-2205';
+import { ico, anillo } from './iconos.js?v=20261230-2210';
+import * as Bib from './biblioteca.js?v=20261230-2210';
+import * as Chat from './chat.js?v=20261230-2210';
+import * as Ins from './instalar.js?v=20261230-2210';
+import * as Resp from './respaldo.js?v=20261230-2210';
+import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261230-2210';
 
 let C;
 // Aviso arriba de los ejercicios unidos (superserie, circuito), para que se entienda que se hacen uno atrás del otro.
-const vanJuntos = (l, ei, tag) => {
+const vanJuntos = (l, ei, tag, letra) => {
   if ((ei && l[ei].junto) || !l[ei + 1]?.junto) return '';
   let n = 1; while (l[ei + n]?.junto) n++;
-  return `<${tag} class="vanjuntos">${ico('unir')} Estos ${n} van juntos, uno atrás del otro</${tag}>`;
+  return `<${tag} class="vanjuntos">${ico('unir')} ${letra ? Array.from({ length: n }, (_, i) => `${i ? (i === n - 1 ? ' y ' : ', ') : ''}${letra}${ei + i + 1}`).join('') : `Estos ${n}`} van juntos, uno atrás del otro</${tag}>`;
 };
 
 export function initAlumno(ctx) {
@@ -264,8 +264,8 @@ export async function viewAlumnoHome() {
   const { asig, well, ficha } = datos, hoy = C.hoyISO(), lunes = lunesDe(hoy);
   const wHoy = well.find(w => w.fecha === hoy), entrenaHoy = asig.some(x => x.fecha === hoy);
   const todas = [];
-  const ejHtml = (e, bi, ref) => `<li class="aej" style="--bc:${COLB[bi % COLB.length]}">${miniatura(e, ref)}
-      <span class="grow"><span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(Bib.prescripcion(e))}</span>${e.comentario ? `<span class="acom">${C.esc(e.comentario)}</span>` : ''}</span></li>`;
+  const ejHtml = (e, bi, ref, cod) => `<li class="aej" style="--bc:${COLB[bi % COLB.length]}">${miniatura(e, ref)}
+      <span class="grow"><span class="en">${cod}${C.esc(e.nombre)}</span><span class="ep">${C.esc(Bib.prescripcion(e))}</span>${e.comentario ? `<span class="acom">${C.esc(e.comentario)}</span>` : ''}</span></li>`;
   const boton = x => x.estado === 'hecha' ? `<a class="btn block" href="#/entrenar/${encodeURIComponent(x.id)}">Ver lo que hice</a>`
     : `<a class="btn primary block" href="#/${!wHoy ? 'wellness' : 'entrenar'}/${encodeURIComponent(x.id)}">${seriesHechas(x.registro) && x.estado !== 'no hecha' ? 'Seguir la rutina' : recuperable(x, hoy) ? 'Hacerla hoy' : 'Comenzar rutina'}</a>`;
   const sesHtml = x => {
@@ -275,7 +275,7 @@ export async function viewAlumnoHome() {
       ${x.reporte?.rpe ? `<p class="hint">Hiciste ${x.reporte.duracion} min · esfuerzo ${x.reporte.rpe}/10</p>` : ''}
       <details class="aejs"><summary>${n} ${n === 1 ? 'ejercicio' : 'ejercicios'} · ver la lista</summary>
       ${(x.rutina?.bloques || []).map((b, bi) => `<section class="abloque" style="--bc:${COLB[bi % COLB.length]}"><h3>${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h3>
-        <ol>${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'li') + ejHtml(e, bi, `${xi}|${bi}|${ei}`)).join('')}</ol></section>`).join('') || '<p class="hint">Todavía no tiene ejercicios.</p>'}</details>
+        <ol>${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'li', Bib.letrasDe(x.rutina.bloques)[bi]) + ejHtml(e, bi, `${xi}|${bi}|${ei}`, Bib.codigoHtml(x.rutina.bloques, bi, ei))).join('')}</ol></section>`).join('') || '<p class="hint">Todavía no tiene ejercicios.</p>'}</details>
       ${boton(x)}
       ${x.estado === 'pendiente' ? `<button type="button" class="linkbtn" data-nopude="${C.esc(x.id)}">No pude entrenar</button>` : ''}
     </article>`;
@@ -292,7 +292,7 @@ export async function viewAlumnoHome() {
       ${conVideo.length ? `<div class="hevid">${conVideo.map(j => miniatura(j.e, `${xi}|${j.bi}|${j.ei}`)).join('')}</div>` : ''}
       ${boton(x)}
       <details class="aejs"><summary>Ver los ejercicios</summary>
-      ${bls.map((b, bi) => `<section class="abloque" style="--bc:${COLB[bi % COLB.length]}"><h3>${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h3><ol>${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'li') + ejHtml(e, bi, `${xi}|${bi}|${ei}`)).join('')}</ol></section>`).join('') || '<p class="hint">Todavía no tiene ejercicios.</p>'}</details>
+      ${bls.map((b, bi) => `<section class="abloque" style="--bc:${COLB[bi % COLB.length]}"><h3>${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h3><ol>${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'li', Bib.letrasDe(bls)[bi]) + ejHtml(e, bi, `${xi}|${bi}|${ei}`, Bib.codigoHtml(bls, bi, ei))).join('')}</ol></section>`).join('') || '<p class="hint">Todavía no tiene ejercicios.</p>'}</details>
       ${x.estado === 'pendiente' ? `<button type="button" class="linkbtn" data-nopude="${C.esc(x.id)}">No pude entrenar</button>` : ''}
     </article>`;
   };
@@ -564,7 +564,7 @@ async function viewEntrenar(asigId) {
     const g = grupoDe(bi, ei), ab = g === primero, av = avance(e, bi, ei);
     return `<article class="panel enej${ab ? ' abierto' : ''}${listo(bi, ei) ? ' listo' : ''}${ei && e.junto ? ' unido' : ''}" data-ej="${bi}|${ei}" style="--bc:${COLB[bi % COLB.length]}">
       <div class="enhead">${miniatura(e, `${bi}|${ei}`)}<h3><button type="button" class="enabr" data-abr="${g}" aria-expanded="${ab}" aria-controls="ec-${bi}-${ei}">
-        <span class="grow"><span class="ennom">${C.esc(e.nombre)}</span><span class="ep">${C.esc(Bib.prescripcion(e))}</span>${ref && maxKg(ref.series) ? `<span class="enant">${pasada ? 'Semana pasada' : 'La última vez'}: ${kgTxt(maxKg(ref.series))} kg</span>` : ''}<span class="enav" ${av ? '' : 'hidden'}>${C.esc(av)}</span></span><span class="chev" aria-hidden="true">›</span></button></h3></div>
+        <span class="grow"><span class="ennom">${Bib.codigoHtml(bloques, bi, ei)}${C.esc(e.nombre)}</span><span class="ep">${C.esc(Bib.prescripcion(e))}</span>${ref && maxKg(ref.series) ? `<span class="enant">${pasada ? 'Semana pasada' : 'La última vez'}: ${kgTxt(maxKg(ref.series))} kg</span>` : ''}<span class="enav" ${av ? '' : 'hidden'}>${C.esc(av)}</span></span><span class="chev" aria-hidden="true">›</span></button></h3></div>
       <div class="encu" id="ec-${bi}-${ei}" ${ab ? '' : 'hidden'}>
       ${e.comentario ? `<p class="acom">${C.esc(e.comentario)}</p>` : ''}
       <div class="ultvez conhis"><div>${previoHtml({ uv, pasada }) || '<span>Es la primera vez que cargás este ejercicio.</span>'}</div>
@@ -583,7 +583,7 @@ async function viewEntrenar(asigId) {
     <div class="enbar" id="en-p"><span class="barra"><i style="width:0"></i></span><b></b><span class="mini" id="en-g">${soloVer ? 'Rutina terminada' : ''}</span></div>
     ${soloVer ? `<div class="panel"><p><b>Terminada${otroDia(x) ? ` el ${C.esc(fechaLarga(fechaReal(x)))}` : ''}.</b> ${rep.duracion ? `${rep.duracion} min · ` : ''}esfuerzo ${rep.rpe || '—'}/10${rep.comentario ? ` · “${C.esc(rep.comentario)}”` : ''}</p></div>` : (aRecuperar ? '<p class="hint"><b>La estás recuperando.</b> Tu entrenador va a ver que la hiciste hoy.</p>' : '') + '<p class="hint">Tocá ✓ en cada serie. Si cambiaste los kilos o las repeticiones, escribilos. Se guarda solo.</p>'}
     ${bloques.map((b, bi) => `<section class="enbloque" style="--bc:${COLB[bi % COLB.length]}"><h2 class="sec">${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h2>
-      ${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'p') + ejHtml(e, bi, ei)).join('')}</section>`).join('') || '<div class="empty"><p>Esta rutina no tiene ejercicios.</p></div>'}
+      ${(b.ejercicios || []).map((e, ei, l) => vanJuntos(l, ei, 'p', Bib.letrasDe(bloques)[bi]) + ejHtml(e, bi, ei)).join('')}</section>`).join('') || '<div class="empty"><p>Esta rutina no tiene ejercicios.</p></div>'}
     ${soloVer ? '' : '<button class="btn primary block" type="button" id="en-fin">Terminar rutina</button>'}
     <div class="pausa" id="en-pausa" hidden><span>Pausa</span><b id="en-pt"></b><button type="button" class="btn small" id="en-mas" aria-label="Sumar 30 segundos">+30 s</button><button type="button" class="btn small" id="en-ps">Saltar</button></div>`;
   progreso();

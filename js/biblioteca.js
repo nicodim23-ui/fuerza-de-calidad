@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-2205';
-import * as Carp from './carpetas.js?v=20261230-2205';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2205';
+import { ico } from './iconos.js?v=20261230-2210';
+import * as Carp from './carpetas.js?v=20261230-2210';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2210';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -852,8 +852,12 @@ function grupos(ejs) {
   return { ini, tam };
 }
 
+// Código de cada ejercicio: la letra es el bloque (A, B, C…) y el número, su orden: A1, A2, B1… La entrada en calor no lleva letra.
+export function letrasDe(bloques) { let n = 0; return (bloques || []).map(b => parteDe(b.nombre) === 'Entrada en calor' || n > 25 ? '' : String.fromCharCode(65 + n++)); }
+export function codigoHtml(bloques, bi, ei) { const l = letrasDe(bloques)[bi]; return l ? `<b class="cod">${l}${ei + 1}</b> ` : ''; }
+
 // Tabla de un bloque. ro = solo lectura (para el detalle de la rutina).
-function tablaBloque(b, bi, n, { ro = false, titulo = '' } = {}) {
+function tablaBloque(b, bi, n, { ro = false, titulo = '', letra = '' } = {}) {
   const ejs = b.ejercicios || [], { ini, tam } = grupos(ejs), W = [...Array(n).keys()];
   const at = (ei, k, w) => `data-b="${bi}" data-e="${ei}" data-k="${k}"${w !== undefined ? ` data-w="${w}"` : ''}`;
   const cel = (e, ei, k, w, modo) => {
@@ -866,8 +870,8 @@ function tablaBloque(b, bi, n, { ro = false, titulo = '' } = {}) {
   const filas = ejs.map((e, ei) => {
     const g = ini[ei], enGrupo = tam[g] > 1;
     return `<tr class="${ei === g ? 'g0' : ''}${enGrupo ? ' eg' : ''}">
-      <td class="fijo"><div class="ejcel">${ro ? `<span class="ejn">${ei + 1}</span><span class="ejnom">${C.esc(e.nombre)}</span>`
-        : `<button type="button" class="ejn" data-act="hoja" data-b="${bi}" data-e="${ei}" aria-label="Opciones de ${C.esc(e.nombre || `ejercicio ${ei + 1}`)}">${ei + 1}</button>
+      <td class="fijo"><div class="ejcel">${ro ? `<span class="ejn">${letra}${ei + 1}</span><span class="ejnom">${C.esc(e.nombre)}</span>`
+        : `<button type="button" class="ejn" data-act="hoja" data-b="${bi}" data-e="${ei}" aria-label="Opciones de ${C.esc(e.nombre || `ejercicio ${ei + 1}`)}">${letra}${ei + 1}</button>
         <input class="ejnom" id="x-${bi}-${ei}-n" ${at(ei, 'nombre')} value="${C.esc(e.nombre)}" ${attrsElegir} placeholder="Elegir ejercicio" autocomplete="off" aria-label="Ejercicio ${ei + 1}">${ei ? `<button type="button" class="unir" data-act="unir" data-b="${bi}" data-e="${ei}" aria-pressed="${!!e.junto}" tabindex="-1" title="${e.junto ? 'Separar del de arriba' : 'Unir con el de arriba'}" aria-label="${e.junto ? 'Separar' : 'Unir'} ${C.esc(e.nombre || `ejercicio ${ei + 1}`)} ${e.junto ? 'del' : 'con el'} de arriba">${ico('unir')}</button>` : ''}`}</div></td>
       ${W.map(w => SEM_CAMPOS.map(([k, , modo]) => `<td>${cel(e, ei, k, w, modo)}</td>`).join('')
         + (ei === g ? `<td class="ser"${tam[g] > 1 ? ` rowspan="${tam[g]}"` : ''}>${cel(e, ei, 'series', w, 'text')}</td>` : '')).join('')}
@@ -916,7 +920,7 @@ function editorBloques(estado) {
   prepararBloques(estado.bloques, n);
   usarEjercicios(estado.ejLib);
   const html = estado.bloques.map((b, bi) => `<section class="panel bloque">
-      ${tablaBloque(b, bi, n, { titulo: estado.unico ? 'Ejercicios' : '' })}
+      ${tablaBloque(b, bi, n, { titulo: estado.unico ? 'Ejercicios' : '', letra: estado.unico ? '' : letrasDe(estado.bloques)[bi] })}
       <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Ejercicio</button>
         ${estado.unico ? '' : `<button type="button" class="btn small ghost" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
         <button type="button" class="btn small ghost" data-act="down-b" data-b="${bi}" aria-label="Bajar bloque" ${bi < estado.bloques.length - 1 ? '' : 'disabled'}>↓</button>
@@ -1012,7 +1016,12 @@ function conectarEditor(f, estado, render) {
   f.addEventListener('input', ev => {
     const t = ev.target, { b, e: ei, k, w } = t.dataset; if (!k || b === undefined) return;
     const val = t.type === 'checkbox' ? t.checked : k === 'descanso' ? (t.value === '' ? '' : Number(t.value)) : t.value;
-    if (ei === undefined) { B[b][k] = val; return; }
+    if (ei === undefined) {
+      B[b][k] = val;
+      // El nombre dice si es la entrada en calor: las letras se acomodan mientras se escribe.
+      if (k === 'nombre' && !estado.unico) { const l = letrasDe(B); f.querySelectorAll('.plan .ejn[data-e]').forEach(n => { n.textContent = l[n.dataset.b] + (Number(n.dataset.e) + 1); }); }
+      return;
+    }
     const e = B[b].ejercicios[ei];
     if (w !== undefined) {
       const lista = k === 'series' ? miembros(b, ei) : [e];
@@ -1174,7 +1183,7 @@ export async function viewRutina(id, modo) {
     <div class="rowbtns"><a class="btn primary" href="#/rutina/${C.esc(r.id)}/editar">Editar</a><button class="btn" type="button" id="r-asig">Asignar</button><button class="btn" type="button" id="r-carp">${ico('carpeta')} ${r.carpeta ? 'Cambiar de carpeta' : 'Guardar en carpeta'}</button><button class="btn ghost" type="button" id="r-dup">Duplicar</button></div>
     ${r.semanas > 1 ? `<p class="hint">${r.semanas} semanas. Deslizá la tabla al costado para ver cada semana.</p>` : ''}
     ${(r.bloques || []).map((b, i) => { prepararBloques([b], r.semanas || 1); const notas = (b.ejercicios || []).filter(e => e.comentario || e.video);
-      return `<section class="panel bloque">${tablaBloque(b, i, r.semanas || 1, { ro: true })}
+      return `<section class="panel bloque">${tablaBloque(b, i, r.semanas || 1, { ro: true, letra: letrasDe(r.bloques)[i] })}
       ${notas.length ? `<ul class="ejlist">${notas.map(e => `<li><span class="name">${C.esc(e.nombre)}</span>${e.comentario ? `<span class="sub">“${C.esc(e.comentario)}”</span>` : ''}${videoDesplegable(e)}</li>`).join('')}</ul>` : ''}</section>`; }).join('')}
     <div class="stats four">
       <div class="stat"><b>${x.bloques}</b><span>bloques</span></div><div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div>
