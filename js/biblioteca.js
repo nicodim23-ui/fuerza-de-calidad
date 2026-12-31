@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-2142';
-import * as Carp from './carpetas.js?v=20261230-2142';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2142';
+import { ico } from './iconos.js?v=20261230-2152';
+import * as Carp from './carpetas.js?v=20261230-2152';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2152';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -858,7 +858,7 @@ function tablaBloque(b, bi, n, { ro = false, titulo = '' } = {}) {
   const at = (ei, k, w) => `data-b="${bi}" data-e="${ei}" data-k="${k}"${w !== undefined ? ` data-w="${w}"` : ''}`;
   const cel = (e, ei, k, w, modo) => {
     const v = e.sem?.[w]?.[k] ?? (w === 0 ? e[k] : '') ?? '';
-    return ro ? `<span>${C.esc(v)}</span>` : `<input ${at(ei, k, w)} value="${C.esc(v)}" inputmode="${modo}" autocomplete="off" aria-label="${k === 'carga' ? 'KG' : k === 'reps' ? 'Repeticiones' : 'Series'} de ${C.esc(e.nombre || `ejercicio ${ei + 1}`)}${n > 1 ? `, semana ${w + 1}` : ''}">`;
+    return ro ? `<span>${C.esc(v)}</span>` : `<input ${at(ei, k, w)} value="${C.esc(v)}" inputmode="${modo}" enterkeyhint="next" autocomplete="off" aria-label="${k === 'carga' ? 'KG' : k === 'reps' ? 'Repeticiones' : 'Series'} de ${C.esc(e.nombre || `ejercicio ${ei + 1}`)}${n > 1 ? `, semana ${w + 1}` : ''}">`;
   };
   const cab = ro ? `<b>${C.esc(titulo || b.nombre || 'Bloque')}</b>`
     : titulo ? `<b>${C.esc(titulo)}</b>`
@@ -933,6 +933,54 @@ function editorBloques(estado) {
 
 const nuevoEj = () => ({ id: C.uid(), nombre: '', series: '', reps: '', carga: '', descanso: 60, video: '' });
 
+// La planilla se maneja como un Excel: flechas para moverse, Enter baja (Shift+Enter sube) y nunca guarda.
+// Al llegar a un casillero queda elegido entero: escribir reemplaza. F2 o un segundo clic, para corregir adentro.
+function planillaConTeclado(f, alEntrar) {
+  let editando = false, recien = false;
+  const celda = t => t.matches?.('.plan input[data-e]') ? t : null;
+  const ir = t => {
+    if (!t) return;
+    const wrap = t.closest('.tablawrap'), fijo = t.closest('table').querySelector('.fijo');
+    t.focus({ preventScroll: true }); t.select();
+    // La columna del nombre queda fija: que no tape el casillero.
+    if (!t.closest('.fijo')) {
+      const c = t.getBoundingClientRect(), v = wrap.getBoundingClientRect(), izq = v.left + fijo.offsetWidth;
+      if (c.left < izq) wrap.scrollLeft -= izq - c.left + 2; else if (c.right > v.right) wrap.scrollLeft += c.right - v.right + 2;
+    }
+    t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const vertical = (t, d) => {
+    const { k, w } = t.dataset, l = [...f.querySelectorAll(`.plan input[data-e][data-k="${k}"]${w === undefined ? '' : `[data-w="${w}"]`}`)];
+    ir(l[l.indexOf(t) + d]);
+  };
+  const horizontal = (t, d) => {
+    const { b, e: ei } = t.dataset, fila = [...f.querySelectorAll(`.plan input[data-b="${b}"][data-e]`)];
+    // En los ejercicios unidos, el casillero de series es uno solo y está en el primero.
+    const de = (k, w) => k === 'series' ? fila.filter(c => c.dataset.k === k && c.dataset.w === w && Number(c.dataset.e) <= Number(ei)).pop()
+      : fila.find(c => c.dataset.k === k && c.dataset.w === w && c.dataset.e === ei);
+    const n = fila.filter(c => c.dataset.k === 'carga' && c.dataset.e === ei).length;
+    const cols = [de('nombre'), ...Array.from({ length: n }, (_, w) => ['carga', 'reps', 'series'].map(k => de(k, String(w)))).flat()];
+    ir(cols[cols.indexOf(t) + d]);
+  };
+  f.addEventListener('focusin', ev => { const t = celda(ev.target); if (!t) return; editando = false; alEntrar(t); });
+  f.addEventListener('mousedown', ev => { const t = celda(ev.target); if (t) { recien = document.activeElement !== t; if (!recien) editando = true; } });
+  f.addEventListener('mouseup', ev => { const t = celda(ev.target); if (t && recien && !t.readOnly && matchMedia('(pointer: fine)').matches) { t.select(); ev.preventDefault(); } recien = false; });
+  f.addEventListener('keydown', ev => {
+    const t = ev.target; if (ev.isComposing || t.tagName !== 'INPUT') return;
+    const c = celda(t);
+    if (ev.key === 'Enter' && t.type !== 'checkbox') {
+      ev.preventDefault(); if (!c) return;
+      if (c.matches('.ejnom')) elegirEjercicio(c); else vertical(c, ev.shiftKey ? -1 : 1);
+      return;
+    }
+    if (!c || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+    if (ev.key === 'F2' && !c.readOnly) { ev.preventDefault(); editando = true; c.setSelectionRange(c.value.length, c.value.length); return; }
+    const v = { ArrowUp: -1, ArrowDown: 1 }[ev.key], h = { ArrowLeft: -1, ArrowRight: 1 }[ev.key];
+    if (v) { ev.preventDefault(); vertical(c, v); }
+    else if (h && !editando) { ev.preventDefault(); horizontal(c, h); }
+  });
+}
+
 // Conecta los eventos del editor. render(foco) vuelve a dibujar la pantalla.
 function conectarEditor(f, estado, render) {
   const B = estado.bloques;
@@ -943,6 +991,13 @@ function conectarEditor(f, estado, render) {
     if (!foco) scrollTo(0, sy);
   };
   const miembros = (b, ei) => { const ejs = B[b].ejercicios, { ini } = grupos(ejs); return ejs.filter((_, i) => ini[i] === ini[ei]); };
+  // Semanas que acompañan a la 1 mientras se escribe en un casillero: las vacías y las que tenían lo mismo al entrar.
+  let sigue = { de: null, l: [] };
+  const siguen = t => {
+    if (sigue.de !== t) { const { b, e: ei, k } = t.dataset, antes = t.defaultValue; sigue = { de: t, l: [...f.querySelectorAll(`.plan input[data-b="${b}"][data-e="${ei}"][data-k="${k}"][data-w]`)].filter(c => c !== t && (c.value === '' || c.value === antes)) }; }
+    return sigue.l;
+  };
+  planillaConTeclado(f, t => { sigue = { de: null, l: [] }; if (t.dataset.w === '0') { t.defaultValue = t.value; siguen(t); } });
   f.addEventListener('input', ev => {
     const t = ev.target, { b, e: ei, k, w } = t.dataset; if (!k || b === undefined) return;
     const val = t.type === 'checkbox' ? t.checked : k === 'descanso' ? (t.value === '' ? '' : Number(t.value)) : t.value;
@@ -950,7 +1005,10 @@ function conectarEditor(f, estado, render) {
     const e = B[b].ejercicios[ei];
     if (w !== undefined) {
       const lista = k === 'series' ? miembros(b, ei) : [e];
-      lista.forEach(x => { prepararEj(x, Number(w) + 1); x.sem[w][k] = val; if (w === '0') x[k] = k === 'series' ? numOTexto(val) : val; });
+      // Lo que se escribe en la semana 1 se copia en las siguientes, menos en las que ya se cambiaron a mano.
+      const copiar = w === '0' ? siguen(t) : [];
+      lista.forEach(x => { prepararEj(x, Number(w) + 1); x.sem[w][k] = val; if (w === '0') x[k] = k === 'series' ? numOTexto(val) : val; copiar.forEach(c => { prepararEj(x, Number(c.dataset.w) + 1); x.sem[c.dataset.w][k] = val; }); });
+      copiar.forEach(c => { c.value = val; });
     } else e[k] = val;
     if (k === 'nombre' && estado.hoja) { const h = document.querySelector('.hoja h2'); if (h) h.textContent = val || 'Ejercicio'; }
     estado.onCambio?.();
