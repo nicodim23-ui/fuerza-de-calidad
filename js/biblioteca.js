@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-2240';
-import * as Carp from './carpetas.js?v=20261230-2240';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2240';
+import { ico } from './iconos.js?v=20261230-2247';
+import * as Carp from './carpetas.js?v=20261230-2247';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2247';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -814,8 +814,9 @@ const numOTexto = v => (v !== '' && v !== null && !isNaN(Number(v))) ? Number(v)
 // Deja el ejercicio listo para la planilla: con una fila por semana en e.sem.
 function prepararEj(e, n) {
   if (e.filas?.length) {
-    e.reps = e.filas.map(f => f.reps).join('-');
-    const cargas = e.filas.map(f => f.carga).filter(Boolean); if (cargas.length) e.carga = [...new Set(cargas)].join('-');
+    // Series con reps o kilos distintos: quedan "10-8-6", una parte por serie, para no perder cuál es cuál.
+    const una = l => l.every(v => v === l[0]) ? l[0] : l.join('-');
+    e.reps = una(e.filas.map(f => f.reps ?? '')); if (e.filas.some(f => f.carga)) e.carga = una(e.filas.map(f => f.carga ?? ''));
     delete e.filas;
   }
   if (!Array.isArray(e.sem) || !e.sem.length) e.sem = [{ carga: e.carga ?? '', reps: e.reps ?? '', series: e.series ?? '' }];
@@ -1268,6 +1269,40 @@ async function editarRutina(id) {
     };
     const del = C.$('#r-del');
     if (del) del.onclick = () => confirmar(del, 'Tocá de nuevo para borrar la rutina', async () => { await C.store.deleteRutina(r.id); C.toast('Rutina borrada'); location.hash = Carp.hrefCarpeta(r.carpeta); });
+    if (foco) { const el = C.$(foco); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
+  }
+  render();
+}
+
+/* ---------- Sesión de un grupo o equipo, en planilla ---------- */
+// s: { fecha, rutina }; guardar(rutina) guarda para todos los integrantes.
+export async function planillaGrupo({ s, nombre, volverHref, nota, guardar }) {
+  C.setNav('calendario'); C.view.className = 'view wide armar';
+  const volver = back(volverHref, 'Calendario'); C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
+  const [apoyo, todas] = await Promise.all([cargarApoyo(), C.store.listRutinas()]);
+  const r = limpio(s.rutina || {}); r.nombre = r.nombre || ''; r.bloques = r.bloques?.length ? r.bloques : [{ id: C.uid(), nombre: '', ejercicios: [nuevoEj()] }];
+  const conocidos = new Set(apoyo.ejLib.map(x => x.nombre.toLowerCase()));
+  r.bloques.forEach(b => (b.ejercicios || []).forEach(e => { if (e.nombre && !conocidos.has(e.nombre.toLowerCase())) { conocidos.add(e.nombre.toLowerCase()); apoyo.ejLib.push({ id: '', nombre: e.nombre }); } }));
+  const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div><div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
+  const estado = { ...apoyo, rutinas: todas, bloques: r.bloques, unico: false, semanas: 1, hoja: null, onCambio: () => { const e = C.$('#s-res'); if (e) e.innerHTML = resumenHtml(); } };
+  function render(foco) {
+    C.view.innerHTML = volver + C.head(fechaLargaB(s.fecha), nombre) + `
+      <form class="form" id="f-ses" novalidate>
+        <section class="panel"><div class="field"><label for="s-nombre">Nombre de la sesión</label><input id="s-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div></section>
+        <div class="stats three" id="s-res" aria-live="polite">${resumenHtml()}</div>
+        ${editorBloques(estado)}
+        <p class="error" id="s-err" hidden></p>
+        <button class="btn primary block" type="submit">Guardar cambios</button><p class="hint">${C.esc(nota)}</p>
+      </form>`;
+    const f = C.$('#f-ses');
+    C.$('#s-nombre').oninput = ev => { r.nombre = ev.target.value; };
+    conectarEditor(f, estado, render);
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      const err = C.$('#s-err'), bloques = r.bloques.map(b => ({ ...b, nombre: (b.nombre || '').trim() || 'Bloque', ejercicios: cerrarEjs(b.ejercicios, 1, false) })).filter(b => b.ejercicios.length);
+      if (!bloques.length) { err.textContent = 'Cargá al menos un ejercicio con nombre.'; err.hidden = false; return; }
+      C.busy(f.querySelector('[type=submit]'), async () => { await guardar(limpio({ ...r, nombre: r.nombre.trim() || 'Sesión', bloques })); C.toast('Sesión guardada'); location.hash = volverHref; });
+    };
     if (foco) { const el = C.$(foco); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
   }
   render();

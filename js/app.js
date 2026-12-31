@@ -1,13 +1,13 @@
-import { ico } from './iconos.js?v=20261230-2240';
-import { createStore, uid } from './store.js?v=20261230-2240';
-import * as Bib from './biblioteca.js?v=20261230-2240';
-import * as Cal from './calendario.js?v=20261230-2240';
-import * as Al from './alumno.js?v=20261230-2240';
-import * as Panel from './panel.js?v=20261230-2240';
-import * as Chat from './chat.js?v=20261230-2240';
-import * as Ins from './instalar.js?v=20261230-2240';
-import * as Seg from './seguimiento.js?v=20261230-2240';
-import * as Zap from './zapping.js?v=20261230-2240';
+import { ico } from './iconos.js?v=20261230-2247';
+import { createStore, uid } from './store.js?v=20261230-2247';
+import * as Bib from './biblioteca.js?v=20261230-2247';
+import * as Cal from './calendario.js?v=20261230-2247';
+import * as Al from './alumno.js?v=20261230-2247';
+import * as Panel from './panel.js?v=20261230-2247';
+import * as Chat from './chat.js?v=20261230-2247';
+import * as Ins from './instalar.js?v=20261230-2247';
+import * as Seg from './seguimiento.js?v=20261230-2247';
+import * as Zap from './zapping.js?v=20261230-2247';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), nav = $('#nav');
@@ -535,6 +535,7 @@ async function route() {
     else if (a === 'cuestionario' && b) await Bib.viewCuestionario(id);
     else if (a === 'habito' && b) await Bib.viewHabito(id);
     else if (a === 'sesion' && b && c && d) await Bib.viewSesion(id, c, decodeURIComponent(d));
+    else if (a === 'sesion-grupo' && b && c) await Cal.viewSesionGrupo(id, decodeURIComponent(c));
     else if (a === 'calendario') await Cal.viewCalendario(b ? decodeURIComponent(b) : '', c ? decodeURIComponent(c) : '');
     else if (a === 'estadisticas') await Seg.viewEstadisticas(id);
     else if (a === 'informe' && b) await Seg.viewInforme(id, c || '');

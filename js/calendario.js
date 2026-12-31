@@ -4,12 +4,12 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261230-2240';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2240';
-import * as Bib from './biblioteca.js?v=20261230-2240';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2240';
-import * as Carp from './carpetas.js?v=20261230-2240';
-import { usarEjercicios, elegirEjercicio, attrsElegir, elegirBloques, hayBloques } from './elegir.js?v=20261230-2240';
+import { ico } from './iconos.js?v=20261230-2247';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2247';
+import * as Bib from './biblioteca.js?v=20261230-2247';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2247';
+import * as Carp from './carpetas.js?v=20261230-2247';
+import { usarEjercicios, elegirEjercicio, attrsElegir, elegirBloques, hayBloques } from './elegir.js?v=20261230-2247';
 
 let C;
 let rutinaPre = null;
@@ -39,7 +39,7 @@ const tipoDe = g => g.tipo || 'grupo';
 const REPETIR = [1, 2, 3, 4, 6, 8];
 
 // Lo que se elige se recuerda mientras la app está abierta.
-const S = { ref: null, vista: null, progDia: null, filtro: new Set(Object.keys(ESTADOS)), sel: 0, cerrados: new Set(), editando: new Set() };
+const S = { ref: null, vista: null, progDia: null, filtro: new Set(Object.keys(ESTADOS)), sel: 0, cerrados: new Set() };
 
 export function initCalendario(ctx) {
   C = ctx;
@@ -189,6 +189,17 @@ async function accActualizar(s, cambios, desc) {
   const despues = antes.map(v => ({ ...v, datos: cambios }));
   await aplicar(despues);
   registrar(desc, () => aplicar(antes), () => aplicar(despues));
+}
+
+/* ---------- Editar en planilla la sesión de un grupo o equipo ---------- */
+export async function viewSesionGrupo(gid, key) {
+  const g = (await C.store.listLib('grupos')).find(x => x.id === gid), d = g && destGrupo(g);
+  const s = d && (await cargarSesiones(d)).find(x => x.key === key);
+  if (!s) { C.toast('No se encontró esa sesión.'); location.replace(d ? hashDe(d) : '#/calendario'); return; }
+  historial(d);
+  const n = s.refs.length - s.adaptadas.length, ad = s.adaptadas.length;
+  await Bib.planillaGrupo({ s, nombre: d.nombre, volverHref: hashDe(d), guardar: r => accActualizar(s, { rutina: r }, 'Editar bloques'),
+    nota: `Los cambios son solo para esta sesión y le llegan a ${n === 1 ? 'un integrante' : `los ${n} integrantes`}${ad ? `; ${ad === 1 ? 'una sesión adaptada no cambia' : `${ad} sesiones adaptadas no cambian`}` : ''}. La rutina de la biblioteca no cambia.` });
 }
 
 /* ---------- Pantalla ---------- */
@@ -426,17 +437,16 @@ export async function viewCalendario(p1 = '', p2 = '') {
   function sesionEditorHtml(s) {
     const r = s.rutina || {}, bloques = r.bloques || [], k = C.esc(s.key), lista = ejsDelDia(), reps = repetidos();
     const selActual = lista[Math.min(S.sel, lista.length - 1)];
-    // Los controles de los bloques se ven solo al editar. Una sesión sin ejercicios arranca editándose.
-    if (!bloques.some(b => b.ejercicios?.length)) S.editando.add(s.key);
-    const edita = S.editando.has(s.key);
-    return `<section class="panel dses${edita ? ' editando' : ''}">
+    // Editar los bloques abre la planilla de esa sesión.
+    const planilla = esGrupo ? `#/sesion-grupo/${enc(d.id)}/${enc(s.key)}` : `#/sesion/${A}/${s.fecha}/${enc(s.key)}`;
+    return `<section class="panel dses">
       <div class="dstop"><i class="est ${(ESTADOS[s.estado] || ESTADOS.pendiente)[1]}" aria-hidden="true"></i>
         <input class="dsnom" data-snom="${k}" value="${C.esc(r.nombre || '')}" placeholder="Nombre de la sesión" aria-label="Nombre de la sesión" autocomplete="off">
         ${esGrupo ? `<span class="mini">${hechasTxt(s)}</span>` : `<select data-sest="${k}" aria-label="Estado de la sesión">${Object.entries(ESTADOS).map(([v, [t]]) => `<option value="${v}" ${s.estado === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`}</div>
       ${reporteHtml(s)}
       ${responderHtml(s)}
       ${adaptHtml(s)}
-      <div class="rowbtns dseditar">${conBloques ? `<button class="btn small" type="button" data-insb="${k}">+ Insertar bloques</button>` : ''}<button class="btn small${edita ? ' primary' : ''}" type="button" data-editab="${k}" aria-pressed="${edita}">${edita ? `${ico('hecho')} Listo` : `${ico('lapiz')} Editar bloques`}</button></div>
+      <div class="rowbtns dseditar">${conBloques ? `<button class="btn small" type="button" data-insb="${k}">+ Insertar bloques</button>` : ''}<a class="btn small" href="${planilla}">${ico('lapiz')} Editar bloques</a></div>
       ${bloques.map((b, bi) => {
         const ejs = b.ejercicios || [], id = `${k}|${bi}`;
         return `<details class="dbloque" style="--bc:${colorB(bi)}" data-tog="${id}" ${S.cerrados.has(s.key + '|' + bi) ? '' : 'open'}>
@@ -444,20 +454,10 @@ export async function viewCalendario(p1 = '', p2 = '') {
           <ol class="dejs">${ejs.map((e, ei) => `<li class="dej${selActual && selActual.s === s && selActual.bi === bi && selActual.ei === ei ? ' sel' : ''}${e.junto ? ' junto' : ''}">
               ${miniatura(e, `${id}|${ei}`)}<button type="button" class="dejbtn" data-ej="${id}|${ei}"><span class="grow"><span class="en">${Bib.codigoHtml(bloques, bi, ei)}${C.esc(e.nombre || 'Sin nombre')}</span>
                 <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span>${hizo(s, e, bi, ei)}${msjDe(s, e, bi, ei)}${reps.get(nombreN(e)) ? `<span class="repe">↻ También el ${C.esc(reps.get(nombreN(e)).map(diaCorto).join(' y el '))}</span>` : ''}</span></button>
-              ${edita ? `<span class="dejmov"><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|-1" aria-label="Subir ${C.esc(e.nombre)}" ${ei ? '' : 'disabled'}>↑</button><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|1" aria-label="Bajar ${C.esc(e.nombre)}" ${ei < ejs.length - 1 ? '' : 'disabled'}>↓</button></span>` : ''}
             </li>`).join('') || '<li class="hint">Sin ejercicios todavía.</li>'}</ol>
-          ${edita ? `<div class="bacc">
-            <button class="btn mini" type="button" data-addej="${id}">+ Ejercicio</button>
-            <input class="bnominp" data-bnom="${id}" value="${C.esc(b.nombre || '')}" placeholder="Nombre del bloque" aria-label="Nombre del bloque ${bi + 1}" autocomplete="off">
-            <button class="btn mini ghost" type="button" data-movb="${id}|-1" aria-label="Subir bloque ${bi + 1}" ${bi ? '' : 'disabled'}>↑</button>
-            <button class="btn mini ghost" type="button" data-movb="${id}|1" aria-label="Bajar bloque ${bi + 1}" ${bi < bloques.length - 1 ? '' : 'disabled'}>↓</button>
-            <button class="btn mini ghost" type="button" data-delb="${id}" aria-label="Quitar bloque ${bi + 1}">Quitar</button>
-          </div>` : ''}
         </details>`;
       }).join('')}
       <div class="rowbtns">
-        ${edita ? `<button class="btn small" type="button" data-addb="${k}">+ Bloque</button>` : ''}
-        ${esGrupo ? '' : `<a class="btn small" href="#/sesion/${A}/${s.fecha}/${enc(s.key)}">Editar en planilla</a>`}
         <button class="btn small" type="button" data-copiar="${k}">Copiar</button>
         <button class="btn small ghost" type="button" data-quitar="${k}">Quitar sesión</button>
       </div>
@@ -706,30 +706,11 @@ export async function viewCalendario(p1 = '', p2 = '') {
         hoja = { tipo: 'video', e, ref: ds.video }; return render();
       }
       if (ds.ej) { const [k, bi, ei] = ds.ej.split('|'); return abrirEj(k, Number(bi), Number(ei)); }
-      if (ds.addej) { const [k, bi] = ds.addej.split('|'); return abrirEj(k, Number(bi), -1); }
-      if (ds.mov) {
-        const [k, bi, ei, dir] = ds.mov.split('|').map((v, i) => i ? Number(v) : v);
-        return editarRutina(k, 'Mover ejercicio', r => {
-          const l = r.bloques[bi].ejercicios, j = ei + dir; [l[ei], l[j]] = [l[j], l[ei]];
-          l.forEach((e, i) => { if (!i) delete e.junto; });
-        }, b);
-      }
-      if (ds.movb) {
-        const [k, bi, dir] = ds.movb.split('|').map((v, i) => i ? Number(v) : v);
-        return editarRutina(k, 'Mover bloque', r => { const l = r.bloques, j = bi + dir; [l[bi], l[j]] = [l[j], l[bi]]; }, b);
-      }
-      if (ds.delb) {
-        if (!segundoToque(b, '¿Quitar el bloque?')) return;
-        const [k, bi] = ds.delb.split('|');
-        return editarRutina(k, 'Quitar bloque', r => { r.bloques.splice(Number(bi), 1); }, b);
-      }
-      if (ds.editab) { S.editando.has(ds.editab) ? S.editando.delete(ds.editab) : S.editando.add(ds.editab); render(); C.view.querySelector(`[data-editab="${CSS.escape(ds.editab)}"]`)?.focus({ preventScroll: true }); return; }
       if (ds.insb) return elegirBloques(bloquesLib, rutinas, l => editarRutina(ds.insb, Bib.bloquesPuestos(l), r => { Bib.ponerBloques(r.bloques, l, true); }, b, Bib.bloquesPuestos(l)));
       if (ds.insnueva) return elegirBloques(bloquesLib, rutinas, l => {
         const x = sesionVacia(); x.fecha = ds.insnueva; x.rutina.nombre = 'Sesión'; Bib.ponerBloques(x.rutina.bloques, l, true);
         return hacer(b, () => accAgregar(d, [x], 'Nueva sesión'), 'Sesión creada con tus bloques');
       });
-      if (ds.addb) return editarRutina(ds.addb, 'Sumar bloque', r => { r.bloques.push({ id: C.uid(), nombre: '', ejercicios: [] }); }, b);
       if (ds.serie || 'qserie' in ds || 'igualar' in ds) {
         leerHojaEj(); const f = hoja.f;
         if (ds.serie) f.push({ ...f[f.length - 1] });
@@ -799,7 +780,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       if (ds.filtro) { t.checked ? S.filtro.add(ds.filtro) : S.filtro.delete(ds.filtro); return render(); }
       if (ds.sest) { const s = sesion(ds.sest); if (s) hacer(null, () => accActualizar(s, { estado: t.value }, 'Cambiar estado'), `Marcada como ${ESTADOS[t.value][0].toLowerCase()}`); return; }
       if (ds.snom) return editarRutina(ds.snom, 'Cambiar nombre', r => { r.nombre = t.value.trim(); });
-      if (ds.bnom) { const [k, bi] = ds.bnom.split('|'); return editarRutina(k, 'Cambiar nombre del bloque', r => { r.bloques[Number(bi)].nombre = t.value.trim(); }); }
+
       if ((t.id === 'e-nom' || t.id === 'e-vid') && hoja?.tipo === 'ej') {
         // Solo se actualiza la vista previa del video: redibujar toda la hoja haría perder el toque en "Guardar".
         // Si cambió de ejercicio, el video del anterior no queda pegado (salvo que lo haya puesto el entrenador).
