@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-2210';
-import * as Carp from './carpetas.js?v=20261230-2210';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2210';
+import { ico } from './iconos.js?v=20261230-2230';
+import * as Carp from './carpetas.js?v=20261230-2230';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2230';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -854,6 +854,8 @@ function grupos(ejs) {
 
 // Código de cada ejercicio: la letra es el bloque (A, B, C…) y el número, su orden: A1, A2, B1… La entrada en calor no lleva letra.
 export function letrasDe(bloques) { let n = 0; return (bloques || []).map(b => parteDe(b.nombre) === 'Entrada en calor' || n > 25 ? '' : String.fromCharCode(65 + n++)); }
+// Título del bloque con su letra: "A · Potencia". Sin letra, solo el nombre.
+export function tituloBloque(bloques, bi) { const l = letrasDe(bloques)[bi], n = (bloques[bi]?.nombre || '').trim(); return [l, n || (l ? '' : `Bloque ${bi + 1}`)].filter(Boolean).join(' · '); }
 export function codigoHtml(bloques, bi, ei) { const l = letrasDe(bloques)[bi]; return l ? `<b class="cod">${l}${ei + 1}</b> ` : ''; }
 
 // Tabla de un bloque. ro = solo lectura (para el detalle de la rutina).

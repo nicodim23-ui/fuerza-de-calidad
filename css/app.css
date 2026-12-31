@@ -461,6 +461,8 @@ button.dn:hover { color: var(--accent-text); }
 .dbloque summary::after { content: '▾'; color: var(--dim); margin-left: 4px; }
 .dbloque:not([open]) summary::after { content: '▸'; }
 .dbloque summary b { color: var(--bc); font-family: var(--display); font-size: 1.05rem; letter-spacing: .03em; text-transform: uppercase; }
+.dbloque summary b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dseditar { justify-content: flex-end; }
 .dbloque .bnom { flex: 1; min-width: 0; color: var(--muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dejs { list-style: none; margin: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
 .dej { display: flex; align-items: center; gap: 4px; border-radius: 8px; }

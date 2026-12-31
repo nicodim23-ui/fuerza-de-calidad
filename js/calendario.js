@@ -4,12 +4,12 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261230-2210';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2210';
-import * as Bib from './biblioteca.js?v=20261230-2210';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2210';
-import * as Carp from './carpetas.js?v=20261230-2210';
-import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261230-2210';
+import { ico } from './iconos.js?v=20261230-2230';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2230';
+import * as Bib from './biblioteca.js?v=20261230-2230';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2230';
+import * as Carp from './carpetas.js?v=20261230-2230';
+import { usarEjercicios, elegirEjercicio, attrsElegir } from './elegir.js?v=20261230-2230';
 
 let C;
 let rutinaPre = null;
@@ -39,7 +39,7 @@ const tipoDe = g => g.tipo || 'grupo';
 const REPETIR = [1, 2, 3, 4, 6, 8];
 
 // Lo que se elige se recuerda mientras la app está abierta.
-const S = { ref: null, vista: null, progDia: null, filtro: new Set(Object.keys(ESTADOS)), sel: 0, cerrados: new Set() };
+const S = { ref: null, vista: null, progDia: null, filtro: new Set(Object.keys(ESTADOS)), sel: 0, cerrados: new Set(), editando: new Set() };
 
 export function initCalendario(ctx) {
   C = ctx;
@@ -303,7 +303,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
     }
     return `<div class="dows" aria-hidden="true">${DOW.map(x => `<span>${x}</span>`).join('')}</div>
       <div class="panelcal ${S.vista}">${celdas}</div>
-      ${maxB ? `<p class="legend bloques">${Array.from({ length: Math.min(maxB, BLOQUE_COLORES.length) }, (_, i) => `<span><i style="background:${colorB(i)}"></i>Bloque ${i + 1}</span>`).join('')}</p>` : ''}`;
+      ${maxB ? `<p class="legend bloques">${Array.from({ length: Math.min(maxB, BLOQUE_COLORES.length) }, (_, i) => `<span><i style="background:${colorB(i)}"></i>${i + 1}.º bloque</span>`).join('')}</p>` : ''}`;
   }
 
   /* ----- Progresión: ejercicios en filas, semanas en columnas ----- */
@@ -424,33 +424,37 @@ export async function viewCalendario(p1 = '', p2 = '') {
   function sesionEditorHtml(s) {
     const r = s.rutina || {}, bloques = r.bloques || [], k = C.esc(s.key), lista = ejsDelDia(), reps = repetidos();
     const selActual = lista[Math.min(S.sel, lista.length - 1)];
-    return `<section class="panel dses">
+    // Los controles de los bloques se ven solo al editar. Una sesión sin ejercicios arranca editándose.
+    if (!bloques.some(b => b.ejercicios?.length)) S.editando.add(s.key);
+    const edita = S.editando.has(s.key);
+    return `<section class="panel dses${edita ? ' editando' : ''}">
       <div class="dstop"><i class="est ${(ESTADOS[s.estado] || ESTADOS.pendiente)[1]}" aria-hidden="true"></i>
         <input class="dsnom" data-snom="${k}" value="${C.esc(r.nombre || '')}" placeholder="Nombre de la sesión" aria-label="Nombre de la sesión" autocomplete="off">
         ${esGrupo ? `<span class="mini">${hechasTxt(s)}</span>` : `<select data-sest="${k}" aria-label="Estado de la sesión">${Object.entries(ESTADOS).map(([v, [t]]) => `<option value="${v}" ${s.estado === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`}</div>
       ${reporteHtml(s)}
       ${responderHtml(s)}
       ${adaptHtml(s)}
+      <div class="rowbtns dseditar"><button class="btn small${edita ? ' primary' : ''}" type="button" data-editab="${k}" aria-pressed="${edita}">${edita ? `${ico('hecho')} Listo` : `${ico('lapiz')} Editar bloques`}</button></div>
       ${bloques.map((b, bi) => {
         const ejs = b.ejercicios || [], id = `${k}|${bi}`;
         return `<details class="dbloque" style="--bc:${colorB(bi)}" data-tog="${id}" ${S.cerrados.has(s.key + '|' + bi) ? '' : 'open'}>
-          <summary><b>Bloque ${bi + 1}</b><span class="bnom">${C.esc(b.nombre || '')}</span><span class="mini">${ejs.length} ej.</span></summary>
+          <summary><b>${C.esc(Bib.tituloBloque(bloques, bi))}</b><span class="mini">${ejs.length} ej.</span></summary>
           <ol class="dejs">${ejs.map((e, ei) => `<li class="dej${selActual && selActual.s === s && selActual.bi === bi && selActual.ei === ei ? ' sel' : ''}${e.junto ? ' junto' : ''}">
               ${miniatura(e, `${id}|${ei}`)}<button type="button" class="dejbtn" data-ej="${id}|${ei}"><span class="grow"><span class="en">${Bib.codigoHtml(bloques, bi, ei)}${C.esc(e.nombre || 'Sin nombre')}</span>
                 <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span>${hizo(s, e, bi, ei)}${msjDe(s, e, bi, ei)}${reps.get(nombreN(e)) ? `<span class="repe">↻ También el ${C.esc(reps.get(nombreN(e)).map(diaCorto).join(' y el '))}</span>` : ''}</span></button>
-              <span class="dejmov"><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|-1" aria-label="Subir ${C.esc(e.nombre)}" ${ei ? '' : 'disabled'}>↑</button><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|1" aria-label="Bajar ${C.esc(e.nombre)}" ${ei < ejs.length - 1 ? '' : 'disabled'}>↓</button></span>
+              ${edita ? `<span class="dejmov"><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|-1" aria-label="Subir ${C.esc(e.nombre)}" ${ei ? '' : 'disabled'}>↑</button><button type="button" class="btn mini ghost" data-mov="${id}|${ei}|1" aria-label="Bajar ${C.esc(e.nombre)}" ${ei < ejs.length - 1 ? '' : 'disabled'}>↓</button></span>` : ''}
             </li>`).join('') || '<li class="hint">Sin ejercicios todavía.</li>'}</ol>
-          <div class="bacc">
+          ${edita ? `<div class="bacc">
             <button class="btn mini" type="button" data-addej="${id}">+ Ejercicio</button>
             <input class="bnominp" data-bnom="${id}" value="${C.esc(b.nombre || '')}" placeholder="Nombre del bloque" aria-label="Nombre del bloque ${bi + 1}" autocomplete="off">
             <button class="btn mini ghost" type="button" data-movb="${id}|-1" aria-label="Subir bloque ${bi + 1}" ${bi ? '' : 'disabled'}>↑</button>
             <button class="btn mini ghost" type="button" data-movb="${id}|1" aria-label="Bajar bloque ${bi + 1}" ${bi < bloques.length - 1 ? '' : 'disabled'}>↓</button>
             <button class="btn mini ghost" type="button" data-delb="${id}" aria-label="Quitar bloque ${bi + 1}">Quitar</button>
-          </div>
+          </div>` : ''}
         </details>`;
       }).join('')}
       <div class="rowbtns">
-        <button class="btn small" type="button" data-addb="${k}">+ Bloque</button>
+        ${edita ? `<button class="btn small" type="button" data-addb="${k}">+ Bloque</button>` : ''}
         ${esGrupo ? '' : `<a class="btn small" href="#/sesion/${A}/${s.fecha}/${enc(s.key)}">Editar en planilla</a>`}
         <button class="btn small" type="button" data-copiar="${k}">Copiar</button>
         <button class="btn small ghost" type="button" data-quitar="${k}">Quitar sesión</button>
@@ -470,7 +474,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
         <div class="histnav"><button class="btn mini ghost" type="button" data-hsel="-1" aria-label="Ejercicio anterior" ${S.sel ? '' : 'disabled'}>‹</button>
         <span class="mini">${S.sel + 1}/${lista.length}</span>
         <button class="btn mini ghost" type="button" data-hsel="1" aria-label="Ejercicio siguiente" ${S.sel < lista.length - 1 ? '' : 'disabled'}>›</button></div></div>
-      <div class="dej">${miniatura(cur.e, `${C.esc(cur.s.key)}|${cur.bi}|${cur.ei}`)}<button type="button" class="dejbtn cur" data-ej="${C.esc(cur.s.key)}|${cur.bi}|${cur.ei}"><span class="grow"><span class="en">${C.esc(cur.e.nombre || 'Sin nombre')}</span><span class="ep">Bloque ${cur.bi + 1} · ${C.esc(presc(cur.e))}</span></span></button></div>
+      <div class="dej">${miniatura(cur.e, `${C.esc(cur.s.key)}|${cur.bi}|${cur.ei}`)}<button type="button" class="dejbtn cur" data-ej="${C.esc(cur.s.key)}|${cur.bi}|${cur.ei}"><span class="grow"><span class="en">${C.esc(cur.e.nombre || 'Sin nombre')}</span><span class="ep">${C.esc(Bib.tituloBloque(cur.s.rutina?.bloques || [], cur.bi))} · ${C.esc(presc(cur.e))}</span></span></button></div>
       <ol class="hist">${veces.map(({ s, e }) => { const [t, c] = ESTADOS[s.estado] || ESTADOS.pendiente; return `<li class="${s.fecha === S.ref ? 'hoy' : ''}">
         <button type="button" class="hfecha" data-dia="${s.fecha}">${C.esc(fechaCorta(s.fecha))}</button>
         <span class="grow">${C.esc([presc(e), e.rpe && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}${hizo(s, e, ...idx(s, e))}${msjDe(s, e, ...idx(s, e))}</span><span class="pill ${c}">${t}</span></li>`; }).join('')}</ol>
@@ -553,7 +557,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       cuerpo = `<div class="hojatop"><h2 id="h-t">${hoja.ei < 0 ? 'Nuevo ejercicio' : 'Editar ejercicio'}</h2><button type="button" class="btn small" data-cerrar>Cerrar</button></div>
         <div class="grid2">
           <div class="field"><label for="e-nom">Ejercicio</label><input id="e-nom" value="${C.esc(t.nombre)}" ${attrsElegir} placeholder="Elegir ejercicio" autocomplete="off"></div>
-          <div class="field"><label for="e-blq">Bloque</label>${sel('e-blq', bloques.map((b, i) => [i, `Bloque ${i + 1}${b.nombre ? ` · ${b.nombre}` : ''}`]), hoja.bDest)}</div>
+          <div class="field"><label for="e-blq">Bloque</label>${sel('e-blq', bloques.map((b, i) => [i, Bib.tituloBloque(bloques, i)]), hoja.bDest)}</div>
           <div class="field"><label for="e-desc">Pausa (seg)</label><input id="e-desc" type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(t.descanso ?? '')}"></div>
         </div>
         <div class="chips"><label class="chip"><input type="checkbox" id="e-lado" ${t.porLado ? 'checked' : ''}><span>Cada lado</span></label>
@@ -717,6 +721,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
         const [k, bi] = ds.delb.split('|');
         return editarRutina(k, 'Quitar bloque', r => { r.bloques.splice(Number(bi), 1); }, b);
       }
+      if (ds.editab) { S.editando.has(ds.editab) ? S.editando.delete(ds.editab) : S.editando.add(ds.editab); render(); C.view.querySelector(`[data-editab="${CSS.escape(ds.editab)}"]`)?.focus({ preventScroll: true }); return; }
       if (ds.addb) return editarRutina(ds.addb, 'Sumar bloque', r => { r.bloques.push({ id: C.uid(), nombre: '', ejercicios: [] }); }, b);
       if (ds.serie || 'qserie' in ds || 'igualar' in ds) {
         leerHojaEj(); const f = hoja.f;

@@ -248,6 +248,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 30-12-2026 | **Planilla como Excel** (`planillaConTeclado` en `js/biblioteca.js`): las flechas mueven entre casilleros, Enter baja (Shift+Enter sube) y ya no guarda la rutina; al llegar, el casillero queda elegido y escribir reemplaza (F2 o segundo clic para corregir adentro). Lo que se escribe en la semana 1 se copia solo en las siguientes, menos en las que ya se cambiaron a mano. Vale para rutinas, bloques y sesiones. |
 | 30-12-2026 | **Unir ejercicios desde la planilla:** el eslabón al lado del nombre une el ejercicio con el de arriba (campo `junto`, como antes) y combina sus casilleros de Series; tocándolo de nuevo se separan. El alumno ve "Estos 2 van juntos, uno atrás del otro" arriba de los unidos, en la lista y al entrenar. |
 | 30-12-2026 | **Ejercicios A1, A2, B1…** (`letrasDe` y `codigoHtml` en `js/biblioteca.js`): la letra es el bloque y el número, el orden. La entrada en calor (por el nombre del bloque: calor, activación, movilidad) no lleva letra, así que el primer bloque de trabajo es el A. Se calcula solo, no se guarda. Se ve en la planilla, el calendario, Zapping y lo que ve el alumno. |
+| 30-12-2026 | **Vista Día más limpia:** la sesión muestra solo los bloques y sus ejercicios. "Editar bloques" saca a la vista los controles (+ Ejercicio, nombre, subir, bajar, quitar, + Bloque) y "Listo" los esconde; una sesión sin ejercicios arranca editándose. Los títulos llevan la letra (`tituloBloque`): "A · Potencia". |
 
 ## 11. Estado de la app
 
