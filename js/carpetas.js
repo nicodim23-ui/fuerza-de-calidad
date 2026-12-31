@@ -1,9 +1,9 @@
 // Carpetas de la biblioteca de rutinas: una por alumno (o con el nombre que se quiera) y, adentro, otras (Meso 1, Meso 2…).
 // Cada rutina guarda dónde está en su campo "carpeta" ("Facu / Meso 1"). Las carpetas creadas, aunque estén vacías,
 // quedan en el perfil del entrenador (usuarios/{uid}.carpetasRutinas: ruta y, si es de un alumno, alumnoId).
-import { ico } from './iconos.js?v=20261230-2258';
-import { abrirHoja } from './elegir.js?v=20261230-2258';
-import { resumenRutina } from './biblioteca.js?v=20261230-2258';
+import { ico } from './iconos.js?v=20261230-2315';
+import { abrirHoja } from './elegir.js?v=20261230-2315';
+import { resumenRutina } from './biblioteca.js?v=20261230-2315';
 
 let C;
 export function initCarpetas(ctx) { C = ctx; }
@@ -102,7 +102,7 @@ async function guardarEn(rutinas, ruta, { alumnos, regs }) {
     const top = partes(ruta)[0], a = alumnos.find(x => carpetaDeAlumno(x, regs) === top);
     await asegurarCarpeta(top, a?.id); await asegurarCarpeta(ruta);
   }
-  await Promise.all(rutinas.map(x => C.store.saveRutina({ ...x, carpeta: ruta })));
+  return Promise.all(rutinas.map(x => C.store.saveRutina({ ...x, carpeta: ruta })));
 }
 // Desde una carpeta: marcar rutinas ya armadas para guardarlas acá.
 function hojaTraer(items, datos, ruta) {
@@ -133,6 +133,27 @@ export async function moverRutina(r) {
     C.busy(h.querySelector('[type=submit]'), async () => {
       await guardarEn([r], ruta, datos); cerrar(); C.toast(ruta ? `Guardada en ${ruta}` : 'Quedó sin carpeta');
       dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+  };
+}
+
+// Desde el calendario: guardar una sesión como rutina de la biblioteca. "listo" recibe la rutina guardada.
+export async function guardarComoRutina({ nombre, bloques, ruta = '' }, listo) {
+  const [items, datos] = await Promise.all([C.store.listRutinas(), cargarCarpetas()]);
+  const { h, cerrar } = abrirHoja(`<div class="hojatop"><h2 id="hs-t">Guardar en la biblioteca</h2><button type="button" class="btn small" data-csuelta>Cerrar</button></div>
+    <form class="form" novalidate><div class="field"><label for="gr-nom">Nombre de la rutina</label><input id="gr-nom" value="${C.esc(nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div>
+      ${ubicacionHtml(ruta, items, datos)}<p class="hint">Se guarda una copia: la sesión del calendario no cambia.</p>
+      <p class="error" hidden></p><button class="btn primary block" type="submit">Guardar rutina</button></form>`);
+  conectarUbicacion(items, datos, v => { ruta = v; });
+  const nom = h.querySelector('#gr-nom'), err = h.querySelector('.error'); nom.focus(); nom.select();
+  h.querySelector('form').onsubmit = ev => {
+    ev.preventDefault();
+    const n = nom.value.trim(), fail = t => { err.textContent = t; err.hidden = false; nom.focus(); };
+    if (!n) return fail('Poné un nombre a la rutina.');
+    if (items.some(x => (x.carpeta || '') === ruta && (x.nombre || '').trim().toLowerCase() === n.toLowerCase())) return fail(`Ya hay una rutina con ese nombre ${ruta ? 'en esa carpeta' : 'sin carpeta'}. Poné otro.`);
+    C.busy(h.querySelector('[type=submit]'), async () => {
+      const [r] = await guardarEn([{ nombre: n, descripcion: '', tags: [], semanas: 1, bloques }], ruta, datos);
+      cerrar(); C.toast(ruta ? `Rutina guardada en ${ruta}` : 'Rutina guardada en la biblioteca'); listo?.(r);
     });
   };
 }

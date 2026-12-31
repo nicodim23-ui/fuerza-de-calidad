@@ -252,6 +252,7 @@ Salen del logo de Fuerza de Calidad (escudo redondo, gris oscuro y plateado, con
 | 30-12-2026 | **Insertar bloques desde el calendario:** en la vista Día, "+ Insertar bloques" suma a la sesión bloques guardados o de otras rutinas, y "+ Sesión con bloques" crea una sesión con ellos. Usa la misma ventana que la planilla, que suma el filtro "Solo mis bloques guardados". La entrada en calor entra adelante y el resto al final (`ponerBloques`); en el calendario entra la semana 1. |
 | 30-12-2026 | **"Editar bloques" del calendario abre la planilla** de esa sesión (KG, Rep y Series, unir, mover, insertar), también para grupos y equipos (`viewSesionGrupo`, ruta `#/sesion-grupo/…`): guarda para todos los integrantes menos los adaptados y se puede deshacer. Reemplaza a los controles que aparecían dentro de la vista Día. Tocar un ejercicio sigue abriendo su ventana. |
 | 30-12-2026 | **Planificar desde la vista Día:** el nombre de cada bloque se cambia ahí mismo (Enter o salir del casillero guarda); la flechita muestra u oculta. "+ Ejercicio", al lado de Copiar y Quitar sesión, suma de a uno eligiendo el bloque o "+ Bloque nuevo". La planilla de un equipo o grupo muestra al costado el resto de la semana, como la de un alumno (`restoSemana`). |
+| 30-12-2026 | **Guardar en biblioteca desde el calendario:** en la vista Día, el botón guarda una copia de la sesión como rutina de 1 semana, con nombre y carpeta (viene la del alumno). Vale para alumnos, grupos y equipos (`guardarComoRutina` en `js/carpetas.js`). |
 
 ## 11. Estado de la app
 

@@ -4,12 +4,12 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261230-2258';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2258';
-import * as Bib from './biblioteca.js?v=20261230-2258';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2258';
-import * as Carp from './carpetas.js?v=20261230-2258';
-import { usarEjercicios, elegirEjercicio, attrsElegir, elegirBloques, hayBloques } from './elegir.js?v=20261230-2258';
+import { ico } from './iconos.js?v=20261230-2315';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2315';
+import * as Bib from './biblioteca.js?v=20261230-2315';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2315';
+import * as Carp from './carpetas.js?v=20261230-2315';
+import { usarEjercicios, elegirEjercicio, attrsElegir, elegirBloques, hayBloques } from './elegir.js?v=20261230-2315';
 
 let C;
 let rutinaPre = null;
@@ -461,6 +461,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       <datalist id="cal-bloques">${Bib.BLOQUES_SUGERIDOS.map(x => `<option value="${C.esc(x)}">`).join('')}</datalist>
       <div class="rowbtns">
         <button class="btn small primary" type="button" data-addej="${k}">+ Ejercicio</button>
+        <button class="btn small" type="button" data-guardar="${k}">Guardar en biblioteca</button>
         <button class="btn small" type="button" data-copiar="${k}">Copiar</button>
         <button class="btn small ghost" type="button" data-quitar="${k}">Quitar sesión</button>
       </div>
@@ -716,6 +717,11 @@ export async function viewCalendario(p1 = '', p2 = '') {
         // Va al bloque donde se sumó el último; si no, al último de la sesión. En la ventana se puede elegir otro o uno nuevo.
         const n = sesion(ds.addej)?.rutina?.bloques?.length || 0, u = S.ultimo?.key === ds.addej && S.ultimo.bi < n ? S.ultimo.bi : n - 1;
         return abrirEj(ds.addej, u, -1);
+      }
+      if (ds.guardar) {
+        const s = sesion(ds.guardar), r = limpio(s?.rutina || {}), bloques = (r.bloques || []).filter(x => x.ejercicios?.length).map(x => ({ ...x, nombre: (x.nombre || '').trim() || 'Bloque' }));
+        if (!bloques.length) return C.toast('Primero sumale ejercicios a la sesión.');
+        return C.busy(b, () => Carp.guardarComoRutina({ nombre: r.nombre || '', bloques, ruta: suCarpeta }, n => { rutinas.push(n); render(); }));
       }
       if (ds.insb) return elegirBloques(bloquesLib, rutinas, l => editarRutina(ds.insb, Bib.bloquesPuestos(l), r => { Bib.ponerBloques(r.bloques, l, true); }, b, Bib.bloquesPuestos(l)));
       if (ds.insnueva) return elegirBloques(bloquesLib, rutinas, l => {
