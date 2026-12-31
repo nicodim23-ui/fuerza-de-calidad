@@ -4,12 +4,12 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261230-2254';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2254';
-import * as Bib from './biblioteca.js?v=20261230-2254';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2254';
-import * as Carp from './carpetas.js?v=20261230-2254';
-import { usarEjercicios, elegirEjercicio, attrsElegir, elegirBloques, hayBloques } from './elegir.js?v=20261230-2254';
+import { ico } from './iconos.js?v=20261230-2258';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2258';
+import * as Bib from './biblioteca.js?v=20261230-2258';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2258';
+import * as Carp from './carpetas.js?v=20261230-2258';
+import { usarEjercicios, elegirEjercicio, attrsElegir, elegirBloques, hayBloques } from './elegir.js?v=20261230-2258';
 
 let C;
 let rutinaPre = null;
@@ -191,16 +191,15 @@ async function accActualizar(s, cambios, desc) {
   registrar(desc, () => aplicar(antes), () => aplicar(despues));
 }
 
-/* ---------- Editar en planilla la sesión de un grupo o equipo, o un bloque de la de un alumno ---------- */
-export async function viewSesionPlanilla(tipo, id, key, bloque = '') {
-  const x = tipo === 'grupo' ? (await C.store.listLib('grupos')).find(g => g.id === id) : await C.store.getAlumno(id);
-  const d = x && (tipo === 'grupo' ? destGrupo(x) : destAlumno(x)), s = d && (await cargarSesiones(d)).find(y => y.key === key);
+/* ---------- Editar en planilla la sesión de un grupo o equipo ---------- */
+export async function viewSesionGrupo(gid, key) {
+  const g = (await C.store.listLib('grupos')).find(x => x.id === gid), d = g && destGrupo(g);
+  const sesiones = d ? await cargarSesiones(d) : [], s = sesiones.find(x => x.key === key);
   if (!s) { C.toast('No se encontró esa sesión.'); location.replace(d ? hashDe(d) : '#/calendario'); return; }
   historial(d);
-  const ad = s.adaptadas?.length || 0, n = s.refs.length - ad;
-  await Bib.planillaCalendario({ s, nombre: d.nombre, volverHref: hashDe(d), solo: bloque === '' ? null : Number(bloque), guardar: r => accActualizar(s, { rutina: r }, bloque === '' ? 'Editar bloques' : 'Editar bloque'),
-    nota: tipo === 'alumno' ? `Los cambios son solo para esta sesión de ${d.nombre}. La rutina de la biblioteca no cambia.`
-      : `Los cambios son solo para esta sesión y le llegan a ${n === 1 ? 'un integrante' : `los ${n} integrantes`}${ad ? `; ${ad === 1 ? 'una sesión adaptada no cambia' : `${ad} sesiones adaptadas no cambian`}` : ''}. La rutina de la biblioteca no cambia.` });
+  const n = s.refs.length - s.adaptadas.length, ad = s.adaptadas.length;
+  await Bib.planillaGrupo({ s, sesiones, nombre: d.nombre, volverHref: hashDe(d), guardar: r => accActualizar(s, { rutina: r }, 'Editar bloques'),
+    nota: `Los cambios son solo para esta sesión y le llegan a ${n === 1 ? 'un integrante' : `los ${n} integrantes`}${ad ? `; ${ad === 1 ? 'una sesión adaptada no cambia' : `${ad} sesiones adaptadas no cambian`}` : ''}. La rutina de la biblioteca no cambia.` });
 }
 
 /* ---------- Pantalla ---------- */
@@ -440,7 +439,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
     const selActual = lista[Math.min(S.sel, lista.length - 1)];
     // Editar los bloques abre la planilla de esa sesión.
     const planilla = esGrupo ? `#/sesion-grupo/${enc(d.id)}/${enc(s.key)}` : `#/sesion/${A}/${s.fecha}/${enc(s.key)}`;
-    const unBloque = esGrupo ? planilla : `#/sesion-bloque/${A}/${enc(s.key)}`; // tocar el nombre de un bloque lo abre solo
+    const letras = Bib.letrasDe(bloques);
     return `<section class="panel dses">
       <div class="dstop"><i class="est ${(ESTADOS[s.estado] || ESTADOS.pendiente)[1]}" aria-hidden="true"></i>
         <input class="dsnom" data-snom="${k}" value="${C.esc(r.nombre || '')}" placeholder="Nombre de la sesión" aria-label="Nombre de la sesión" autocomplete="off">
@@ -452,14 +451,16 @@ export async function viewCalendario(p1 = '', p2 = '') {
       ${bloques.map((b, bi) => {
         const ejs = b.ejercicios || [], id = `${k}|${bi}`;
         return `<details class="dbloque" style="--bc:${colorB(bi)}" data-tog="${id}" ${S.cerrados.has(s.key + '|' + bi) ? '' : 'open'}>
-          <summary title="Mostrar u ocultar los ejercicios"><a class="dbtit" href="${unBloque}/${bi}" title="Editar este bloque"><b>${C.esc(Bib.tituloBloque(bloques, bi))}</b>${ico('lapiz')}</a><span class="mini">${ejs.length} ej.</span></summary>
+          <summary title="Mostrar u ocultar los ejercicios">${letras[bi] ? `<b>${letras[bi]} ·</b>` : ''}<input class="dbnom" data-bnom="${id}" value="${C.esc(b.nombre || '')}" list="cal-bloques" placeholder="Nombre del bloque" title="Tocá para cambiar el nombre" aria-label="Nombre del bloque ${bi + 1}" autocomplete="off" enterkeyhint="done"><span class="mini">${ejs.length} ej.</span></summary>
           <ol class="dejs">${ejs.map((e, ei) => `<li class="dej${selActual && selActual.s === s && selActual.bi === bi && selActual.ei === ei ? ' sel' : ''}${e.junto ? ' junto' : ''}">
               ${miniatura(e, `${id}|${ei}`)}<button type="button" class="dejbtn" data-ej="${id}|${ei}"><span class="grow"><span class="en">${Bib.codigoHtml(bloques, bi, ei)}${C.esc(e.nombre || 'Sin nombre')}</span>
                 <span class="ep">${C.esc([presc(e), e.porLado && 'cada lado', e.rpe && !String(e.rpe).includes('-') && `RPE ${e.rpe}`].filter(Boolean).join(' · '))}</span>${hizo(s, e, bi, ei)}${msjDe(s, e, bi, ei)}${reps.get(nombreN(e)) ? `<span class="repe">↻ También el ${C.esc(reps.get(nombreN(e)).map(diaCorto).join(' y el '))}</span>` : ''}</span></button>
             </li>`).join('') || '<li class="hint">Sin ejercicios todavía.</li>'}</ol>
         </details>`;
       }).join('')}
+      <datalist id="cal-bloques">${Bib.BLOQUES_SUGERIDOS.map(x => `<option value="${C.esc(x)}">`).join('')}</datalist>
       <div class="rowbtns">
+        <button class="btn small primary" type="button" data-addej="${k}">+ Ejercicio</button>
         <button class="btn small" type="button" data-copiar="${k}">Copiar</button>
         <button class="btn small ghost" type="button" data-quitar="${k}">Quitar sesión</button>
       </div>
@@ -514,7 +515,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       <h3>Distribución por agrupación</h3>
       ${Object.keys(conteo).length ? Bib.torta(conteo) : '<p class="hint">Sin ejercicios este día.</p>'}
       <h3>Series por bloque</h3>
-      ${hoyM.porBloque.length ? `<ul class="vbloques">${hoyM.porBloque.map((v, i) => `<li><span>B${i + 1}</span><span class="barra"><i style="width:${(v || 0) / maxB * 100}%;background:${colorB(i)}"></i></span><b>${v || 0}</b></li>`).join('')}</ul>` : '<p class="hint">Sin bloques este día.</p>'}`;
+      ${hoyM.porBloque.length ? `<ul class="vbloques">${hoyM.porBloque.map((v, i) => `<li><span>${i + 1}.º</span><span class="barra"><i style="width:${(v || 0) / maxB * 100}%;background:${colorB(i)}"></i></span><b>${v || 0}</b></li>`).join('')}</ul>` : '<p class="hint">Sin bloques este día.</p>'}`;
   }
 
   function diaHtml() {
@@ -561,7 +562,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       cuerpo = `<div class="hojatop"><h2 id="h-t">${hoja.ei < 0 ? 'Nuevo ejercicio' : 'Editar ejercicio'}</h2><button type="button" class="btn small" data-cerrar>Cerrar</button></div>
         <div class="grid2">
           <div class="field"><label for="e-nom">Ejercicio</label><input id="e-nom" value="${C.esc(t.nombre)}" ${attrsElegir} placeholder="Elegir ejercicio" autocomplete="off"></div>
-          <div class="field"><label for="e-blq">Bloque</label>${sel('e-blq', bloques.map((b, i) => [i, Bib.tituloBloque(bloques, i)]), hoja.bDest)}</div>
+          <div class="field"><label for="e-blq">Bloque</label>${sel('e-blq', bloques.map((b, i) => [i, Bib.tituloBloque(bloques, i)]).concat([[-1, '+ Bloque nuevo']]), hoja.bDest)}</div>
           <div class="field"><label for="e-desc">Pausa (seg)</label><input id="e-desc" type="number" inputmode="numeric" min="0" max="900" step="5" value="${C.esc(t.descanso ?? '')}"></div>
         </div>
         <div class="chips"><label class="chip"><input type="checkbox" id="e-lado" ${t.porLado ? 'checked' : ''}><span>Cada lado</span></label>
@@ -667,7 +668,10 @@ export async function viewCalendario(p1 = '', p2 = '') {
       const [k, bi] = t.dataset.tog.split('|'), id = k + '|' + bi;
       t.open ? S.cerrados.delete(id) : S.cerrados.add(id);
     }, true);
-    root.onkeydown = ev => { if (ev.key === 'Escape' && hoja) { hoja = null; render(); } };
+    root.onkeydown = ev => {
+      // En el nombre de un bloque, Enter guarda y Escape deja el que estaba.
+      if (ev.target.dataset?.bnom && (ev.key === 'Enter' || ev.key === 'Escape')) { ev.preventDefault(); if (ev.key === 'Escape') ev.target.value = ev.target.defaultValue; ev.target.blur(); return; }
+      if (ev.key === 'Escape' && hoja) { hoja = null; render(); } };
 
     root.onclick = async ev => {
       const ver = ev.target.closest('a[data-ver]'); if (ver) { S.ref = ver.dataset.ver; S.vista = 'dia'; S.sel = 0; return; }
@@ -708,6 +712,11 @@ export async function viewCalendario(p1 = '', p2 = '') {
         hoja = { tipo: 'video', e, ref: ds.video }; return render();
       }
       if (ds.ej) { const [k, bi, ei] = ds.ej.split('|'); return abrirEj(k, Number(bi), Number(ei)); }
+      if (ds.addej) {
+        // Va al bloque donde se sumó el último; si no, al último de la sesión. En la ventana se puede elegir otro o uno nuevo.
+        const n = sesion(ds.addej)?.rutina?.bloques?.length || 0, u = S.ultimo?.key === ds.addej && S.ultimo.bi < n ? S.ultimo.bi : n - 1;
+        return abrirEj(ds.addej, u, -1);
+      }
       if (ds.insb) return elegirBloques(bloquesLib, rutinas, l => editarRutina(ds.insb, Bib.bloquesPuestos(l), r => { Bib.ponerBloques(r.bloques, l, true); }, b, Bib.bloquesPuestos(l)));
       if (ds.insnueva) return elegirBloques(bloquesLib, rutinas, l => {
         const x = sesionVacia(); x.fecha = ds.insnueva; x.rutina.nombre = 'Sesión'; Bib.ponerBloques(x.rutina.bloques, l, true);
@@ -730,7 +739,9 @@ export async function viewCalendario(p1 = '', p2 = '') {
         const { key, bi, ei, bDest } = hoja;
         hoja = null;
         return editarRutina(key, ei < 0 ? 'Sumar ejercicio' : 'Editar ejercicio', r => {
-          const destino = r.bloques[bDest] || r.bloques[bi];
+          if (bDest < 0 || !r.bloques[bDest]) r.bloques.push({ id: C.uid(), nombre: '', ejercicios: [] });
+          const destino = bDest < 0 ? r.bloques[r.bloques.length - 1] : r.bloques[bDest] || r.bloques[r.bloques.length - 1];
+          if (ei < 0) S.ultimo = { key, bi: r.bloques.indexOf(destino) };
           if (ei >= 0 && bDest === bi) { destino.ejercicios[ei] = e; return; }
           if (ei >= 0) r.bloques[bi].ejercicios.splice(ei, 1);
           delete e.junto; destino.ejercicios = destino.ejercicios || []; destino.ejercicios.push(e);
@@ -781,6 +792,7 @@ export async function viewCalendario(p1 = '', p2 = '') {
       const t = ev.target, ds = t.dataset;
       if (ds.filtro) { t.checked ? S.filtro.add(ds.filtro) : S.filtro.delete(ds.filtro); return render(); }
       if (ds.sest) { const s = sesion(ds.sest); if (s) hacer(null, () => accActualizar(s, { estado: t.value }, 'Cambiar estado'), `Marcada como ${ESTADOS[t.value][0].toLowerCase()}`); return; }
+      if (ds.bnom) { const [k, bi] = ds.bnom.split('|'), n = t.value.trim(); return editarRutina(k, 'Cambiar nombre del bloque', r => { if (r.bloques[Number(bi)]) r.bloques[Number(bi)].nombre = n; }, null, 'Nombre cambiado'); }
       if (ds.snom) return editarRutina(ds.snom, 'Cambiar nombre', r => { r.nombre = t.value.trim(); });
 
       if ((t.id === 'e-nom' || t.id === 'e-vid') && hoja?.tipo === 'ej') {

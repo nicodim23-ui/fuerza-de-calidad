@@ -2,9 +2,9 @@
 // programas por semanas, cuestionarios y combos de hábitos.
 // Recibe de app.js las utilidades de pantalla (ctx) para no duplicarlas.
 
-import { ico } from './iconos.js?v=20261230-2254';
-import * as Carp from './carpetas.js?v=20261230-2254';
-import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2254';
+import { ico } from './iconos.js?v=20261230-2258';
+import * as Carp from './carpetas.js?v=20261230-2258';
+import { usarEjercicios, elegirEjercicio, attrsElegir, abrirHoja, elegirBloques, hayBloques, parteDe } from './elegir.js?v=20261230-2258';
 let C; // contexto: store, view, $, esc, head, toast, busy, setNav, demoNotice, uid, goCalendario
 export function initBiblioteca(ctx) { C = ctx; Carp.initCarpetas(ctx); }
 
@@ -42,7 +42,7 @@ const EQUIPOS = ['Peso corporal', 'Mancuernas', 'Barra y discos', 'Kettlebell', 
 // Variables extra que se pueden sumar a una plantilla de series.
 const VARS = { carga: ['Carga', 'kg'], pct: ['% del máximo', '%'], rpe: ['RPE', ''], rir: ['RIR', ''], vel: ['Velocidad', 'm/s'],
   tempo: ['Tempo', ''], tiempo: ['Tiempo', 's'], dist: ['Distancia', 'm'] };
-const BLOQUES_SUGERIDOS = ['Entrada en calor', 'Activación', 'Movilidad', 'Bloque principal', 'Bloque complementario', 'Core', 'Vuelta a la calma'];
+export const BLOQUES_SUGERIDOS = ['Entrada en calor', 'Activación', 'Movilidad', 'Bloque principal', 'Bloque complementario', 'Core', 'Vuelta a la calma'];
 
 // Ejercicios del canal de YouTube de Fuerza de Calidad (Shorts): nombre, agrupación, tipo, equipamiento,
 // id del video y etiquetas. Se suman a la base con su video.
@@ -922,16 +922,14 @@ function editorBloques(estado) {
   const n = estado.semanas || 1;
   prepararBloques(estado.bloques, n);
   usarEjercicios(estado.ejLib);
-  // estado.solo: se edita un bloque solo (los demás siguen en la sesión, sin mostrarse).
-  const solo = estado.solo != null && !!estado.bloques[estado.solo];
-  const html = estado.bloques.map((b, bi) => solo && bi !== estado.solo ? '' : `<section class="panel bloque">
+  const html = estado.bloques.map((b, bi) => `<section class="panel bloque">
       ${tablaBloque(b, bi, n, { titulo: estado.unico ? 'Ejercicios' : '', letra: estado.unico ? '' : letrasDe(estado.bloques)[bi] })}
       <div class="rowbtns"><button class="btn small" type="button" data-act="add-ej" data-b="${bi}">+ Ejercicio</button>
-        ${estado.unico ? '' : `${solo ? '' : `<button type="button" class="btn small ghost" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
-        <button type="button" class="btn small ghost" data-act="down-b" data-b="${bi}" aria-label="Bajar bloque" ${bi < estado.bloques.length - 1 ? '' : 'disabled'}>↓</button>`}
+        ${estado.unico ? '' : `<button type="button" class="btn small ghost" data-act="up-b" data-b="${bi}" aria-label="Subir bloque" ${bi ? '' : 'disabled'}>↑</button>
+        <button type="button" class="btn small ghost" data-act="down-b" data-b="${bi}" aria-label="Bajar bloque" ${bi < estado.bloques.length - 1 ? '' : 'disabled'}>↓</button>
         <button class="btn small" type="button" data-act="guardar-b" data-b="${bi}">Guardar</button>
         <button class="btn small ghost" type="button" data-act="del-b" data-b="${bi}">Quitar</button>`}</div>
-    </section>`).join('') + (estado.unico || solo ? '' : `
+    </section>`).join('') + (estado.unico ? '' : `
     <div class="panel sumar">
       <div class="rowbtns">${hayBloques(estado.bloquesLib, estado.rutinas || []) ? '<button class="btn small" type="button" data-act="insertar-b">+ Insertar bloques armados</button>' : ''}
         <button class="btn small${hayBloques(estado.bloquesLib, estado.rutinas || []) ? ' ghost' : ''}" type="button" data-act="add-b">+ Bloque vacío</button></div>
@@ -1100,7 +1098,7 @@ function conectarEditor(f, estado, render) {
     if (act === 'add-b') { B.push({ id: C.uid(), nombre: '', ejercicios: [prepararEj(nuevoEj(), estado.semanas)] }); render(`#b-${B.length - 1}`); }
     if (act === 'del-b') {
       if (B[b].ejercicios.some(x => x.nombre) && !t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'Tocá de nuevo para quitar'; return; }
-      B.splice(b, 1); if (estado.solo != null) estado.solo = null; redibujar(); estado.onCambio?.();
+      B.splice(b, 1); redibujar(); estado.onCambio?.();
     }
     if (act === 'guardar-b') {
       const bl = B[b], ejs = cerrarEjs(bl.ejercicios, estado.semanas, false);
@@ -1276,44 +1274,69 @@ async function editarRutina(id) {
   render();
 }
 
-/* ---------- Sesión del calendario en planilla: la de un grupo o equipo, o un bloque solo ---------- */
-// s: { fecha, rutina }; guardar(rutina) guarda para todos los integrantes; solo: el bloque que se abre (sin él, todos).
-export async function planillaCalendario({ s, nombre, volverHref, nota, guardar, solo = null }) {
+// El resto de la semana (lunes a domingo) en chiquito, al costado de la planilla, para no repetir ejercicios.
+// sesiones: las del alumno o del equipo ({ fecha, rutina }); r: la que se está armando.
+function restoSemana(sesiones, fechaIso, r) {
+  const lunes = lunesDe(fechaIso), domingo = addDays(lunes, 6), nN = t => String(t || '').trim().toLowerCase();
+  const otras = sesiones.filter(x => x.fecha >= lunes && x.fecha <= domingo && x.fecha !== fechaIso).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const diaC = iso => { const d = parseISO(iso); return `${DIAS_L[d.getDay()].slice(0, 3).toLowerCase()} ${d.getDate()}`; };
+  const COLB = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#9A9DA3'];
+  const enOtros = () => { const m = new Map(); otras.forEach(x => (x.rutina?.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { const k = nN(e.nombre); if (!k) return; const l = m.get(k) || []; if (!l.includes(x.fecha)) l.push(x.fecha); m.set(k, l); }))); return m; };
+  const repes = enOtros();
+  const semanaHtml = () => {
+    const actuales = new Set(r.bloques.flatMap(b => (b.ejercicios || []).map(e => nN(e.nombre))).filter(Boolean));
+    let n = 0;
+    const dias = [...new Set(otras.map(x => x.fecha))].map(f => `<section class="odia"><p class="ofecha">${C.esc(diaC(f))}</p>
+      ${otras.filter(x => x.fecha === f).map(x => `<p class="onom">${C.esc(x.rutina?.nombre || 'Sesión')}</p><ul>${(x.rutina?.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map(e => {
+        const rep = actuales.has(nN(e.nombre)); if (rep) n++;
+        return `<li style="--bc:${COLB[bi % COLB.length]}" class="${rep ? 'rep' : ''}"><span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(e.series !== '' && !isNaN(Number(e.series)) ? `${e.series}×${e.reps ?? ''}` : [e.series, e.reps].filter(Boolean).join(' '))}</span></li>`;
+      })).join('') || '<li><span class="en">Sin ejercicios</span></li>'}</ul>`).join('')}</section>`).join('');
+    return `<h3>El resto de la semana</h3>
+      ${otras.length ? `${n ? `<p class="aviso">${ico('alerta')} ${n === 1 ? 'Un ejercicio se repite' : `${n} ejercicios se repiten`} con este día (en dorado).</p>` : '<p class="hint">Ningún ejercicio de este día se repite en la semana.</p>'}<div class="otros">${dias}</div>`
+        : '<p class="hint">No hay otras sesiones esta semana.</p>'}`;
+  };
+  // Marca en dorado, en la planilla, los ejercicios que ya están otro día de la semana.
+  const marcar = () => C.view.querySelectorAll('input.ejnom').forEach(i => {
+    const d = repes.get(nN(i.value)); i.classList.toggle('rep', !!d); i.title = d ? `También el ${d.map(diaC).join(' y el ')}` : '';
+  });
+  return { semanaHtml, marcar };
+}
+
+/* ---------- Sesión de un grupo o equipo, en planilla ---------- */
+// s: { fecha, rutina }; guardar(rutina) guarda para todos los integrantes.
+export async function planillaGrupo({ s, sesiones = [], nombre, volverHref, nota, guardar }) {
   C.setNav('calendario'); C.view.className = 'view wide armar';
   const volver = back(volverHref, 'Calendario'); C.view.innerHTML = volver + `<p class="hint">Cargando…</p>`;
   const [apoyo, todas] = await Promise.all([cargarApoyo(), C.store.listRutinas()]);
   const r = limpio(s.rutina || {}); r.nombre = r.nombre || ''; r.bloques = r.bloques?.length ? r.bloques : [{ id: C.uid(), nombre: '', ejercicios: [nuevoEj()] }];
-  if (solo != null && r.bloques[solo] && !r.bloques[solo].ejercicios?.length) r.bloques[solo].ejercicios = [nuevoEj()];
   const conocidos = new Set(apoyo.ejLib.map(x => x.nombre.toLowerCase()));
   r.bloques.forEach(b => (b.ejercicios || []).forEach(e => { if (e.nombre && !conocidos.has(e.nombre.toLowerCase())) { conocidos.add(e.nombre.toLowerCase()); apoyo.ejLib.push({ id: '', nombre: e.nombre }); } }));
   const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div><div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
-  const estado = { ...apoyo, rutinas: todas, bloques: r.bloques, solo: r.bloques[solo] ? solo : null, unico: false, semanas: 1, hoja: null, onCambio: () => { const e = C.$('#s-res'); if (e) e.innerHTML = resumenHtml(); } };
-  const deUno = estado.solo != null;
+  const estado = { ...apoyo, rutinas: todas, bloques: r.bloques, unico: false, semanas: 1, hoja: null, onCambio: () => {
+    const e = C.$('#s-res'); if (e) e.innerHTML = resumenHtml();
+    const w = C.$('#s-sem'); if (w) w.innerHTML = semanaHtml();
+    marcar();
+  } };
+  const { semanaHtml, marcar } = restoSemana(sesiones, s.fecha, r);
   function render(foco) {
     C.view.innerHTML = volver + C.head(fechaLargaB(s.fecha), nombre) + `
+      <div class="sesgrid"><aside class="panel dsem ssem" id="s-sem" aria-live="polite">${semanaHtml()}</aside>
       <form class="form" id="f-ses" novalidate>
-        ${estado.solo != null ? `<section class="panel"><div class="field"><label for="s-bloque">Nombre del bloque</label><input id="s-bloque" value="${C.esc(r.bloques[estado.solo].nombre)}" list="r-bloques" placeholder="Ej: Entrada en calor" autocomplete="off"></div></section>`
-          : `<section class="panel"><div class="field"><label for="s-nombre">Nombre de la sesión</label><input id="s-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div></section>
-        <div class="stats three" id="s-res" aria-live="polite">${resumenHtml()}</div>`}
+        <section class="panel"><div class="field"><label for="s-nombre">Nombre de la sesión</label><input id="s-nombre" value="${C.esc(r.nombre)}" placeholder="Ej: Fuerza tren inferior" autocomplete="off"></div></section>
+        <div class="stats three" id="s-res" aria-live="polite">${resumenHtml()}</div>
         ${editorBloques(estado)}
-        ${estado.solo != null && r.bloques.length > 1 ? '<button class="btn block" type="button" id="s-todos">Ver toda la sesión</button>' : ''}
         <p class="error" id="s-err" hidden></p>
         <button class="btn primary block" type="submit">Guardar cambios</button><p class="hint">${C.esc(nota)}</p>
-      </form>`;
+      </form></div>`;
     const f = C.$('#f-ses');
-    if (estado.solo != null) {
-      // El nombre se puede cambiar arriba o en la planilla: los dos casilleros van a la par.
-      const n = C.$('#s-bloque'), p = C.$(`#b-${estado.solo}`);
-      n.oninput = () => { p.value = n.value; p.dispatchEvent(new Event('input', { bubbles: true })); };
-      p.addEventListener('input', () => { if (n.value !== p.value) n.value = p.value; });
-      const t = C.$('#s-todos'); if (t) t.onclick = () => { estado.solo = null; render(); scrollTo(0, 0); };
-    } else C.$('#s-nombre').oninput = ev => { r.nombre = ev.target.value; };
+    C.$('#s-nombre').oninput = ev => { r.nombre = ev.target.value; };
     conectarEditor(f, estado, render);
+    marcar();
     f.onsubmit = ev => {
       ev.preventDefault();
-      const err = C.$('#s-err'), bloques = r.bloques.map(b => ({ ...b, nombre: (b.nombre || '').trim() || (deUno ? '' : 'Bloque'), ejercicios: cerrarEjs(b.ejercicios, 1, false) })).filter(b => deUno || b.ejercicios.length);
-      if (!deUno && !bloques.length) { err.textContent = 'Cargá al menos un ejercicio con nombre.'; err.hidden = false; return; }
-      C.busy(f.querySelector('[type=submit]'), async () => { await guardar(limpio({ ...r, nombre: r.nombre.trim() || 'Sesión', bloques })); C.toast(deUno ? 'Bloque guardado' : 'Sesión guardada'); location.hash = volverHref; });
+      const err = C.$('#s-err'), bloques = r.bloques.map(b => ({ ...b, nombre: (b.nombre || '').trim() || 'Bloque', ejercicios: cerrarEjs(b.ejercicios, 1, false) })).filter(b => b.ejercicios.length);
+      if (!bloques.length) { err.textContent = 'Cargá al menos un ejercicio con nombre.'; err.hidden = false; return; }
+      C.busy(f.querySelector('[type=submit]'), async () => { await guardar(limpio({ ...r, nombre: r.nombre.trim() || 'Sesión', bloques })); C.toast('Sesión guardada'); location.hash = volverHref; });
     };
     if (foco) { const el = C.$(foco); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }
   }
@@ -1344,29 +1367,7 @@ export async function viewSesion(alumnoId, fechaIso, asigId) {
   const suya = Carp.carpetaDeAlumno(alumno, datosCarp.regs);
   let repetir = 1, aBiblioteca = false, carpeta = suya;
   const resumenHtml = () => { const x = resumenRutina(r); return `<div class="stat"><b>${x.ejercicios}</b><span>ejercicios</span></div><div class="stat"><b>${x.series}</b><span>series</span></div><div class="stat"><b>${x.minutos}</b><span>min aprox.</span></div>`; };
-  // El resto de la semana (lunes a domingo) de este alumno, al costado, para no repetir ejercicios.
-  const lunes = lunesDe(fechaIso), domingo = addDays(lunes, 6), nN = t => String(t || '').trim().toLowerCase();
-  const otras = asigs.filter(x => x.fecha >= lunes && x.fecha <= domingo && x.fecha !== fechaIso).sort((a, b) => a.fecha.localeCompare(b.fecha));
-  const diaC = iso => { const d = parseISO(iso); return `${DIAS_L[d.getDay()].slice(0, 3).toLowerCase()} ${d.getDate()}`; };
-  const COLB = ['#E66923', '#4FB286', '#5B9BD5', '#DBA74F', '#A77BD6', '#9A9DA3'];
-  const enOtros = () => { const m = new Map(); otras.forEach(x => (x.rutina?.bloques || []).forEach(b => (b.ejercicios || []).forEach(e => { const k = nN(e.nombre); if (!k) return; const l = m.get(k) || []; if (!l.includes(x.fecha)) l.push(x.fecha); m.set(k, l); }))); return m; };
-  const repes = enOtros();
-  const semanaHtml = () => {
-    const actuales = new Set(r.bloques.flatMap(b => (b.ejercicios || []).map(e => nN(e.nombre))).filter(Boolean));
-    let n = 0;
-    const dias = [...new Set(otras.map(x => x.fecha))].map(f => `<section class="odia"><p class="ofecha">${C.esc(diaC(f))}</p>
-      ${otras.filter(x => x.fecha === f).map(x => `<p class="onom">${C.esc(x.rutina?.nombre || 'Sesión')}</p><ul>${(x.rutina?.bloques || []).flatMap((b, bi) => (b.ejercicios || []).map(e => {
-        const rep = actuales.has(nN(e.nombre)); if (rep) n++;
-        return `<li style="--bc:${COLB[bi % COLB.length]}" class="${rep ? 'rep' : ''}"><span class="en">${C.esc(e.nombre)}</span><span class="ep">${C.esc(e.series !== '' && !isNaN(Number(e.series)) ? `${e.series}×${e.reps ?? ''}` : [e.series, e.reps].filter(Boolean).join(' '))}</span></li>`;
-      })).join('') || '<li><span class="en">Sin ejercicios</span></li>'}</ul>`).join('')}</section>`).join('');
-    return `<h3>El resto de la semana</h3>
-      ${otras.length ? `${n ? `<p class="aviso">${ico('alerta')} ${n === 1 ? 'Un ejercicio se repite' : `${n} ejercicios se repiten`} con este día (en dorado).</p>` : '<p class="hint">Ningún ejercicio de este día se repite en la semana.</p>'}<div class="otros">${dias}</div>`
-        : '<p class="hint">No hay otras sesiones esta semana.</p>'}`;
-  };
-  // Marca en dorado, en la planilla, los ejercicios que ya están otro día de la semana.
-  const marcar = () => C.view.querySelectorAll('input.ejnom').forEach(i => {
-    const d = repes.get(nN(i.value)); i.classList.toggle('rep', !!d); i.title = d ? `También el ${d.map(diaC).join(' y el ')}` : '';
-  });
+  const { semanaHtml, marcar } = restoSemana(asigs, fechaIso, r);
   const estado = { ...apoyo, rutinas: todas, bloques: r.bloques, unico: false, semanas: 1, hoja: null, onCambio: () => {
     const e = C.$('#s-res'); if (e) e.innerHTML = resumenHtml();
     const w = C.$('#s-sem'); if (w) w.innerHTML = semanaHtml();

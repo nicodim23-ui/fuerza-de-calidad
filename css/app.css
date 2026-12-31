@@ -461,9 +461,11 @@ button.dn:hover { color: var(--accent-text); }
 .dbloque summary::after { content: '▾'; color: var(--dim); width: 36px; align-self: stretch; display: grid; place-items: center; margin-right: -8px; }
 .dbloque:not([open]) summary::after { content: '▸'; }
 .dbloque summary b { color: var(--bc); font-family: var(--display); font-size: 1.05rem; letter-spacing: .03em; text-transform: uppercase; }
-.dbloque summary b { min-width: 0; overflow-wrap: anywhere; }
-.dbloque .dbtit { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 6px; color: var(--dim); text-decoration: none; font-size: .85rem; }
-.dbloque .dbtit:hover b, .dbloque .dbtit:focus-visible b { text-decoration: underline; }
+.dbloque summary { gap: 6px; } .dbloque summary > .mini { flex: none; }
+.dbloque input.dbnom { flex: 1; min-width: 0; min-height: 34px; padding: 2px 6px; margin-left: -4px; border: 1px solid transparent; border-radius: 8px; background: transparent; box-shadow: none; color: var(--bc); font: 600 1rem var(--display); letter-spacing: .02em; text-overflow: ellipsis; cursor: text; }
+.dbloque input.dbnom::-webkit-calendar-picker-indicator { display: none !important; }
+.dbloque input.dbnom:hover { border-color: var(--line-strong); } .dbloque input.dbnom:focus { border-color: var(--accent); background: #FFFFFF; color: var(--text); }
+@media (max-width: 899px) { .dbloque input.dbnom { font-size: 16px; min-height: 40px; } }
 .dseditar { justify-content: flex-end; }
 .dbloque .bnom { flex: 1; min-width: 0; color: var(--muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dejs { list-style: none; margin: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }

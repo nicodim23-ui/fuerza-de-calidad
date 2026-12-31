@@ -1,9 +1,9 @@
 // Carpetas de la biblioteca de rutinas: una por alumno (o con el nombre que se quiera) y, adentro, otras (Meso 1, Meso 2…).
 // Cada rutina guarda dónde está en su campo "carpeta" ("Facu / Meso 1"). Las carpetas creadas, aunque estén vacías,
 // quedan en el perfil del entrenador (usuarios/{uid}.carpetasRutinas: ruta y, si es de un alumno, alumnoId).
-import { ico } from './iconos.js?v=20261230-2254';
-import { abrirHoja } from './elegir.js?v=20261230-2254';
-import { resumenRutina } from './biblioteca.js?v=20261230-2254';
+import { ico } from './iconos.js?v=20261230-2258';
+import { abrirHoja } from './elegir.js?v=20261230-2258';
+import { resumenRutina } from './biblioteca.js?v=20261230-2258';
 
 let C;
 export function initCarpetas(ctx) { C = ctx; }
