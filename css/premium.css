@@ -327,3 +327,41 @@ body:has(.view.login) { background: repeating-linear-gradient(90deg, rgba(255, 2
   .calcomp .dejs .dejbtn { min-height: 36px; padding: 2px 4px; line-height: 1.2; }
   .calcomp .dejs .en { font-size: .86rem; } .calcomp .dejs .ep { font-size: .74rem; }
 }
+
+/* Zapping compacto (31-12-2026, pedido de Fer): nombre e indicación en un renglón y las series de a dos por renglón.
+   Con un solo alumno en la compu, los ejercicios van en dos columnas. */
+.zcard { padding: 10px; gap: 6px; }
+.zcard .ztop h2 { font-size: 1.25rem; } .zcard .ztop .hint, .zcard > .hint { margin: 0; font-size: .82rem; } .zcard > [data-zg]:empty { display: none; }
+.zcard h3.sec { margin: 2px 0 0; font-size: 1rem; }
+.zcard .enej { padding: 5px 8px; gap: 3px; border-radius: 10px; box-shadow: none; }
+.zcard .enhead .grow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.zcard .enhead h4 { font-size: .9rem; line-height: 1.25; } .zcard .enhead .ep { margin: 0; font-size: .76rem; }
+.zcard .ultvez { margin: 0; padding: 2px 8px; font-size: .76rem; line-height: 1.3; }
+.zcard .entab, .zcard .entab tbody { display: grid; } .zcard .entab tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; }
+.zcard .entab thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.zcard .entab tr { display: grid; grid-template-columns: 14px minmax(0, 1.25fr) minmax(0, 1fr) 34px; align-items: center; gap: 4px; border-radius: 8px; }
+.zcard .entab tr.ok { background: color-mix(in srgb, var(--ok) 8%, transparent); }
+.zcard .entab td, .zcard .entab tr.ok td { padding: 0; border: 0; background: none; position: relative; width: auto; } .zcard .entab td:first-child { width: auto; font-size: .8rem; }
+.zcard .entab input { min-width: 0; min-height: 32px; padding: 2px 20px 2px 2px; border-radius: 8px; }
+.zcard .entab td:nth-child(2)::after, .zcard .entab td:nth-child(3)::after { content: "kg"; position: absolute; right: 5px; top: 50%; transform: translateY(-50%); font-size: .64rem; color: var(--muted); pointer-events: none; }
+.zcard .entab td:nth-child(3)::after { content: "rep"; } .zcard .entab td:nth-child(3) input { padding-right: 22px; }
+.zcard .okbtn { width: 34px; min-height: 32px; border-radius: 8px; font-size: 1rem; }
+@media (min-width: 1000px) {
+  .zcard:only-child { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .zcard:only-child > :not(.enej) { grid-column: 1 / -1; }
+}
+/* Si la tarjeta es angosta (celular o varios alumnos a la vez), "kg" y "rep" van arriba para que entren números como 102,5. */
+.zcard .enej { container-type: inline-size; }
+@container (max-width: 440px) {
+  .zcard .entab tbody { gap: 3px 8px; }
+  .zcard .entab tr { gap: 3px; }
+  .zcard .entab input, .zcard .entab td:nth-child(3) input { padding: 2px 1px; }
+  .zcard .entab td:nth-child(n)::after { content: none; }
+  .zcard .entab tr:nth-child(-n+2) { margin-top: 11px; }
+  .zcard .entab tr:nth-child(-n+2) td:nth-child(2)::after, .zcard .entab tr:nth-child(-n+2) td:nth-child(3)::after { content: "kg"; top: -12px; right: 0; left: 0; text-align: center; transform: none; line-height: 1; }
+  .zcard .entab tr:nth-child(-n+2) td:nth-child(3)::after { content: "rep"; }
+}
+.view:has(> .zgrid) { gap: 8px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+.view:has(> .zgrid) > .back { padding: 2px 0; font-size: .86rem; } .view:has(> .zgrid) > .head > img { display: none; } .view:has(> .zgrid) > .head h1 { font-size: 1.35rem; }
+.view:has(> .zgrid) > .zchips { padding: 4px 0; } .zchips .chip-btn { min-height: 38px; }
+@container (max-width: 320px) { .zcard .entab tbody { column-gap: 6px; } .zcard .entab tr { grid-template-columns: 10px minmax(0, 1.8fr) minmax(0, 1fr) 30px; gap: 2px; } .zcard .okbtn { width: 30px; } }
