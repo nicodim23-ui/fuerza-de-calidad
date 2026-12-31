@@ -4,12 +4,12 @@
 // el lote une las copias de una misma sesión para mostrarlas, editarlas o quitarlas juntas.
 // Si a una integrante se le cambia su copia desde su calendario, queda "adaptada": los cambios
 // que se hagan después desde el grupo no la pisan (para rehabilitaciones o casos particulares).
-import { ico } from './iconos.js?v=20261230-2315';
-import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261230-2315';
-import * as Bib from './biblioteca.js?v=20261230-2315';
-import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261230-2315';
-import * as Carp from './carpetas.js?v=20261230-2315';
-import { usarEjercicios, elegirEjercicio, attrsElegir, elegirBloques, hayBloques } from './elegir.js?v=20261230-2315';
+import { ico } from './iconos.js?v=20261231-0021';
+import { WELLNESS, puntajeWellness, valorWellness } from './alumno.js?v=20261231-0021';
+import * as Bib from './biblioteca.js?v=20261231-0021';
+import { hechoEn, kilos as kilosDe, filasDe as seriesDe, maxKg, kgTxt, fechaReal, otroDia } from './registro.js?v=20261231-0021';
+import * as Carp from './carpetas.js?v=20261231-0021';
+import { usarEjercicios, elegirEjercicio, attrsElegir, elegirBloques, hayBloques } from './elegir.js?v=20261231-0021';
 
 let C;
 let rutinaPre = null;
@@ -160,7 +160,7 @@ async function agregar(d, items) {
 }
 const borrar = async refs => { for (const r of refs) await C.store.deleteAsignacion(r.a, real(r.id)); };
 async function reponer(snap) {
-  for (const s of snap) { const [n] = await C.store.addAsignaciones(s.a, [limpio(s.data)]); REMAP.set(real(s.id), n.id); }
+  for (const s of snap) { const [n] = await C.store.addAsignaciones(s.a, [limpio(s.data)], false); REMAP.set(real(s.id), n.id); }
 }
 
 async function accAgregar(d, items, desc) {

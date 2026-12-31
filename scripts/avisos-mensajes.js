@@ -4,6 +4,7 @@
 // Necesita el secreto FIREBASE_SA (cuenta de servicio del proyecto fuerza-de-calidad) en GitHub.
 const admin = require('firebase-admin');
 const { avisarSinRutina } = require('./avisos-rutinas.js');
+const { avisarHoy, avisarNuevas } = require('./avisos-alumnos.js');
 
 const URL_APP = 'https://fuerza-de-calidad.web.app/';
 const corto = t => { t = String(t || ''); return t.length > 120 ? t.slice(0, 117) + '…' : t; };
@@ -38,6 +39,9 @@ async function main() {
     await c.ref.update({ pendEnt: false });
   }
   console.log(`${n} notificaciones de mensajes enviadas.`);
+  const hoy = await avisarHoy(db, mandar);
+  console.log(`${hoy.n} avisos de "hoy te toca entrenar" enviados.`);
+  console.log(`${await avisarNuevas(db, mandar, hoy.avisados)} avisos de rutina nueva enviados.`);
   console.log(`${await avisarSinRutina(db, mandar)} avisos de alumnos sin rutina enviados.`);
 }
 

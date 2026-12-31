@@ -1,7 +1,7 @@
 // Mensajes entre el alumno y sus entrenadores (para avisar si le duele algo o preguntar algo de la rutina).
 // chats/{alumnoId}: resumen (último mensaje, sin leer de cada lado y la lista de entrenadores para buscar los chats).
 // chats/{alumnoId}/msgs/{id}: los mensajes. Se escuchan en vivo mientras la pantalla está abierta.
-import { ico } from './iconos.js?v=20261230-2315';
+import { ico } from './iconos.js?v=20261231-0021';
 let C;
 export function initChat(ctx) { C = ctx; }
 
@@ -37,13 +37,24 @@ function msgsHtml(ms, yo) {
 }
 // Botón para recibir avisos cuando llega un mensaje (con la app cerrada, si está la clave de notificaciones).
 function avisosHtml(quien) {
-  if (!('Notification' in window) || !('serviceWorker' in navigator)) return '';
+  // En el iPhone las notificaciones existen solo con la app agregada al inicio: se avisa antes de fijarse si están.
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
   if (ios) return `<p class="hint">${ico('campana')} Para que te lleguen los avisos en el iPhone, agregá la app a la pantalla de inicio (Safari → Compartir → «Agregar a inicio») y abrila desde ahí.</p>`;
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return '';
   if (Notification.permission === 'denied') return `<p class="hint">Bloqueaste las notificaciones de esta app: habilitalas en los ajustes del navegador para recibir avisos.</p>`;
   let tok = ''; try { tok = localStorage.getItem('fdc-aviso') || ''; } catch (e) { /* nada */ }
-  if (Notification.permission === 'granted' && (tok || !C.store.avisosClave?.())) return `<p class="hint">${ico('campana')} Los avisos de mensajes están activados en este dispositivo.</p>`;
+  if (Notification.permission === 'granted' && (tok || !C.store.avisosClave?.())) return `<p class="hint">${ico('campana')} Los avisos están activados en este dispositivo.</p>`;
   return `<div class="rowbtns"><button class="btn small" type="button" id="ch-avisos">${ico('campana')} Avisarme cuando ${quien === 'alumno' ? 'mi entrenador me responde' : 'me escriben'}</button></div><p class="error" id="ch-av-err" hidden></p>`;
+}
+// En la pantalla principal del alumno: tarjeta para activar los avisos de rutinas y mensajes. Si ya están, no se muestra nada.
+export function avisosInicio() {
+  const h = avisosHtml('alumno'); if (!h || h.includes('están activados')) return '';
+  if (!h.includes('ch-avisos')) return `<div class="panel">${h}</div>`;
+  return `<div class="panel awell"><p><b>Activá los avisos.</b> Te avisamos cuando tengas rutina nueva, el día que te toca entrenar y si tu entrenador te escribe.</p>
+    <button class="btn primary block" type="button" id="ch-avisos">${ico('campana')} Activar avisos</button><p class="error" id="ch-av-err" hidden></p></div>`;
+}
+export function conectarAvisosInicio(slot) {
+  if (slot) conectarAvisos(() => { slot.innerHTML = avisosInicio(); if (!slot.innerHTML) C.toast('Avisos activados'); conectarAvisosInicio(slot); });
 }
 function conectarAvisos(redibujar) {
   const b = C.$('#ch-avisos'); if (!b) return;

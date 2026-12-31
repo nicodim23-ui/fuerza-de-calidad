@@ -1,13 +1,19 @@
 // Lado del alumno: la invitación para crear su cuenta y su pantalla con las rutinas.
 // Por ahora el alumno solo ve sus sesiones; el reporte y el wellness quedan para después.
-import { ico, anillo } from './iconos.js?v=20261230-2315';
-import * as Bib from './biblioteca.js?v=20261230-2315';
-import * as Chat from './chat.js?v=20261230-2315';
-import * as Ins from './instalar.js?v=20261230-2315';
-import * as Resp from './respaldo.js?v=20261230-2315';
-import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261230-2315';
+import { ico, anillo } from './iconos.js?v=20261231-0021';
+import * as Bib from './biblioteca.js?v=20261231-0021';
+import * as Chat from './chat.js?v=20261231-0021';
+import * as Ins from './instalar.js?v=20261231-0021';
+import * as Resp from './respaldo.js?v=20261231-0021';
+import { clave, filasDe, numero, kilos, vecesDe, vecesAntes, maxKg, kgTxt, seriesTxt, seriesTotal, seriesHechas, fechaReal, otroDia, diaLocal, recuperable, venceRecuperar } from './registro.js?v=20261231-0021';
 
 let C;
+// El alumno no ve el nombre interno de la rutina: ve el día que le toca. Con dos el mismo día, se numeran.
+const diaDe = (x, todas = []) => {
+  const l = todas.filter(y => y.fecha === x.fecha), n = l.findIndex(y => y.id === x.id);
+  return cap(fechaLarga(x.fecha)) + (l.length > 1 && n >= 0 ? ` · ${n + 1}` : '');
+};
+
 // Aviso arriba de los ejercicios unidos (superserie, circuito), para que se entienda que se hacen uno atrás del otro.
 const vanJuntos = (l, ei, tag, letra) => {
   if ((ei && l[ei].junto) || !l[ei + 1]?.junto) return '';
@@ -271,7 +277,7 @@ export async function viewAlumnoHome() {
   const sesHtml = x => {
     const xi = todas.push(x) - 1, n = (x.rutina?.bloques || []).reduce((t, b) => t + (b.ejercicios || []).length, 0);
     return `<article class="panel asesion">
-      <div class="astop"><h2>${C.esc(x.rutina?.nombre || 'Sesión')}</h2>${pill(x.estado)}</div>
+      <div class="astop"><h2>${C.esc(diaDe(x, asig))}</h2>${pill(x.estado)}</div>
       ${x.reporte?.rpe ? `<p class="hint">Hiciste ${x.reporte.duracion} min · esfuerzo ${x.reporte.rpe}/10</p>` : ''}
       <details class="aejs"><summary>${n} ${n === 1 ? 'ejercicio' : 'ejercicios'} · ver la lista</summary>
       ${(x.rutina?.bloques || []).map((b, bi) => `<section class="abloque" style="--bc:${COLB[bi % COLB.length]}"><h3>${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h3>
@@ -286,7 +292,7 @@ export async function viewAlumnoHome() {
     const hecha = x.estado === 'hecha', no = x.estado === 'no hecha', enCurso = !hecha && !no && hh > 0, r = x.reporte || {}, dato = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
     const conVideo = ejs.filter(j => j.e.video).slice(0, 5);
     return `<article class="acero heroe asesion">
-      <div class="hetop"><div class="grow"><p class="heest ${hecha ? 'ok' : no ? 'bad' : ''}">${hecha ? `${ico('hecho')} Terminada` : no ? 'No pudiste entrenar' : enCurso ? 'En curso' : 'Tu rutina de hoy'}</p><h2>${C.esc(x.rutina?.nombre || 'Sesión')}</h2></div>
+      <div class="hetop"><div class="grow"><p class="heest ${hecha ? 'ok' : no ? 'bad' : ''}">${hecha ? `${ico('hecho')} Terminada` : no ? 'No pudiste entrenar' : enCurso ? 'En curso' : 'Tu rutina de hoy'}</p><h2>${C.esc(diaDe(x, asig))}</h2></div>
         ${enCurso || hecha ? anillo(tot ? hh / tot : 0, `${hh}/${tot}`, 'series', `${hh} de ${tot} series hechas`) : ''}</div>
       <div class="hedatos">${hecha ? dato(C.esc(r.duracion || '—'), 'minutos') + dato(r.rpe ? `${C.esc(r.rpe)}<i>/10</i>` : '—', 'esfuerzo') + dato(hh, 'series') : dato(ejs.length, ejs.length === 1 ? 'ejercicio' : 'ejercicios') + dato(tot, 'series') + dato(Bib.resumenRutina(x.rutina || { bloques: [] }).minutos, 'min aprox.')}</div>
       ${conVideo.length ? `<div class="hevid">${conVideo.map(j => miniatura(j.e, `${xi}|${j.bi}|${j.ei}`)).join('')}</div>` : ''}
@@ -305,15 +311,15 @@ export async function viewAlumnoHome() {
     const dias = Array.from({ length: 7 }, (_, k) => addDays(ini, k)).filter(f => !(sinHoy && f === hoy));
     const conSes = dias.map(f => [f, asig.filter(x => x.fecha === f && !recuperable(x, hoy))]).filter(([, l]) => l.length);
     return `<h2 class="sec">${titulo}</h2>${conSes.length ? conSes.map(([f, l]) => `<details class="panel aprox"${f < hoy && l.some(x => x.estado === 'pendiente') ? ' open' : ''}>
-        <summary><b>${C.esc(cap(fechaLarga(f)))}</b><span class="sub">${l.map(x => `${C.esc(x.rutina?.nombre || 'Sesión')} · ${(ESTADO[x.estado] || ESTADO.pendiente)[0]}`).join(' / ')}</span></summary>
+        <summary><b>${C.esc(cap(fechaLarga(f)))}</b><span class="sub">${l.map(x => (ESTADO[x.estado] || ESTADO.pendiente)[0]).join(' / ')}</span></summary>
         ${l.map(sesHtml).join('')}</details>`).join('') : '<p class="hint">Sin rutinas.</p>'}`;
   };
   // Las que no hizo esta semana o la anterior: quedan una semana más para hacerlas cuando pueda.
   const paraRecuperar = asig.filter(x => recuperable(x, hoy));
   const recuperar = paraRecuperar.length ? `<h2 class="sec">Para recuperar</h2>
     <p class="hint">Rutinas que te quedaron sin hacer. Elegí cuál querés hacer hoy.</p>
-    ${paraRecuperar.map(x => `<details class="panel aprox recu"><summary><b>${C.esc(x.rutina?.nombre || 'Sesión')}</b>
-      <span class="sub">Era del ${C.esc(fechaLarga(x.fecha))} · podés hacerla hasta el ${C.esc(fechaCortita(venceRecuperar(x)))}</span></summary>${sesHtml(x)}</details>`).join('')}` : '';
+    ${paraRecuperar.map(x => `<details class="panel aprox recu"><summary><b>${C.esc(diaDe(x, asig))}</b>
+      <span class="sub">Podés hacerla hasta el ${C.esc(fechaCortita(venceRecuperar(x)))}</span></summary>${sesHtml(x)}</details>`).join('')}` : '';
   C.view.innerHTML = cab + C.demoNotice() + `
     ${sinEnviar ? '<div class="panel awell" id="al-pend"><p><b>Hay un entrenamiento sin enviar.</b> Está guardado en este celular y se manda solo cuando vuelva la señal.</p></div>' : ''}
     ${ficha && faltanDatos(ficha) ? `<div class="panel awell"><p><b>Completá tus datos.</b> Tu entrenador necesita tu edad, estatura, peso, teléfono y objetivo para armarte las rutinas.</p><a class="btn primary block" href="#/datos">Completar mis datos</a></div>` : ''}
@@ -321,6 +327,7 @@ export async function viewAlumnoHome() {
     ${asig.filter(x => x.fecha === hoy).map(heroe).join('') || `<div class="panel descanso">${ico('luna')}<p><b>Hoy no tenés rutina.</b> ¡A descansar!</p></div>`}
     ${entrenaHoy ? (wHoy ? `<div class="panel awell ok"><p><b>Wellness de hoy ✓</b> Bienestar ${puntajeWellness(wHoy)}/25</p><a class="linkbtn" href="#/wellness">Cambiar</a></div>`
       : `<div class="panel awell"><p><b>Hoy entrenás.</b> Antes de empezar, contá cómo llegás: son 5 preguntas.</p><a class="btn primary block" href="#/wellness">Completar wellness</a></div>`) : ''}
+    <div id="av-slot">${Chat.avisosInicio()}</div>
     <a class="panel achat" href="#/chat"><span class="achi">${ico('chat')}</span><span class="grow"><b>Escribile a tu entrenador</b><span class="sub">¿Te duele algo o no entendés algo de la rutina?</span></span><b class="chb" id="al-chb" hidden></b></a>
     ${recuperar}
     ${semana(lunes, 'Esta semana', true)}
@@ -331,6 +338,7 @@ export async function viewAlumnoHome() {
     <button class="btn ghost block" type="button" id="al-salir">Cerrar sesión</button>`;
   salir();
   slotInstalar();
+  Chat.conectarAvisosInicio(C.$('#av-slot'));
   // Aviso de mensajes nuevos del entrenador (se deja de escuchar al salir de esta pantalla).
   let parar = null; parar = C.store.chatResumen?.(user.alumnoId, c => { const b = C.$('#al-chb'); if (!b) { parar && parar(); return; } const n = c?.sinAl || 0; b.hidden = !n; b.textContent = n; });
   C.view.onclick = ev => {
@@ -345,7 +353,7 @@ function noPude(x) {
   const user = C.getUser();
   C.view.insertAdjacentHTML('beforeend', `<div class="velo npv"></div><form class="hoja nph" role="dialog" aria-modal="true" aria-labelledby="np-t" novalidate>
     <div class="hojatop"><h2 id="np-t">No pude entrenar</h2><button type="button" class="btn small" data-cnp>Cerrar</button></div>
-    <p class="hint">${C.esc(x.rutina?.nombre || 'Sesión')} · ${C.esc(cap(fechaLarga(x.fecha)))}</p>
+    <p class="hint">${C.esc(cap(fechaLarga(x.fecha)))}</p>
     <div class="field"><label for="np-c">¿Qué pasó? (opcional)</label><textarea id="np-c" class="short" placeholder="Así tu entrenador lo sabe"></textarea></div>
     <button class="btn primary block" type="submit">Avisar a mi entrenador</button></form>`);
   const cerrar = () => { C.view.querySelector('.nph')?.remove(); C.view.querySelector('.npv')?.remove(); };
@@ -579,7 +587,7 @@ async function viewEntrenar(asigId) {
     </article>`;
   };
   const rep = x.reporte || {}, aRecuperar = recuperable(x, C.hoyISO());
-  C.view.innerHTML = volver + C.head(x.rutina?.nombre || 'Rutina', cap(fechaLarga(x.fecha))) + `
+  C.view.innerHTML = volver + C.head(cap(fechaLarga(x.fecha)), 'Tu rutina') + `
     <div class="enbar" id="en-p"><span class="barra"><i style="width:0"></i></span><b></b><span class="mini" id="en-g">${soloVer ? 'Rutina terminada' : ''}</span></div>
     ${soloVer ? `<div class="panel"><p><b>Terminada${otroDia(x) ? ` el ${C.esc(fechaLarga(fechaReal(x)))}` : ''}.</b> ${rep.duracion ? `${rep.duracion} min · ` : ''}esfuerzo ${rep.rpe || '—'}/10${rep.comentario ? ` · “${C.esc(rep.comentario)}”` : ''}</p></div>` : (aRecuperar ? '<p class="hint"><b>La estás recuperando.</b> Tu entrenador va a ver que la hiciste hoy.</p>' : '') + '<p class="hint">Tocá ✓ en cada serie. Si cambiaste los kilos o las repeticiones, escribilos. Se guarda solo.</p>'}
     ${bloques.map((b, bi) => `<section class="enbloque" style="--bc:${COLB[bi % COLB.length]}"><h2 class="sec">${C.esc(b.nombre || `Bloque ${bi + 1}`)}</h2>
@@ -671,7 +679,7 @@ async function viewEntrenar(asigId) {
         if (!ok) {
           // Sin señal: no se pierde nada. Queda en el celular y se manda al volver la conexión.
           C.view.oninput = null; C.view.onclick = null;
-          C.view.innerHTML = volver + C.head('¡Bien ahí!', x.rutina?.nombre || 'Rutina') + `<div class="panel awell" id="en-espera" role="status"><p><b>Rutina terminada, falta enviarla.</b> No hay señal. Quedó guardada en este celular y se manda sola cuando vuelva; si cerrás la app, se manda la próxima vez que la abras.</p></div>`;
+          C.view.innerHTML = volver + C.head('¡Bien ahí!', cap(fechaLarga(x.fecha))) + `<div class="panel awell" id="en-espera" role="status"><p><b>Rutina terminada, falta enviarla.</b> No hay señal. Quedó guardada en este celular y se manda sola cuando vuelva; si cerrás la app, se manda la próxima vez que la abras.</p></div>`;
           envio.then(() => { if (C.$('#en-espera')) { C.toast('Rutina enviada a tu entrenador'); location.hash = '#/'; } }).catch(e => { console.error(e); const p = C.$('#en-espera'); if (p) p.innerHTML = '<p><b>No se pudo enviar.</b> Sigue guardada en este celular. Volvé a abrir la app para probar de nuevo.</p>'; });
           return;
         }

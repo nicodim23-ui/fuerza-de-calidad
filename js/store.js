@@ -1,7 +1,7 @@
 // Capa de datos. Dos modos con la misma interfaz:
 //  - Firebase (cuentas reales y datos en la nube) cuando firebase-config.js está completo.
 //  - Prueba (datos guardados solo en este dispositivo) cuando no lo está.
-import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261230-2315';
+import { firebaseConfig, vapidKey } from './firebase-config.js?v=20261231-0021';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -346,7 +346,8 @@ async function firebaseStore() {
       const s = await F.getDocs(F.collection(db, 'alumnos', alumnoId, 'asignaciones'));
       return s.docs.map(d => ({ id: d.id, ...d.data() })).sort(byFecha);
     }),
-    addAsignaciones: wrap(async (alumnoId, items) => {
+    // avisar: el alumno recibe "Tenés rutina nueva" en el celular (lo manda scripts/avisos-alumnos.js).
+    addAsignaciones: wrap(async (alumnoId, items, avisar = true) => {
       const batch = F.writeBatch(db), col = F.collection(db, 'alumnos', alumnoId, 'asignaciones');
       const nuevas = items.map(x => {
         const ref = F.doc(col);
@@ -355,6 +356,8 @@ async function firebaseStore() {
         return { id: ref.id, ...data };
       });
       await batch.commit();
+      const h = new Date(), hoy = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+      if (avisar && items.some(x => x.fecha >= hoy)) F.setDoc(F.doc(db, 'chats', alumnoId), { pendRutina: h.toISOString() }, { merge: true }).catch(e => console.warn(e));
       return nuevas;
     }),
     updateAsignacion: wrap(async (alumnoId, x) => {
